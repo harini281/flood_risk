@@ -115,6 +115,39 @@ async def fetch_discharge_history(lat: float, lon: float) -> dict[str, Any]:
     }
 
 
+ENSEMBLE_MEMBER_PREFIX = "river_discharge_member"
+
+
+async def fetch_ensemble_forecast(lat: float, lon: float, days: int = 7) -> dict[str, Any]:
+    """GloFAS ensemble river discharge forecast.
+
+    With ensemble=true the API returns "river_discharge" (the control run) plus
+    "river_discharge_member01" ... "river_discharge_member50" (the 50 perturbed
+    members). Only the 50 members are used, so each member is exactly 2%.
+    """
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "daily": "river_discharge",
+        "forecast_days": days,
+        "ensemble": "true",
+    }
+    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        data = await _get_json(client, settings.flood_api_url, params)
+
+    daily = data["daily"]
+    dates = daily.get("time", [])
+    member_keys = sorted(k for k in daily if k.startswith(ENSEMBLE_MEMBER_PREFIX))
+    members_by_day = [
+        [v for k in member_keys if (v := daily[k][i]) is not None] for i in range(len(dates))
+    ]
+    return {
+        "river_point": {"latitude": data["latitude"], "longitude": data["longitude"]},
+        "dates": dates,
+        "members": members_by_day,
+    }
+
+
 def _index_by_date(daily: dict[str, list[Any]], fields: list[str]) -> dict[str, dict[str, Any]]:
     dates = daily.get("time", [])
     out: dict[str, dict[str, Any]] = {}

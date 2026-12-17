@@ -6,7 +6,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.db import SessionLocal, engine
 from app.db_models import Base
-from app.routes import forecast, thresholds
+from app.routes import forecast, risk, thresholds
 
 
 @asynccontextmanager
@@ -21,6 +21,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(forecast.router)
 app.include_router(thresholds.router)
+app.include_router(risk.router)
 
 
 @app.get("/health", tags=["health"])
