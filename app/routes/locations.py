@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import require_admin
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import get_session
 from app.db_models import Location, geog_point
@@ -38,6 +39,7 @@ def _location_out(loc: Location) -> dict[str, Any]:
         "name": loc.name,
         "requested": {"latitude": loc.requested_lat, "longitude": loc.requested_lon},
         "river_point": {"latitude": loc.river_lat, "longitude": loc.river_lon},
+        "river_confirmed": loc.river_confirmed,
         "created_at": loc.created_at.isoformat(),
     }
 
@@ -82,9 +84,13 @@ async def create_location(
     body: LocationCreate, session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
     """Register a place to watch. Without a river point, the nearest cell is used;
-    the response lists the candidates so the user can change it."""
+    the response lists the candidates so the user can choose another.
+
+    river_confirmed is true if the user chose the river, or if the nearest cell was
+    used and no much larger river is close by. Otherwise it is false."""
     result = await _candidates_for(body.lat, body.lon)
     chosen = _pick_river(result, body.river_lat, body.river_lon)
+    user_chose = body.river_lat is not None
 
     loc = Location(
         name=body.name.strip(),
@@ -94,6 +100,7 @@ async def create_location(
         river_lat=chosen["river_lat"],
         river_lon=chosen["river_lon"],
         river_point=geog_point(chosen["river_lat"], chosen["river_lon"]),
+        river_confirmed=user_chose or result["warning"] is None,
     )
     session.add(loc)
     await session.commit()
@@ -101,22 +108,22 @@ async def create_location(
     return {**_location_out(loc), "candidates": result["candidates"], "warning": result["warning"]}
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(require_admin)])
 async def list_locations(session: AsyncSession = Depends(get_session)) -> list[dict[str, Any]]:
     rows = (await session.execute(select(Location).order_by(Location.id))).scalars().all()
     return [_location_out(loc) for loc in rows]
 
 
-@router.get("/{location_id}")
+@router.get("/{location_id}", dependencies=[Depends(require_admin)])
 async def get_location(location_id: int, session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
     return _location_out(await _get_location(session, location_id))
 
 
-@router.patch("/{location_id}/river")
+@router.patch("/{location_id}/river", dependencies=[Depends(require_admin)])
 async def change_river(
     location_id: int, body: RiverUpdate, session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
-    """Change the chosen river point; it must be one of the location's candidates."""
+    """Change the chosen river point; it must be one of the location's candidates. Confirms the river."""
     loc = await _get_location(session, location_id)
     result = await _candidates_for(loc.requested_lat, loc.requested_lon)
     chosen = _pick_river(result, body.river_lat, body.river_lon)
@@ -124,6 +131,18 @@ async def change_river(
     loc.river_lat = chosen["river_lat"]
     loc.river_lon = chosen["river_lon"]
     loc.river_point = geog_point(chosen["river_lat"], chosen["river_lon"])
+    loc.river_confirmed = True
     await session.commit()
     await session.refresh(loc)
     return {**_location_out(loc), "candidates": result["candidates"], "warning": result["warning"]}
+
+
+@router.delete(
+    "/{location_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_admin)],
+)
+async def delete_location(location_id: int, session: AsyncSession = Depends(get_session)) -> None:
+    """Delete a location and, through the foreign key, all its subscribers."""
+    await session.delete(await _get_location(session, location_id))
+    await session.commit()

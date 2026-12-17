@@ -3,13 +3,13 @@ import secrets
 from typing import Any, Literal
 
 from email_validator import EmailNotValidError, validate_email
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
+from app.auth import require_admin
 from app.db import get_session
 from app.db_models import Location, Subscriber
 
@@ -56,17 +56,6 @@ def _subscriber_out(sub: Subscriber, include_token: bool = False) -> dict[str, A
     return out
 
 
-def require_admin(x_admin_token: str | None = Header(None)) -> None:
-    """Allow only requests whose X-Admin-Token matches ADMIN_TOKEN."""
-    configured = settings.admin_token
-    if not configured or configured.startswith("change-me"):
-        raise HTTPException(status_code=403, detail="Admin access is not configured")
-    if not x_admin_token:
-        raise HTTPException(status_code=401, detail="Missing X-Admin-Token header")
-    if not secrets.compare_digest(x_admin_token.encode(), configured.encode()):
-        raise HTTPException(status_code=403, detail="Invalid admin token")
-
-
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def subscribe(
     body: SubscriberCreate, session: AsyncSession = Depends(get_session)
@@ -80,8 +69,12 @@ async def subscribe(
             select(Subscriber).where(
                 Subscriber.location_id == body.location_id,
                 Subscriber.channel == body.channel,
-                Subscriber.contact == body.contact,
+                # Rows saved before emails were lowercased may contain capitals, and
+                # can even duplicate each other, so prefer an active one.
+                func.lower(Subscriber.contact) == body.contact,
             )
+            .order_by(Subscriber.active.desc(), Subscriber.id)
+            .limit(1)
         )
     ).scalar_one_or_none()
 

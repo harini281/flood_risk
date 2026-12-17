@@ -10,6 +10,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -58,6 +59,10 @@ class Location(Base):
     river_lat: Mapped[float] = mapped_column(Float, nullable=False)
     river_lon: Mapped[float] = mapped_column(Float, nullable=False)
     river_point = mapped_column(Geography(geometry_type="POINT", srid=4326), nullable=False)
+    # False when the nearest cell was used automatically although a much larger river is close by.
+    river_confirmed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 

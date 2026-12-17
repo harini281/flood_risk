@@ -15,6 +15,13 @@ async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
         await conn.run_sync(Base.metadata.create_all)
+        # create_all does not add columns to tables that already exist.
+        await conn.execute(
+            text(
+                "ALTER TABLE locations ADD COLUMN IF NOT EXISTS "
+                "river_confirmed boolean NOT NULL DEFAULT false"
+            )
+        )
     yield
     await engine.dispose()
 
