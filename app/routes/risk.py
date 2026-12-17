@@ -7,7 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.data_sources.openmeteo import OpenMeteoError, fetch_ensemble_forecast
 from app.db import get_session
-from app.risk.levels import LEVEL_ORDER, classify, exceedance_probabilities, explain
+from app.risk.levels import (
+    LEVEL_ORDER,
+    classify,
+    closest_approach_pct,
+    exceedance_probabilities,
+    explain,
+)
 from app.services.thresholds_service import NoUsableHistoryError, get_or_compute_thresholds
 
 router = APIRouter(prefix="/risk", tags=["risk"])
@@ -64,6 +70,8 @@ async def risk(
                 "p20": round(p[20], 2),
                 "level": level,
                 "explanation": explain(level, p[2], p[5], p[20]),
+                # Information only: does not affect the level.
+                "closest_approach_pct": closest_approach_pct(members, row.level_2y),
             }
         )
 

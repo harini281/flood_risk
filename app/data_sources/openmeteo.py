@@ -115,6 +115,30 @@ async def fetch_discharge_history(lat: float, lon: float) -> dict[str, Any]:
     }
 
 
+async def fetch_recent_mean_discharge(
+    client: httpx.AsyncClient, lat: float, lon: float, past_days: int = 30
+) -> dict[str, Any]:
+    """Mean river discharge over the last `past_days` days for the nearest grid cell.
+
+    forecast_days=0 makes the API return only past days (ending yesterday).
+    The mean is None when the cell has no discharge data (e.g. open sea).
+    """
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "daily": "river_discharge",
+        "past_days": past_days,
+        "forecast_days": 0,
+    }
+    data = await _get_json(client, settings.flood_api_url, params)
+    values = [v for v in data["daily"].get("river_discharge") or [] if v is not None]
+    return {
+        "latitude": data["latitude"],
+        "longitude": data["longitude"],
+        "mean": sum(values) / len(values) if values else None,
+    }
+
+
 ENSEMBLE_MEMBER_PREFIX = "river_discharge_member"
 
 

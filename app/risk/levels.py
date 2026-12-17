@@ -46,6 +46,13 @@ def classify(p2: float, p5: float, p20: float) -> str:
     return LOW
 
 
+def closest_approach_pct(member_values: Sequence[float], level_2y: float) -> float | None:
+    """The wettest member as a percentage of the 2 year level (information only)."""
+    if not member_values or level_2y <= 0:
+        return None
+    return round(max(member_values) / level_2y * 100, 1)
+
+
 def _pct(p: float) -> str:
     return f"{round(p * 100)}%"
 

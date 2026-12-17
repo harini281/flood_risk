@@ -6,13 +6,14 @@ from sqlalchemy import text
 from app.config import settings
 from app.db import SessionLocal, engine
 from app.db_models import Base
-from app.routes import forecast, risk, thresholds
+from app.routes import forecast, locations, risk, rivers, subscribers, thresholds
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Alembic migrations will replace this later.
     async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
         await conn.run_sync(Base.metadata.create_all)
     yield
     await engine.dispose()
@@ -22,6 +23,9 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(forecast.router)
 app.include_router(thresholds.router)
 app.include_router(risk.router)
+app.include_router(rivers.router)
+app.include_router(locations.router)
+app.include_router(subscribers.router)
 
 
 @app.get("/health", tags=["health"])

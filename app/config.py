@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     flood_api_url: str = "https://flood-api.open-meteo.com/v1/flood"
     weather_api_url: str = "https://api.open-meteo.com/v1/forecast"
     http_timeout_seconds: float = 20.0
+    # Required for admin endpoints such as GET /subscribers. Empty = admin access disabled.
+    admin_token: str = ""
 
 
 settings = Settings()

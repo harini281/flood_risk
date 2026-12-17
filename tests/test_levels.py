@@ -6,6 +6,7 @@ from app.risk.levels import (
     WARNING,
     WATCH,
     classify,
+    closest_approach_pct,
     exceedance_probabilities,
     explain,
 )
@@ -112,3 +113,27 @@ def test_explain_watch_and_low():
 def test_explain_unknown_level_raises():
     with pytest.raises(ValueError):
         explain("Extreme", 0.0, 0.0, 0.0)
+
+
+# --- closest_approach_pct ----------------------------------------------------
+
+
+def test_closest_approach_is_wettest_member_as_percent_of_2y_level():
+    assert closest_approach_pct([100.0, 400.8, 250.0], 425.02) == 94.3
+
+
+def test_closest_approach_can_exceed_100():
+    assert closest_approach_pct([850.04], 425.02) == 200.0
+
+
+def test_closest_approach_does_not_change_level():
+    # 94% of the 2 year level in one member is still Low.
+    members = [400.8] + [170.0] * 49
+    p = exceedance_probabilities(members, {2: 425.02, 5: 550.2, 20: 712.58})
+    assert classify(p[2], p[5], p[20]) == LOW
+    assert closest_approach_pct(members, 425.02) == 94.3
+
+
+def test_closest_approach_empty_or_bad_level_is_none():
+    assert closest_approach_pct([], 425.02) is None
+    assert closest_approach_pct([10.0], 0.0) is None
