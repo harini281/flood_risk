@@ -72,6 +72,49 @@ async def fetch_weather(client: httpx.AsyncClient, lat: float, lon: float, days:
     return await _get_json(client, settings.weather_api_url, params)
 
 
+# GloFAS v4 reanalysis period. Open-Meteo currently serves values only from 1997
+# onwards for this range; earlier dates come back as null.
+HISTORY_START_DATE = "1984-01-01"
+HISTORY_END_DATE = "2022-12-31"
+
+# "consolidated_v4" is the GloFAS v4 reanalysis only. The default ("seamless_v4")
+# returns identical values for past dates, but pinning the model keeps thresholds
+# from silently changing if Open-Meteo changes its default or blends in forecasts.
+HISTORY_MODEL = "consolidated_v4"
+
+
+async def locate_river_point(client: httpx.AsyncClient, lat: float, lon: float) -> dict[str, float]:
+    """Cheap call that returns the flood-model grid cell used for a coordinate."""
+    params = {"latitude": lat, "longitude": lon, "daily": "river_discharge", "forecast_days": 1}
+    data = await _get_json(client, settings.flood_api_url, params)
+    return {"latitude": data["latitude"], "longitude": data["longitude"]}
+
+
+async def fetch_discharge_history(lat: float, lon: float) -> dict[str, Any]:
+    """Daily river discharge from the GloFAS v4 reanalysis for the nearest grid cell."""
+    params = {
+        "latitude": lat,
+        "longitude": lon,
+        "daily": "river_discharge",
+        "start_date": HISTORY_START_DATE,
+        "end_date": HISTORY_END_DATE,
+        "models": HISTORY_MODEL,
+    }
+    async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        data = await _get_json(client, settings.flood_api_url, params)
+
+    daily = data["daily"]
+    # The model name can be appended to variable names when "models" is set.
+    key = next((k for k in daily if k.startswith("river_discharge")), None)
+    dates = daily.get("time", [])
+    values = daily.get(key) if key else None
+    return {
+        "river_point": {"latitude": data["latitude"], "longitude": data["longitude"]},
+        "dates": dates,
+        "values": values if values is not None else [None] * len(dates),
+    }
+
+
 def _index_by_date(daily: dict[str, list[Any]], fields: list[str]) -> dict[str, dict[str, Any]]:
     dates = daily.get("time", [])
     out: dict[str, dict[str, Any]] = {}

@@ -5,10 +5,19 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /code
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Set INSTALL_DEV=true (docker-compose does this) to include pytest for running tests in the container.
+ARG INSTALL_DEV=false
 
+COPY requirements.txt requirements-dev.txt ./
+RUN if [ "$INSTALL_DEV" = "true" ]; then \
+        pip install --no-cache-dir -r requirements-dev.txt; \
+    else \
+        pip install --no-cache-dir -r requirements.txt; \
+    fi
+
+COPY pytest.ini ./
 COPY app ./app
+COPY tests ./tests
 
 EXPOSE 8000
 

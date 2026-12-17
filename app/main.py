@@ -5,17 +5,22 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal, engine
-from app.routes import forecast
+from app.db_models import Base
+from app.routes import forecast, thresholds
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Alembic migrations will replace this later.
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     yield
     await engine.dispose()
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(forecast.router)
+app.include_router(thresholds.router)
 
 
 @app.get("/health", tags=["health"])

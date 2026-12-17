@@ -16,7 +16,10 @@ services:
       retries: 10
 
   api:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALL_DEV: "true"
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-flood}:${POSTGRES_PASSWORD:-flood}@db:5432/${POSTGRES_DB:-flood}
     ports:
