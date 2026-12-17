@@ -24,6 +24,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-flood}:${POSTGRES_PASSWORD:-flood}@db:5432/${POSTGRES_DB:-flood}
       # Read from .env next to this file; empty disables admin endpoints.
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
     ports:
       - "8000:8000"
     depends_on:

@@ -6,7 +6,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.db import SessionLocal, engine
 from app.db_models import Base
-from app.routes import forecast, locations, risk, rivers, subscribers, thresholds
+from app.routes import admin, forecast, locations, risk, rivers, subscribers, thresholds
 
 
 @asynccontextmanager
@@ -33,6 +33,7 @@ app.include_router(risk.router)
 app.include_router(rivers.router)
 app.include_router(locations.router)
 app.include_router(subscribers.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", tags=["health"])

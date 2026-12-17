@@ -1,4 +1,5 @@
 .env
+prompts/
 __pycache__/
 *.py[cod]
 .venv/

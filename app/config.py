@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,8 @@ class Settings(BaseSettings):
     http_timeout_seconds: float = 20.0
     # Required for admin endpoints (GET /subscribers and managing /locations). Empty = admin access disabled.
     admin_token: str = ""
+    # From @BotFather. SecretStr keeps it out of printed settings. Empty = Telegram disabled.
+    telegram_bot_token: SecretStr = SecretStr("")
 
 
 settings = Settings()

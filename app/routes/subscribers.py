@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_admin
 from app.db import get_session
-from app.db_models import Location, Subscriber
+from app.db_models import Location, Subscriber, utcnow
 
 router = APIRouter(prefix="/subscribers", tags=["subscribers"])
 
@@ -83,6 +83,8 @@ async def subscribe(
             raise HTTPException(status_code=409, detail="Already subscribed")
         # Re-subscribing after unsubscribing: reactivate with a fresh token.
         existing.active = True
+        # A new subscription: alerts sent before this no longer count as "last sent".
+        existing.created_at = utcnow()
         existing.language = body.language
         existing.unsubscribe_token = secrets.token_urlsafe(32)
         await session.commit()

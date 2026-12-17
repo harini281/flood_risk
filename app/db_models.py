@@ -1,9 +1,10 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from geoalchemy2 import Geography
 from geoalchemy2.elements import WKTElement
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -84,3 +85,23 @@ class Subscriber(Base):
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     unsubscribe_token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class AlertSent(Base):
+    """One message we tried to send to a subscriber."""
+
+    __tablename__ = "alerts_sent"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    subscriber_id: Mapped[int] = mapped_column(
+        ForeignKey("subscribers.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    location_id: Mapped[int] = mapped_column(
+        ForeignKey("locations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    level: Mapped[str | None] = mapped_column(String(20))  # empty for test messages
+    risk_date: Mapped[date | None] = mapped_column(Date)  # empty for test messages
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # "alert", "all_clear" or "test"
+    status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
+    error: Mapped[str | None] = mapped_column(String)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
