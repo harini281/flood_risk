@@ -1,0 +1,16 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application settings, read from environment variables and the .env file."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_name: str = "Flood Alert System"
+    database_url: str = "postgresql+asyncpg://flood:flood@db:5432/flood"
+    flood_api_url: str = "https://flood-api.open-meteo.com/v1/flood"
+    weather_api_url: str = "https://api.open-meteo.com/v1/forecast"
+    http_timeout_seconds: float = 20.0
+
+
+settings = Settings()
