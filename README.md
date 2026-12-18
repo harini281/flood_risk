@@ -22,6 +22,12 @@ start the scheduler:
 docker compose exec api python -m pytest
 ```
 
+The test database is `flood_test` on the same Postgres server. To run test files in
+parallel, give each run its own database with `TEST_DB_NAME`, for example
+`docker compose exec -e TEST_DB_NAME=flood_test_2 api python -m pytest tests/test_jobs.py`.
+Databases named `flood_test*` hold only test data: tests wipe them at the start of
+every test, and they are safe to keep or drop.
+
 ## Automatic alert checks
 
 The API checks every watched place on a timer and sends any Telegram alerts that are
@@ -60,3 +66,30 @@ It returns whether the scheduler is on, the time of the next scheduled check
 | `success` | The check finished. `summary` shows what was sent, skipped or failed for each place. A failed message to one subscriber does not fail the run. |
 | `failed` | The check stopped with an error, shown in `error` with secrets removed. The next scheduled check still runs. `interrupted (process killed)` means the API stopped during the run; it is set at the next start, for runs older than 15 minutes. |
 | `skipped_locked` | Another check held the lock, so this one sent nothing. A manual run that is skipped returns HTTP 409. |
+
+## Dashboard
+
+A map in `dashboard/` (React, Vite, TypeScript and Leaflet) shows every registered
+place as a circle coloured by its latest risk level: green for Low, yellow for Watch,
+orange for Warning and red for Severe. Grey means stale: the place has not been scored
+yet, or its score is more than 12 hours old. Click a marker for the name, level and
+when it was last scored, in your local time.
+
+Each alert check scores every place, so the map updates on the same schedule. The
+map reads `GET /map/locations`, which is public and returns only names, coordinates
+and risk levels, never subscriber details.
+
+You need Node.js 22.12 or newer. With the API running:
+
+```bash
+cd dashboard
+cp .env.example .env    # VITE_API_URL: the API address, http://localhost:8000 by default
+npm install
+npm run dev             # open http://localhost:5173
+npm test                # colour and stale rules
+npm run build           # production build in dashboard/dist
+```
+
+The API only accepts browser requests from the addresses in `CORS_ORIGINS`
+(`http://localhost:5173` by default). If you serve the dashboard from another address,
+add it there and restart the API.

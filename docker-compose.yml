@@ -29,6 +29,7 @@ services:
       ALERT_CHECK_INTERVAL_HOURS: ${ALERT_CHECK_INTERVAL_HOURS:-6}
       # true: a check runs at every start, so restarts cannot keep pushing it back.
       RUN_CHECK_ON_STARTUP: ${RUN_CHECK_ON_STARTUP:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     ports:
       - "8000:8000"
     depends_on:

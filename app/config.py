@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = True
     alert_check_interval_hours: float = Field(6, gt=0)
     run_check_on_startup: bool = False
+    # Browser origins allowed to call the API, comma separated: the dashboard dev server.
+    cors_origins: str = "http://localhost:5173"
 
 
 settings = Settings()

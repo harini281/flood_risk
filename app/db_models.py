@@ -121,3 +121,16 @@ class JobRun(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     summary: Mapped[dict | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(String)
+
+
+class LocationRisk(Base):
+    """The latest risk score of a location, saved by each alert check."""
+
+    __tablename__ = "location_risk"
+
+    location_id: Mapped[int] = mapped_column(
+        ForeignKey("locations.id", ondelete="CASCADE"), primary_key=True
+    )
+    level: Mapped[str] = mapped_column(String(20), nullable=False)  # Low, Watch, Warning, Severe
+    risk_date: Mapped[date] = mapped_column(Date, nullable=False)
+    scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

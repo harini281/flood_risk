@@ -4,6 +4,7 @@ from datetime import date
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.rules import decide
@@ -15,7 +16,7 @@ from app.alerts.templates import (
     country_hint_for,
 )
 from app.data_sources.openmeteo import OpenMeteoError
-from app.db_models import AlertSent, Location, Subscriber, utcnow
+from app.db_models import AlertSent, Location, LocationRisk, Subscriber, utcnow
 from app.services.risk_service import RiverPointMismatchError, compute_risk
 from app.services.thresholds_service import NoUsableHistoryError
 
@@ -80,16 +81,47 @@ async def send_test_alert(session: AsyncSession, sub: Subscriber, loc: Location)
     return await _send_and_record(session, sub, text, "test")
 
 
-async def _check_location(
-    session: AsyncSession, loc: Location, subscribers: list[Subscriber]
-) -> dict[str, Any]:
-    result: dict[str, Any] = {"location_id": loc.id, "name": loc.name}
+async def _score_location(
+    session: AsyncSession, loc: Location
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Compute the 7 day risk and save it as the location's latest score.
+
+    Returns (risk, None), or (None, error) and keeps the previous score.
+    """
     try:
         risk = await compute_risk(session, loc.river_lat, loc.river_lon, FORECAST_DAYS)
     except (OpenMeteoError, NoUsableHistoryError, RiverPointMismatchError) as exc:
-        return {**result, "error": str(exc), "subscribers": []}
+        return None, str(exc)
     if risk["highest"] is None:
-        return {**result, "error": "The forecast has no days", "subscribers": []}
+        return None, "The forecast has no days"
+
+    values = {
+        "location_id": loc.id,
+        "level": risk["highest"]["level"],
+        "risk_date": date.fromisoformat(risk["highest"]["date"]),
+        "scored_at": utcnow(),
+    }
+    stmt = insert(LocationRisk).values(**values)
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[LocationRisk.location_id],
+            set_={k: stmt.excluded[k] for k in values if k != "location_id"},
+        )
+    )
+    await session.commit()
+    return risk, None
+
+
+async def _check_location(
+    session: AsyncSession,
+    loc: Location,
+    subscribers: list[Subscriber],
+    risk: dict[str, Any] | None,
+    error: str | None,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {"location_id": loc.id, "name": loc.name}
+    if risk is None:
+        return {**result, "error": error, "subscribers": []}
 
     level, day_text = risk["highest"]["level"], risk["highest"]["date"]
     day = next(d for d in risk["days"] if d["date"] == day_text)
@@ -132,9 +164,12 @@ async def _check_location(
 
 
 async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
-    """Check all confirmed locations with active Telegram subscribers; returns a summary.
+    """Score every location, then alert subscribers of confirmed locations; returns a summary.
 
-    A failed forecast or send is reported and does not stop the others. Callers run
+    Every location gets a fresh risk score for the map. Alerts go only to active
+    Telegram subscribers of locations whose river is confirmed; "locations" in the
+    summary lists those. A failed forecast or send is reported and does not stop
+    the others. Callers run
     it through job_service, which makes sure only one check runs at a time.
     Raises TelegramNotConfiguredError if there is no bot token.
     """
@@ -149,10 +184,20 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         )
         .order_by(Location.id, Subscriber.id)
     )
-    watched: dict[int, tuple[Location, list[Subscriber]]] = {}
+    subscribers: dict[int, list[Subscriber]] = {}
     for loc, sub in rows:
-        watched.setdefault(loc.id, (loc, []))[1].append(sub)
-    locations = [await _check_location(session, loc, subs) for loc, subs in watched.values()]
+        subscribers.setdefault(loc.id, []).append(sub)
+
+    all_locations = (await session.execute(select(Location).order_by(Location.id))).scalars().all()
+    locations, scored, score_errors = [], 0, 0
+    for loc in all_locations:
+        risk, error = await _score_location(session, loc)
+        scored += risk is not None
+        score_errors += error is not None
+        if loc.id in subscribers:
+            locations.append(
+                await _check_location(session, loc, subscribers[loc.id], risk, error)
+            )
 
     outcomes = [o for loc in locations for o in loc["subscribers"]]
 
@@ -160,6 +205,8 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         return sum(o["decision"] == decision and o.get("status") == "sent" for o in outcomes)
 
     return {
+        "locations_scored": scored,
+        "score_errors": score_errors,
         "locations_checked": len(locations),
         "location_errors": sum("error" in loc for loc in locations),
         "alerts_sent": sent("send"),
