@@ -1,6 +1,5 @@
 """Check the flood risk of every watched location and message its Telegram subscribers."""
 
-import asyncio
 from datetime import date
 from typing import Any
 
@@ -21,9 +20,6 @@ from app.services.risk_service import RiverPointMismatchError, compute_risk
 from app.services.thresholds_service import NoUsableHistoryError
 
 FORECAST_DAYS = 7
-
-# Two checks at the same time could both send the same alert.
-_check_lock = asyncio.Lock()
 
 
 async def _last_sent(session: AsyncSession, sub: Subscriber) -> AlertSent | None:
@@ -138,25 +134,25 @@ async def _check_location(
 async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
     """Check all confirmed locations with active Telegram subscribers; returns a summary.
 
-    A failed forecast or send is reported and does not stop the others.
+    A failed forecast or send is reported and does not stop the others. Callers run
+    it through job_service, which makes sure only one check runs at a time.
     Raises TelegramNotConfiguredError if there is no bot token.
     """
     require_token()
-    async with _check_lock:
-        rows = await session.execute(
-            select(Location, Subscriber)
-            .join(Subscriber, Subscriber.location_id == Location.id)
-            .where(
-                Location.river_confirmed,
-                Subscriber.active,
-                Subscriber.channel == "telegram",
-            )
-            .order_by(Location.id, Subscriber.id)
+    rows = await session.execute(
+        select(Location, Subscriber)
+        .join(Subscriber, Subscriber.location_id == Location.id)
+        .where(
+            Location.river_confirmed,
+            Subscriber.active,
+            Subscriber.channel == "telegram",
         )
-        watched: dict[int, tuple[Location, list[Subscriber]]] = {}
-        for loc, sub in rows:
-            watched.setdefault(loc.id, (loc, []))[1].append(sub)
-        locations = [await _check_location(session, loc, subs) for loc, subs in watched.values()]
+        .order_by(Location.id, Subscriber.id)
+    )
+    watched: dict[int, tuple[Location, list[Subscriber]]] = {}
+    for loc, sub in rows:
+        watched.setdefault(loc.id, (loc, []))[1].append(sub)
+    locations = [await _check_location(session, loc, subs) for loc, subs in watched.values()]
 
     outcomes = [o for loc in locations for o in loc["subscribers"]]
 

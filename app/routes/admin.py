@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,7 +8,14 @@ from app.alerts.telegram import TelegramError, TelegramNotConfiguredError, fetch
 from app.auth import require_admin
 from app.db import get_session
 from app.db_models import Location, Subscriber
-from app.services.alert_service import run_alert_check, send_test_alert
+from app.scheduler import next_run_at
+from app.services.alert_service import send_test_alert
+from app.services.job_service import (
+    MANUAL_ALERT_CHECK,
+    job_run_out,
+    recent_runs,
+    run_recorded_alert_check,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
@@ -30,11 +37,32 @@ async def telegram_chats() -> list[dict[str, Any]]:
 
 @router.post("/alerts/run")
 async def run_alerts(session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
-    """Check every watched location now and send any alerts that are due."""
-    try:
-        return await run_alert_check(session)
-    except TelegramNotConfiguredError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    """Check every watched location now and send any alerts that are due.
+
+    Recorded in job_runs like a scheduled run.
+    """
+    run, exc = await run_recorded_alert_check(session, MANUAL_ALERT_CHECK)
+    if run.status == "skipped_locked":
+        raise HTTPException(
+            status_code=409, detail="Another alert check is running; nothing was sent"
+        )
+    if isinstance(exc, TelegramNotConfiguredError):
+        raise HTTPException(status_code=503, detail=str(exc))
+    if run.status == "failed":
+        raise HTTPException(status_code=500, detail=f"Alert check failed: {run.error}")
+    return {"job_run_id": run.id, **run.summary}
+
+
+@router.get("/jobs")
+async def jobs(request: Request, session: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    """The last 20 job runs, newest first, and when the next scheduled check runs."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    next_run = next_run_at(scheduler)
+    return {
+        "scheduler_enabled": scheduler is not None,
+        "next_run_at": next_run.isoformat() if next_run else None,
+        "runs": [job_run_out(r) for r in await recent_runs(session)],
+    }
 
 
 @router.post("/alerts/test")

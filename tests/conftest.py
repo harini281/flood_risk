@@ -5,7 +5,12 @@ server, so they never touch real data. Run them inside the api container:
     docker compose exec api python -m pytest
 """
 
+import os
 from collections.abc import AsyncIterator
+
+# Before the app settings load: tests never start the background scheduler.
+os.environ["SCHEDULER_ENABLED"] = "false"
+os.environ["RUN_CHECK_ON_STARTUP"] = "false"
 
 import asyncpg
 import httpx
@@ -20,7 +25,8 @@ from app.db import get_session
 from app.db_models import Base, Location, geog_point
 from app.main import app
 
-TEST_DB_NAME = "flood_test"
+# Set TEST_DB_NAME to run database test files in parallel, one database each.
+TEST_DB_NAME = os.environ.get("TEST_DB_NAME", "flood_test")
 
 
 async def _ensure_test_database() -> None:

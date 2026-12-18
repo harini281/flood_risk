@@ -13,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -105,3 +106,18 @@ class AlertSent(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
     error: Mapped[str | None] = mapped_column(String)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class JobRun(Base):
+    """One run of a background job, scheduled or started by an admin."""
+
+    __tablename__ = "job_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    job_name: Mapped[str] = mapped_column(String(50), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "running", "success", "failed" or "skipped_locked"
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    summary: Mapped[dict | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(String)

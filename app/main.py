@@ -6,6 +6,8 @@ from sqlalchemy import text
 from app.config import settings
 from app.db import SessionLocal, engine
 from app.db_models import Base
+from app.scheduler import create_scheduler, stop_scheduler
+from app.services.job_service import mark_interrupted_runs
 from app.routes import admin, forecast, locations, risk, rivers, subscribers, thresholds
 
 
@@ -22,8 +24,18 @@ async def lifespan(app: FastAPI):
                 "river_confirmed boolean NOT NULL DEFAULT false"
             )
         )
-    yield
-    await engine.dispose()
+    async with SessionLocal() as session:
+        await mark_interrupted_runs(session)
+    scheduler = create_scheduler() if settings.scheduler_enabled else None
+    if scheduler:
+        scheduler.start()
+    app.state.scheduler = scheduler
+    try:
+        yield
+    finally:
+        if scheduler:
+            await stop_scheduler(scheduler)
+        await engine.dispose()
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)

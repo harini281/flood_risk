@@ -25,6 +25,10 @@ services:
       # Read from .env next to this file; empty disables admin endpoints.
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+      ALERT_CHECK_INTERVAL_HOURS: ${ALERT_CHECK_INTERVAL_HOURS:-6}
+      # true: a check runs at every start, so restarts cannot keep pushing it back.
+      RUN_CHECK_ON_STARTUP: ${RUN_CHECK_ON_STARTUP:-true}
     ports:
       - "8000:8000"
     depends_on:

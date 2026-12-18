@@ -1,4 +1,4 @@
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     admin_token: str = ""
     # From @BotFather. SecretStr keeps it out of printed settings. Empty = Telegram disabled.
     telegram_bot_token: SecretStr = SecretStr("")
+    # Automatic alert checks inside the API process. Tests turn the scheduler off.
+    scheduler_enabled: bool = True
+    alert_check_interval_hours: float = Field(6, gt=0)
+    run_check_on_startup: bool = False
 
 
 settings = Settings()
