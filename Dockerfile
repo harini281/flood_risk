@@ -18,6 +18,7 @@ RUN if [ "$INSTALL_DEV" = "true" ]; then \
 COPY pytest.ini ./
 COPY app ./app
 COPY tests ./tests
+COPY ml ./ml
 
 EXPOSE 8000
 

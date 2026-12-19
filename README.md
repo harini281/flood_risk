@@ -1,9 +1,71 @@
 # Flood Alert System
 
-Flood risk forecasts for any river point, and Telegram alerts for watched places.
-River discharge comes from the free Open-Meteo Flood API (GloFAS). Each place gets
-its own 2, 5 and 20 year flood levels, and the 50 member ensemble forecast is compared
-with them to give a daily risk level: Low, Watch, Warning or Severe.
+Daily flood risk for river points anywhere in the world, with Telegram alerts and a
+risk map, piloted in Sri Lanka. For each watched place it compares a 7 day river
+forecast with that river's own flood levels, gives a risk level (Low, Watch, Warning
+or Severe), and messages subscribers when the risk rises.
+
+**This system does not replace official warnings.** Always follow official warnings
+from your national disaster authority; in Sri Lanka, the Disaster Management Centre (DMC).
+
+![The risk map with Hanwella's popup open](docs/map.png)
+
+## How it works
+
+**Data.** River discharge comes from the free Open-Meteo Flood API, which serves the
+GloFAS river model on a grid of about 5 km. Each place is matched to a river grid
+cell; because the nearest cell can be a side stream, the API lists nearby cells by
+flow so the right river can be chosen and confirmed.
+
+**Flood levels.** For each river cell, the yearly maximum discharge from the GloFAS v4
+reanalysis (1997 to 2022) is fitted with a Gumbel distribution to give the 2, 5 and
+20 year flood levels: the flows exceeded on average once every 2, 5 and 20 years.
+Levels are saved and refitted after 30 days.
+
+**Risk rules.** The forecast has 50 ensemble members, each a slightly different
+version of the next 7 days. For each day we count the share of members above each
+flood level:
+
+| Level | Rule |
+|---|---|
+| Severe | 30% or more of members above the 20 year level |
+| Warning | 60% or more above the 2 year level, or 30% or more above the 5 year level |
+| Watch | 30% or more above the 2 year level |
+| Low | anything less |
+
+The place's risk is the highest level in the next 7 days, and the first day it occurs.
+
+**Alerts.** Every few hours the API scores every place for the map and checks places
+whose river is confirmed and that have Telegram subscribers. A subscriber gets an
+alert only when the level rises above the last one they were sent, and an all clear
+when it drops back to Low. Every message tells people to follow official warnings,
+and names the DMC for places in Sri Lanka. Messages are in English for now; Tamil and
+Sinhala wait for a native speaker's check.
+
+## Backtest: would it have flagged the May 2017 floods?
+
+No. We replayed 10 May to 10 June 2017 on four river points hit by the floods of
+25 and 26 May (the Kalu Ganga at Ratnapura and near Kalutara, the Gin Ganga and the
+Nilwala Ganga). None ever rose above Low: the river model's discharge barely moved
+during the floods and peaked only on 3 June, at 30 to 47% of the 2 year flood level,
+even on the larger Kalu Ganga near Kalutara. The gridded rainfall did not show the
+downpour either, about 9 to 31 mm a day on 25 and 26 May, so the coarse river model
+and rain grid both smooth out short, intense rain on these small, steep rivers.
+
+The discharge-only baseline therefore would not have warned of May 2017. The ML model
+planned for Week 3 adds rainfall features to fix this; the backtest shows those
+features need rainfall finer than this grid to see a storm like this one.
+
+**Limits.** Open-Meteo has no archived forecasts for 2017, so the backtest uses the
+reanalysis (the model's estimate of what happened) instead of the forecasts the system
+would have had. It tests our flood levels, not how many days ahead a warning would
+have come. The flood levels were fitted on years that include 2017. In this river
+model, these rivers run highest in November and December rather than in the May to
+June monsoon, another sign the model misses south-west monsoon rain here.
+
+Full tables and the chart: [docs/results.md](docs/results.md).
+
+![Discharge against the flood levels, with rainfall, May to June 2017](docs/backtest_may2017.png)
 
 ## Running it
 
@@ -15,8 +77,8 @@ docker compose up -d --build
 The API runs at http://localhost:8000 and its interactive docs at http://localhost:8000/docs.
 Never commit `.env`: it holds the admin and Telegram tokens.
 
-Run the tests inside the API container. They use a separate test database and never
-start the scheduler:
+Run the tests inside the API container. They use a separate test database, make no
+live API calls and never start the scheduler:
 
 ```bash
 docker compose exec api python -m pytest
@@ -27,6 +89,13 @@ parallel, give each run its own database with `TEST_DB_NAME`, for example
 `docker compose exec -e TEST_DB_NAME=flood_test_2 api python -m pytest tests/test_jobs.py`.
 Databases named `flood_test*` hold only test data: tests wipe them at the start of
 every test, and they are safe to keep or drop.
+
+To run the backtest again (it calls the Open-Meteo APIs) and copy its results out:
+
+```bash
+docker compose exec api python -m ml.pipeline.backtest --out /tmp/backtest
+docker compose cp api:/tmp/backtest/. docs/
+```
 
 ## Automatic alert checks
 
