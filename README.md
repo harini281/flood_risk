@@ -63,9 +63,37 @@ have come. The flood levels were fitted on years that include 2017. In this rive
 model, these rivers run highest in November and December rather than in the May to
 June monsoon, another sign the model misses south-west monsoon rain here.
 
-Full tables and the chart: [docs/results.md](docs/results.md).
-
 ![Discharge against the flood levels, with rainfall, May to June 2017](docs/backtest_may2017.png)
+
+### What the backtests show
+
+We also replayed four other events, listed in
+[ml/backtest/events.json](ml/backtest/events.json), with the same rules:
+
+| Event | Peak as % of 2 year level | Highest level | First flagged |
+|---|---|---|---|
+| Kelani Ganga at Hanwella, May 2016 (both candidate cells) | 216% and 211% | Severe | 15 May |
+| Rhine at Cologne, January 2003 | 121% | Watch | 3 January |
+| Rhine at Cologne, January 2011 | 172% | Severe | 8 January |
+| Rhine at Cologne, January 2018 | 137% | Warning | 5 January |
+| Rhine at Cologne, November 2011 low flow (control) | 15% | Low | never |
+| May 2017, four Sri Lankan points | 30 to 47% | Low | never |
+
+So the baseline does not miss floods everywhere. When the river model's discharge
+rises, the rules flag it: the Kelani in May 2016 went straight to Severe a day after
+the floods began, the three Rhine high waters were flagged within one to two days of
+the approximate dates we listed, and the dry-month control stayed Low. The May 2017
+miss comes from the river model itself, whose discharge on the flood days was only 1.0
+to 1.1 times its median over the replayed weeks. River size does not explain it: the Kalu
+Ganga near Kalutara, which missed, has a higher 2 year level (629 m³/s) than the
+Kelani at Hanwella (475 m³/s), which was caught. With only two Sri Lankan events we
+cannot yet say which storms or basins the model misses; the Week 2 comparison with
+real gauge readings is the next check.
+
+Every flood date in the events file is approximate, and every result here is from the
+reanalysis, so none of them measures how many days ahead a forecast would have warned.
+
+Full tables and one chart per event: [docs/results.md](docs/results.md).
 
 ## Running it
 
@@ -90,7 +118,9 @@ parallel, give each run its own database with `TEST_DB_NAME`, for example
 Databases named `flood_test*` hold only test data: tests wipe them at the start of
 every test, and they are safe to keep or drop.
 
-To run the backtest again (it calls the Open-Meteo APIs) and copy its results out:
+To run the backtests again and copy their results out. The events are in
+`ml/backtest/events.json`; the run calls the Open-Meteo APIs and waits a minute
+whenever it hits their rate limit, so it can take a few minutes:
 
 ```bash
 docker compose exec api python -m ml.pipeline.backtest --out /tmp/backtest

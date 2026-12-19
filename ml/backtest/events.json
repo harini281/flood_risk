@@ -1,0 +1,124 @@
+{
+  "_about": "Backtest events for ml/pipeline/backtest.py. lat and lon are the centre of a flood model river cell. Reanalysis data exists only from 1997 to 2022. flood_periods are the known high-water days, shaded on the charts and checked against the discharge history. control events have no flood and should stay Low. rain fetches daily rainfall for that range. group puts events on one combined chart.",
+  "events": [
+    {
+      "id": "may2017_kalu_ratnapura",
+      "name": "May 2017 wet zone floods",
+      "river": "Kalu Ganga",
+      "place": "Ratnapura",
+      "lat": 6.675003,
+      "lon": 80.375,
+      "start": "2017-05-10",
+      "end": "2017-06-10",
+      "flood_periods": [["2017-05-25", "2017-05-26"]],
+      "rain": ["2017-05-20", "2017-05-31"],
+      "group": "may2017"
+    },
+    {
+      "id": "may2017_kalu_kalutara",
+      "name": "May 2017 wet zone floods",
+      "river": "Kalu Ganga",
+      "place": "Kalutara",
+      "lat": 6.575,
+      "lon": 79.975,
+      "start": "2017-05-10",
+      "end": "2017-06-10",
+      "flood_periods": [["2017-05-25", "2017-05-26"]],
+      "rain": ["2017-05-20", "2017-05-31"],
+      "group": "may2017"
+    },
+    {
+      "id": "may2017_gin_baddegama",
+      "name": "May 2017 wet zone floods",
+      "river": "Gin Ganga",
+      "place": "Baddegama",
+      "lat": 6.175003,
+      "lon": 80.17502,
+      "start": "2017-05-10",
+      "end": "2017-06-10",
+      "flood_periods": [["2017-05-25", "2017-05-26"]],
+      "rain": ["2017-05-20", "2017-05-31"],
+      "group": "may2017"
+    },
+    {
+      "id": "may2017_nilwala_akuressa",
+      "name": "May 2017 wet zone floods",
+      "river": "Nilwala Ganga",
+      "place": "Akuressa",
+      "lat": 6.0750046,
+      "lon": 80.475006,
+      "start": "2017-05-10",
+      "end": "2017-06-10",
+      "flood_periods": [["2017-05-25", "2017-05-26"]],
+      "rain": ["2017-05-20", "2017-05-31"],
+      "group": "may2017"
+    },
+    {
+      "id": "may2016_kelani_hanwella_6925_80025",
+      "name": "May 2016 Cyclone Roanu floods",
+      "river": "Kelani Ganga",
+      "place": "Hanwella, cell 6.925, 80.025",
+      "lat": 6.925,
+      "lon": 80.025,
+      "start": "2016-05-01",
+      "end": "2016-06-10",
+      "flood_periods": [["2016-05-14", "2016-05-25"]]
+    },
+    {
+      "id": "may2016_kelani_hanwella_6975_80075",
+      "name": "May 2016 Cyclone Roanu floods",
+      "river": "Kelani Ganga",
+      "place": "Hanwella, cell 6.975, 80.075",
+      "lat": 6.975,
+      "lon": 80.075,
+      "start": "2016-05-01",
+      "end": "2016-06-10",
+      "flood_periods": [["2016-05-14", "2016-05-25"]]
+    },
+    {
+      "id": "jan2003_rhine_cologne",
+      "name": "January 2003 Rhine high water",
+      "river": "Rhine",
+      "place": "Cologne",
+      "lat": 50.925,
+      "lon": 6.925,
+      "start": "2002-12-15",
+      "end": "2003-01-31",
+      "flood_periods": [["2003-01-01", "2003-01-10"]]
+    },
+    {
+      "id": "jan2011_rhine_cologne",
+      "name": "January 2011 Rhine high water",
+      "river": "Rhine",
+      "place": "Cologne",
+      "lat": 50.925,
+      "lon": 6.925,
+      "start": "2010-12-15",
+      "end": "2011-01-31",
+      "flood_periods": [["2011-01-07", "2011-01-18"]]
+    },
+    {
+      "id": "jan2018_rhine_cologne",
+      "name": "January 2018 Rhine high water",
+      "river": "Rhine",
+      "place": "Cologne",
+      "lat": 50.925,
+      "lon": 6.925,
+      "start": "2017-12-15",
+      "end": "2018-02-10",
+      "flood_periods": [["2018-01-03", "2018-01-10"], ["2018-01-19", "2018-01-28"]]
+    },
+    {
+      "id": "nov2011_rhine_cologne_low_flow",
+      "name": "November 2011 Rhine low flow (negative control)",
+      "river": "Rhine",
+      "place": "Cologne",
+      "lat": 50.925,
+      "lon": 6.925,
+      "start": "2011-11-01",
+      "end": "2011-11-30",
+      "flood_periods": [],
+      "control": true
+    }
+  ]
+}
