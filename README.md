@@ -95,6 +95,16 @@ reanalysis, so none of them measures how many days ahead a forecast would have w
 
 Full tables and one chart per event: [docs/results.md](docs/results.md).
 
+## Layer 2 results
+
+The open-USGS Layer 2 pipeline is implemented for a future any-country gauge
+evaluation. A real-data result cannot yet be supported in this repository: the
+required 1997--2022 gauge, GloFAS and rainfall caches are not present, so no
+baseline-versus-model numbers or "better" claim are published. The method,
+data policy and non-operational limits are described in
+[docs/layer2_results.md](docs/layer2_results.md) and
+[docs/model_card.md](docs/model_card.md).
+
 ## Running it
 
 ```bash
