@@ -159,6 +159,41 @@ def choose_csi_threshold(y_true, probabilities) -> float:
     return best_t
 
 
+# Cell matching: a correlation winner whose 2 year flow is under SCALE_MIN_RATIO of the
+# gauge's is a side stream; a cell keeping SCALE_MIN_CORRELATION of its correlation may replace it.
+SCALE_MIN_RATIO = 0.1
+SCALE_MIN_CORRELATION = 0.95
+
+
+def choose_scale_safe_cell(candidates: list[dict], gauge_2y: float) -> tuple[dict, str]:
+    """Pick the best-correlated cell, unless it is implausibly small for the gauge.
+
+    Returns the cell and how it was chosen: "correlation" (the winner is a plausible size,
+    or its size is unknown), "correlation_scale_safe" (a near-equal cell of plausible size
+    replaced a winner under SCALE_MIN_RATIO of the gauge's 2 year flow), or
+    "correlation_severe_mismatch" (the winner is too small and no cell can replace it).
+    Among replacements, the one closest in size to the gauge wins. Candidates without a
+    known glofas_2y can never be a replacement.
+    """
+    valid = [c for c in candidates if c.get("correlation") is not None]
+    if not valid:
+        raise ValueError("No candidate has a correlation")
+    if gauge_2y <= 0:
+        raise ValueError("The gauge's 2 year flow must be positive")
+    winner = max(valid, key=lambda c: c["correlation"])
+    if winner.get("glofas_2y") is None or winner["glofas_2y"] >= SCALE_MIN_RATIO * gauge_2y:
+        return winner, "correlation"
+    close = [
+        c for c in valid
+        if c["correlation"] >= SCALE_MIN_CORRELATION * winner["correlation"]
+        and c.get("glofas_2y") is not None
+        and c["glofas_2y"] >= SCALE_MIN_RATIO * gauge_2y
+    ]
+    if not close:
+        return winner, "correlation_severe_mismatch"
+    return min(close, key=lambda c: abs(np.log(c["glofas_2y"] / gauge_2y))), "correlation_scale_safe"
+
+
 def calibrate_isotonic(model, x_valid, y_valid):
     raw = model.predict_proba(x_valid)[:, 1]
     return IsotonicRegression(out_of_bounds="clip").fit(raw, y_valid)

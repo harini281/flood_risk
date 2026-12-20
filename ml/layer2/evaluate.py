@@ -315,6 +315,11 @@ def plot_outputs(results: list[TaskResult], out: Path, label: str) -> list[str]:
     return names
 
 
+def _best_r(match: dict) -> float:
+    """The highest correlation among a match's candidate cells."""
+    return max(c["correlation"] for c in match["candidates"] if c["correlation"] is not None)
+
+
 def render(ev: dict, label: str, image_dir: str) -> str:
     built, results, held_out = ev["built"], ev["results"], ev["held_out"]
     names = {b.gauge["site_id"]: b.gauge["name"] for b in built}
@@ -356,17 +361,36 @@ def render(ev: dict, label: str, image_dir: str) -> str:
             f"| {m['cell'][0]:.3f}, {m['cell'][1]:.3f} | {m['correlation']:.2f} "
             f"| {b.obs_threshold:.1f} | {b.glofas_levels[2]:.1f} |"
         )
+    moved = [b for b in built if b.match.get("selection") == "correlation_scale_safe"]
     small = [b for b in built if b.glofas_levels[2] < 0.1 * b.obs_threshold]
+    lines += [
+        "",
+        "**How cells are matched.** Of the nearest GloFAS cell and its 8 neighbours, the one whose "
+        "flow correlates best with the gauge over 2008-2014 wins, unless its GloFAS 2 year level is "
+        "under a tenth of the gauge's observed 2 year flow. Correlation ignores size, so a small side "
+        "stream that rises with the same storms can win. In that case a cell with at least 95% of the "
+        "winning correlation and a plausible size replaces it, the one closest in size to the gauge. "
+        "Both 2 year flows are fitted on training years only.",
+    ]
+    if moved:
+        lines += [
+            "",
+            f"**Replaced side streams.** For {len(moved)} of {len(built)} gauges the best-correlated cell "
+            "was a side stream and a main river cell replaced it: "
+            + "; ".join(
+                f"{b.gauge['site_id']} {b.gauge['name']} (r {_best_r(b.match):.3f} side stream, "
+                f"r {b.match['correlation']:.3f} chosen)" for b in moved)
+            + ".",
+        ]
     if small:
         lines += [
             "",
-            f"**Cell matching limit.** For {len(small)} of {len(built)} gauges the best-correlated cell's "
-            "GloFAS 2 year level is under a tenth of the gauge's observed 2 year flow, so the cell is "
-            "most likely a small side stream, not the gauged river: "
+            f"**Cell matching limit.** For {len(small)} of {len(built)} gauges no cell close enough in "
+            "correlation was a plausible size, so the matched cell is most likely still a small side "
+            "stream, not the gauged river: "
             + "; ".join(f"{b.gauge['site_id']} {b.gauge['name']} ({b.glofas_levels[2]:.1f} against "
                         f"{b.obs_threshold:.1f} m³/s)" for b in small)
-            + ". Correlation ignores size, so a nearby stream that rises with the same storms can win. "
-            "The baseline and the model both use that cell, so the comparison is still like for like.",
+            + ". The baseline and the model both use that cell, so the comparison is still like for like.",
         ]
     for r in results:
         lines += ["", f"## Per gauge: {r.test}, Task {r.task} ({TASKS[r.task]})", "", *per_gauge_table(r, names)]

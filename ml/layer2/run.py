@@ -18,7 +18,14 @@ from pathlib import Path
 
 from app.services.river_candidates import haversine_km
 from ml.layer2 import sources
-from ml.layer2.pipeline import training_correlation
+from ml.layer2.pipeline import (
+    SCALE_MIN_CORRELATION,
+    SCALE_MIN_RATIO,
+    choose_scale_safe_cell,
+    gumbel_flood_levels,
+    observed_flood_threshold,
+    training_correlation,
+)
 
 GAUGES_FILE = Path(__file__).resolve().parents[1] / "usgs" / "gauges.json"
 
@@ -85,11 +92,29 @@ async def verify(gauges: list[dict]) -> list[dict]:
     return report
 
 
+MATCH_METHOD = "correlation_scale_safe_v1"
+
+
+async def _training_two_year(cell: list[float]) -> float | None:
+    """A cell's GloFAS 2 year flow, fitted on training years only (full history download)."""
+    history = await sources.glofas_history(tuple(cell), sources.START, sources.END)
+    series = {d: v for d, v in history.items() if not d.startswith("_") and v is not None}
+    try:
+        return round(gumbel_flood_levels(series)[2], 2)
+    except ValueError:
+        return None
+
+
 async def match_cell(g: dict, flow: dict[str, float]) -> dict:
-    """Pick the gauge's GloFAS cell: of the nearest cell and its 8 neighbours, the one whose
-    flow correlates best with the gauge over MATCH_START-MATCH_END (training years only)."""
+    """Pick the gauge's GloFAS cell among the nearest cell and its 8 neighbours.
+
+    The cell whose flow correlates best with the gauge over MATCH_START-MATCH_END (training
+    years only) wins, unless its 2 year flow is under 10% of the gauge's: then a cell with at
+    least 95% of that correlation and a plausible size replaces it (choose_scale_safe_cell).
+    Full histories, needed to size a cell, are fetched only for the winner and, when it looks
+    too small, for the cells close enough in correlation to replace it."""
     cached = sources._read_cache("match", g["site_id"])
-    if cached is not None:
+    if cached is not None and cached.get("method") == MATCH_METHOD:
         return cached
     centre = await sources.nearest_cell(g["lat"], g["lon"])
     scores = []
@@ -98,15 +123,26 @@ async def match_cell(g: dict, flow: dict[str, float]) -> dict:
         rho = training_correlation(flow, history)
         actual = history.get("_cell", list(cell))
         scores.append({"cell": [round(actual[0], 4), round(actual[1], 4)],
-                       "correlation": None if math.isnan(rho) else round(rho, 4)})
+                       "correlation": None if math.isnan(rho) else round(rho, 4),
+                       "glofas_2y": None})
         print(f"  GloFAS cell {cell[0]:.3f}, {cell[1]:.3f}: r = {scores[-1]['correlation']}", flush=True)
     valid = [s for s in scores if s["correlation"] is not None]
     if not valid:
         raise sources.SourceError(f"{g['site_id']}: no GloFAS cell with data near the gauge")
-    best = max(valid, key=lambda s: s["correlation"])
+    gauge_2y = round(observed_flood_threshold(flow), 2)
+    winner = max(valid, key=lambda s: s["correlation"])
+    winner["glofas_2y"] = await _training_two_year(winner["cell"])
+    if winner["glofas_2y"] is not None and winner["glofas_2y"] < SCALE_MIN_RATIO * gauge_2y:
+        for s in valid:
+            if s is not winner and s["correlation"] >= SCALE_MIN_CORRELATION * winner["correlation"]:
+                s["glofas_2y"] = await _training_two_year(s["cell"])
+    best, method = choose_scale_safe_cell(valid, gauge_2y)
+    print(f"  chosen {best['cell']} ({method}): GloFAS 2 year {best['glofas_2y']} m³/s, "
+          f"gauge 2 year {gauge_2y} m³/s", flush=True)
     match = {"site_id": g["site_id"], "nearest": list(centre), "cell": best["cell"],
              "correlation": best["correlation"], "candidates": scores,
-             "match_years": f"{sources.MATCH_START.year}-{sources.MATCH_END.year}"}
+             "match_years": f"{sources.MATCH_START.year}-{sources.MATCH_END.year}",
+             "method": MATCH_METHOD, "selection": method, "gauge_2y": gauge_2y}
     sources._write_cache("match", g["site_id"], match)
     return match
 

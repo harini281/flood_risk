@@ -1,0 +1,8 @@
+# Never copy secrets, downloaded data or local tooling into the image.
+.env
+.git
+ml/data/
+prompts/
+dashboard/node_modules/
+dashboard/dist/
+**/__pycache__/

@@ -26,8 +26,12 @@ observations beat the current rule (GloFAS discharge above its own 2 year level)
   - Its 1, 3 and 7 day change.
   - Open-Meteo historical rainfall at the gauge over the last 1, 3 and 7 days.
   - The month, and the drainage area.
-- **Cell matching:** of the 9 cells around the gauge, the one whose daily flow correlates
-  best with the gauge over 2008-2014 (training years only).
+- **Cell matching:** of the nearest GloFAS cell and its 8 neighbours, the one whose flow
+  correlates best with the gauge over 2008-2014 is used, unless its GloFAS 2 year level is
+  under a tenth of the gauge's observed 2 year flow (a side stream that rises with the same
+  storms). Then a cell with at least 95% of the winning correlation and a plausible size
+  replaces it, the one closest in size to the gauge. Both 2 year flows use training years
+  only. This moved 3 gauges (Piscataquis, Blackstone, NF Stillaguamish) to main river cells.
 
 ## Splits
 
@@ -47,29 +51,27 @@ next split are dropped.
 <!-- generated: the same numbers as docs/layer2_results.md -->
 | Test | Task | Flood days | Baseline CSI | Model CSI | Baseline POD / FAR | Model POD / FAR | Model Brier | Reference Brier |
 |---|---|---:|---:|---:|---|---|---:|---:|
-| Standard | A: detection | 557 | 0.34 | 0.33 | 0.56 / 0.54 | 0.52 / 0.52 | 0.008 | 0.011 |
-| Standard | B: 3 day lead | 808 | 0.27 | 0.29 | 0.40 / 0.53 | 0.52 / 0.61 | 0.012 | 0.016 |
-| Leave gauges out | A: detection | 186 | 0.47 | 0.48 | 0.75 / 0.44 | 0.68 / 0.37 | 0.014 | 0.020 |
-| Leave gauges out | B: 3 day lead | 261 | 0.38 | 0.38 | 0.54 / 0.44 | 0.55 / 0.45 | 0.021 | 0.028 |
+| Standard | A: detection | 557 | 0.34 | 0.33 | 0.56 / 0.54 | 0.60 / 0.57 | 0.008 | 0.011 |
+| Standard | B: 3 day lead | 808 | 0.27 | 0.29 | 0.39 / 0.53 | 0.55 / 0.61 | 0.012 | 0.016 |
+| Leave gauges out | A: detection | 186 | 0.47 | 0.45 | 0.75 / 0.44 | 0.73 / 0.46 | 0.014 | 0.020 |
+| Leave gauges out | B: 3 day lead | 261 | 0.38 | 0.39 | 0.54 / 0.44 | 0.55 / 0.43 | 0.021 | 0.028 |
 
 The reference Brier score always forecasts the training years' flood rate. Per gauge
 results, the best and worst gauges and the plots are in
 [layer2_results.md](layer2_results.md).
 
-**In plain words:** the model's yes/no flags are about as good as the current rule, not
-better. Its CSI is within 0.02 of the baseline in all four rows (from 0.007 worse to 0.017 better). Its probabilities do
-carry information: its Brier score is 22-28% lower than the reference in every row. On
-rivers it never saw, it did about as well as the rule too, so it did not fall apart, but
-it did not beat it either.
+**In plain words:** the model's yes/no flags are no better than the rule. Its CSI is
+within 0.02 of the rule's in every row: 0.006 and 0.015 lower for detection, 0.019 and
+0.006 higher for the 3 day lead. Its probabilities do carry information: its Brier score
+is 23-31% lower than the reference in every row. No robust advantage is shown.
 
 ## Limits
 
-- **Cell matching ignores river size.** Correlation does not care about scale, so for 6 of
-  the 28 gauges the best-correlated cell is a small side stream rather than the gauged
-  river. Its GloFAS 2 year level is under 7 m³/s, while the gauge's is 49-617 m³/s. Those
-  6 gauges are Piscataquis, Blackstone, Sandusky, Elwha, NF Stillaguamish and Verde. Both
-  the baseline and the model use that cell, so the comparison stays fair, but neither is
-  using the right river there.
+- **Cell matching can miss river scale.** For 3 gauges (Sandusky, Elwha and Verde) no
+  cell close enough in correlation is a plausible size, so the matched cell is most likely
+  still a small side stream (GloFAS 2 year levels of 0.8-5.8 m³/s against observed 2 year
+  flows of 49.5-454 m³/s). Both the baseline and the model use that cell, so the comparison
+  is still like for like, but the result for those gauges says little about the river.
 - **One country, 28 gauges.** These are US rivers of 679-39,847 km², mostly in humid
   climates, with some snowmelt and dry-climate rivers. The result may not carry over to small, steep monsoon catchments like
   those that missed in the Sri Lanka backtests.

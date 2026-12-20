@@ -8,6 +8,7 @@ import numpy as np
 
 from ml.layer2.evaluate import choose_holdout, fit_and_score, split_of, task_b_frame_labels
 from ml.layer2.pipeline import (
+    choose_scale_safe_cell,
     make_features,
     observed_flood_threshold,
     split_frame,
@@ -133,6 +134,29 @@ def test_held_out_gauges_are_only_scored_never_trained_on():
     standard = fit_and_score("Standard (time split)", "A", data, ["1", "2", "3"], ["1", "2", "3"])
     assert standard.test_rows == len(data[data.split == "test"])
     assert 0.0 <= standard.brier <= 1.0
+
+
+def test_cell_matching_keeps_a_plausible_correlation_winner():
+    winner = {"cell": [1, 1], "correlation": 0.95, "glofas_2y": 20.0}
+    bigger = {"cell": [1, 2], "correlation": 0.94, "glofas_2y": 100.0}
+    assert choose_scale_safe_cell([bigger, winner], 100.0) == (winner, "correlation")
+
+
+def test_cell_matching_replaces_a_side_stream_with_a_near_equal_main_river_cell():
+    side = {"cell": [1, 1], "correlation": 0.94, "glofas_2y": 2.0}
+    main = {"cell": [1, 2], "correlation": 0.93, "glofas_2y": 900.0}
+    closer_size = {"cell": [1, 3], "correlation": 0.92, "glofas_2y": 1100.0}
+    weak = {"cell": [1, 4], "correlation": 0.50, "glofas_2y": 1000.0}
+    assert choose_scale_safe_cell([side, main, closer_size, weak], 1000.0) == (
+        closer_size, "correlation_scale_safe")
+
+
+def test_cell_matching_keeps_and_flags_a_side_stream_with_no_replacement():
+    side = {"cell": [1, 1], "correlation": 0.94, "glofas_2y": 2.0}
+    too_weak = {"cell": [1, 2], "correlation": 0.80, "glofas_2y": 900.0}
+    unsized = {"cell": [1, 3], "correlation": 0.93, "glofas_2y": None}
+    assert choose_scale_safe_cell([side, too_weak, unsized], 1000.0) == (
+        side, "correlation_severe_mismatch")
 
 
 def test_baseline_uses_glofas_on_day_t_only():
