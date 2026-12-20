@@ -127,6 +127,23 @@ docker compose exec api python -m ml.pipeline.backtest --out /tmp/backtest
 docker compose cp api:/tmp/backtest/. docs/
 ```
 
+To check which river cell matches a real gauge best (for Hanwella, the Week 2 check),
+save the gauge's daily readings as a CSV with a `date` column (YYYY-MM-DD) and one
+reading column, then run:
+
+```bash
+docker compose cp hanwella_gauge.csv api:/tmp/hanwella_gauge.csv
+docker compose exec api python -m ml.pipeline.gauge_compare /tmp/hanwella_gauge.csv --flood-level <gauge flood level> --out /tmp/gauge
+docker compose cp api:/tmp/gauge/. docs/
+```
+
+It compares the three Hanwella candidate cells by default (`--cell LAT,LON` to choose
+others). Gauges give water level and the model gives discharge, so it scores whether
+each cell rises, falls and peaks with the gauge, and, with `--flood-level`, whether
+the cell is above its own 2 year level on the gauge's flood days. Neighbouring cells
+rise and fall almost identically, so the readings need to cover several floods
+before the cells can be told apart.
+
 ## Automatic alert checks
 
 The API checks every watched place on a timer and sends any Telegram alerts that are
