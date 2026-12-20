@@ -30,21 +30,32 @@ def iso_year(day: str | date) -> int:
     return date.fromisoformat(day) if isinstance(day, str) else day
 
 
+def training_correlation(
+    gauge: dict[str, float], candidate: dict[str, float], training_end: date = TRAIN_END
+) -> float:
+    """Pearson correlation of daily flows on shared days up to the end of training (NaN if too few)."""
+    gauge_frame = pd.Series({d: v for d, v in gauge.items() if not d.startswith("_")}, dtype=float)
+    gauge_frame.index = pd.to_datetime(gauge_frame.index)
+    flow = pd.Series({d: v for d, v in candidate.items() if not d.startswith("_")}, dtype=float)
+    if flow.empty:
+        return float("nan")
+    flow.index = pd.to_datetime(flow.index)
+    overlap = gauge_frame.loc[:pd.Timestamp(training_end)].to_frame("gauge").join(
+        flow.rename("glofas"), how="inner"
+    ).dropna()
+    if len(overlap) <= 2 or overlap["glofas"].nunique() < 2:
+        return float("nan")
+    return float(pearsonr(overlap["gauge"], overlap["glofas"]).statistic)
+
+
 def choose_glofas_cell(
     gauge: dict[str, float], candidates: Iterable[dict[str, float]], training_end: date = TRAIN_END
 ) -> tuple[dict[str, float], float]:
     """Choose the candidate with the highest Pearson correlation in training years."""
-    gauge_frame = pd.Series(gauge, dtype=float)
-    gauge_frame.index = pd.to_datetime(gauge_frame.index)
     best = None
     best_rho = -np.inf
     for candidate in candidates:
-        flow = pd.Series(candidate, dtype=float)
-        flow.index = pd.to_datetime(flow.index)
-        overlap = gauge_frame.loc[:pd.Timestamp(training_end)].to_frame("gauge").join(
-            flow.rename("glofas"), how="inner"
-        ).dropna()
-        rho = pearsonr(overlap["gauge"], overlap["glofas"]).statistic if len(overlap) > 2 else np.nan
+        rho = training_correlation(gauge, candidate, training_end)
         if np.isfinite(rho) and rho > best_rho:
             best_rho = float(rho)
             best = candidate

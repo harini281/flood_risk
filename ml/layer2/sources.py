@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 
 from app.config import settings
-from app.data_sources.openmeteo import HISTORY_MODEL, locate_river_point
+from app.data_sources.openmeteo import HISTORY_MODEL
 from app.services.river_candidates import GRID_STEP_DEG
 
 CACHE = Path(__file__).resolve().parents[1] / "data" / "layer2" / "cache"
@@ -32,6 +32,13 @@ WEATHER_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 
 START = date(1997, 1, 1)  # first year of the GloFAS reanalysis
 END = date(2022, 12, 31)  # last year of the GloFAS reanalysis
+
+# Choosing a gauge's cell compares 9 cells. To stay inside Open-Meteo's free daily
+# limit, that comparison uses only these training years; the chosen cell then gets its
+# full history. Both ranges are inside the 1997-2014 training period, so test years
+# never influence the choice.
+MATCH_START = date(2008, 1, 1)
+MATCH_END = date(2014, 12, 31)
 
 CFS_TO_M3S = 0.028316846592  # cubic feet per second -> cubic metres per second
 SQMI_TO_KM2 = 2.589988110336
@@ -72,9 +79,12 @@ async def _get(url: str, params: dict[str, Any] | None = None, *, attempts: int 
             if response.status_code == 429:
                 wait = float(response.headers.get("Retry-After") or 65)
                 reason = response.text[:200].replace("\n", " ")
-                print(f"  rate limited ({reason}); waiting {wait:.0f} s", flush=True)
-                if "daily" in reason.lower() or "hourly" in reason.lower():
-                    raise SourceError(f"{url}: {reason}")  # waiting a minute will not help
+                if "daily" in reason.lower():
+                    # Waiting will not help today; the caches let the next run resume.
+                    raise SourceError(f"{httpx.URL(url).host} returned 429: {reason}")
+                if "hourly" in reason.lower():
+                    wait = 60 * (61 - time.gmtime().tm_min)  # until just after the hour
+                print(f"  {httpx.URL(url).host} rate limited: {reason}; waiting {wait:.0f} s", flush=True)
                 await asyncio.sleep(wait)
                 continue
             if response.status_code >= 500:
@@ -161,9 +171,11 @@ async def nearest_cell(lat: float, lon: float) -> tuple[float, float]:
     key = f"{lat:.5f}_{lon:.5f}"
     cached = _read_cache("nearest_cell", key)
     if cached is None:
-        async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
-            point = await locate_river_point(client, lat, lon)
-        cached = [round(point["latitude"], 4), round(point["longitude"], 4)]
+        data = await _get(
+            settings.flood_api_url,
+            {"latitude": lat, "longitude": lon, "daily": "river_discharge", "forecast_days": 1},
+        )
+        cached = [round(data["latitude"], 4), round(data["longitude"], 4)]
         _write_cache("nearest_cell", key, cached)
     return cached[0], cached[1]
 
@@ -184,6 +196,10 @@ async def glofas_history(cell: tuple[float, float], start: date = START, end: da
     cached = _read_cache("glofas", key)
     if cached is not None:
         return cached
+    full = _read_cache("glofas", f"{cell[0]:.4f}_{cell[1]:.4f}_{START}_{END}")
+    if full is not None and START <= start and end <= END:
+        # A shorter range is a slice of the full history: no download needed.
+        return {d: v for d, v in full.items() if d == "_cell" or start.isoformat() <= d <= end.isoformat()}
     data = await _get(
         settings.flood_api_url,
         {

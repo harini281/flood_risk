@@ -4,11 +4,15 @@ from datetime import date, timedelta
 
 import pandas as pd
 
+import numpy as np
+
+from ml.layer2.evaluate import choose_holdout, fit_and_score, split_of, task_b_frame_labels
 from ml.layer2.pipeline import (
-    task_b_label,
-    observed_flood_threshold,
     make_features,
+    observed_flood_threshold,
     split_frame,
+    task_b_label,
+    training_correlation,
 )
 
 
@@ -69,9 +73,72 @@ def test_time_splits_do_not_overlap():
     assert not set(valid.index).intersection(test.index)
 
 
-def test_leave_gauge_out_helper_is_disjoint():
-    # This check documents the invariant; the runner uses gauge IDs for partitioning.
-    all_gauges = {f"g{i}" for i in range(27)}
-    held_out = {f"g{i}" for i in range(5)}
-    training = all_gauges - held_out
-    assert held_out.isdisjoint(training)
+def test_leave_gauges_out_sets_share_no_gauge():
+    ids = [f"0{i:07d}" for i in range(28)]
+    held_out = choose_holdout(ids, 5)
+    assert len(held_out) == 5
+    assert set(held_out) <= set(ids)
+    assert set(held_out).isdisjoint(set(ids) - set(held_out))
+    assert held_out == choose_holdout(list(reversed(ids)), 5)  # fixed, whatever the list order
+
+
+def test_task_b_labels_never_cross_a_split_boundary():
+    days = _days(date(2014, 12, 20), 30)  # spans the end of training into validation
+    gauge = {d: 1.0 for d in days}
+    gauge["2015-01-01"] = 10.0  # a validation-year flood
+    labels = task_b_frame_labels(gauge, 5.0)
+    assert labels["2014-12-28"] is False  # t+1..t+3 = 29-31 Dec, all training
+    for d in ("2014-12-29", "2014-12-30", "2014-12-31"):
+        assert labels[d] is None  # would see 2015: dropped, not labelled
+    assert labels["2015-01-01"] is False  # its own flood is not in t+1..t+3
+    assert labels[days[-1]] is None  # lead days not observed
+
+
+def test_split_years():
+    assert split_of("2014-12-31") == "train"
+    assert split_of("2015-01-01") == split_of("2017-12-31") == "valid"
+    assert split_of("2018-01-01") == split_of("2022-12-31") == "test"
+
+
+def test_cell_match_ignores_years_after_training():
+    days = _days(date(2010, 1, 1), 365 * 7)
+    gauge = {d: float(i % 50) for i, d in enumerate(days)}
+    good = {d: v * 2 for d, v in gauge.items()}  # follows the gauge in every year
+    for d in gauge:  # after training, the gauge does something no cell shows
+        if d >= "2015-01-01":
+            gauge[d] = 1000.0 - gauge[d]
+    assert training_correlation(gauge, good) > 0.99
+
+
+def _frame_for(site: str, flood_years: set[int]) -> pd.DataFrame:
+    rng = np.random.default_rng(int(site))
+    days = pd.date_range("1997-01-01", "2022-12-31", freq="D")
+    x = rng.normal(size=len(days))
+    flood = np.array([d.year in flood_years and d.dayofyear % 40 == 0 for d in days])
+    frame = pd.DataFrame({"feature": x + flood * 5, "drainage_area_km2": 1000.0}, index=days.strftime("%Y-%m-%d"))
+    frame["y_A"] = flood.astype(float)
+    frame["y_B"] = flood.astype(float)
+    frame["baseline"] = (frame["feature"] > 3).astype(float)
+    frame["split"] = [split_of(d) for d in frame.index]
+    frame["site_id"] = site
+    return frame
+
+
+def test_held_out_gauges_are_only_scored_never_trained_on():
+    every_year = set(range(1997, 2023))
+    data = pd.concat([_frame_for("1", every_year), _frame_for("2", every_year), _frame_for("3", every_year)])
+    result = fit_and_score("Leave gauges out", "A", data, ["1", "2"], ["3"])
+    assert set(result.per_gauge.site_id) == {"3"}
+    assert result.test_rows == len(data[(data.site_id == "3") & (data.split == "test")])
+    standard = fit_and_score("Standard (time split)", "A", data, ["1", "2", "3"], ["1", "2", "3"])
+    assert standard.test_rows == len(data[data.split == "test"])
+    assert 0.0 <= standard.brier <= 1.0
+
+
+def test_baseline_uses_glofas_on_day_t_only():
+    days = _days(date(2020, 1, 1), 15)
+    glofas = {d: 1.0 for d in days}
+    glofas[days[9]] = 50.0  # day 9 above the 2 year level
+    frame = make_features({d: 1.0 for d in days}, glofas, {d: 0.0 for d in days}, 1000.0, {2: 10.0, 5: 12.0, 20: 15.0})
+    baseline = frame["glofas_t_minus_0"] > 10.0
+    assert list(baseline[baseline].index) == [days[9]]

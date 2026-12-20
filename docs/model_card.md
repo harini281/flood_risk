@@ -1,63 +1,103 @@
-# Layer 2 model card
+# Model card: Layer 2 flood model (USGS research version)
 
-## Intended use
+## What it does
 
-Layer 2 is a research comparison of a gauge-observation-trained flood detector
-with a GloFAS-threshold baseline. It is intended for offline evaluation and
-method development, not as an operational warning system.
+A LightGBM classifier that gives a probability, and a yes/no flag, that a river gauge is
+above its 2 year flood flow:
+
+- **Task A, detection:** on day t, using information up to day t.
+- **Task B, 3 day lead:** on any of days t+1 to t+3, using information up to day t only.
+
+It is a research model, built to answer one question: does learning from real gauge
+observations beat the current rule (GloFAS discharge above its own 2 year level)? It is
+**not** used for the live Telegram alerts.
 
 ## Data
 
-- USGS gauges in the United States with approximately 500--50,000 km² drainage
-  areas. The gauge list is in `ml/usgs/gauges.json`.
-- USGS parameter `00060` (discharge), statistic `00003` (daily mean), 1997--2022.
-- GloFAS v4 reanalysis discharge for the nine-cell neighbourhood around the gauge.
-- Open-Meteo historical precipitation.
-
-USGS records may contain gaps or changes in data quality and instrumentation.
-GloFAS and rainfall are gridded estimates, not point observations.
+- **Labels:** USGS daily mean discharge (parameter 00060, statistic 00003), converted from
+  ft³/s to m³/s, from the USGS Water Data OGC API. A flood day is a day above the gauge's
+  2 year flood flow, fitted (Gumbel) on observed annual maxima of 1997-2014 only.
+- **Gauges:** 28 USGS gauges in 22 states, drainage areas 679 to 39,847 km², each with at
+  least 99.9% of days observed for 1997-2022. All metadata comes from USGS's own records
+  (`ml/usgs/gauges.json`).
+- **Features**, all from day t or earlier:
+  - GloFAS v4 reanalysis discharge on days t-7 to t, for the cell matched to the gauge.
+  - Its ratio to the cell's GloFAS 2, 5 and 20 year levels (fitted on 1997-2014).
+  - Its 1, 3 and 7 day change.
+  - Open-Meteo historical rainfall at the gauge over the last 1, 3 and 7 days.
+  - The month, and the drainage area.
+- **Cell matching:** of the 9 cells around the gauge, the one whose daily flow correlates
+  best with the gauge over 2008-2014 (training years only).
 
 ## Splits
 
-- Train: 1997--2014
-- Validation/calibration/threshold: 2015--2017
-- Test: 2018--2022
+| Part | Years | Used for |
+|---|---|---|
+| Train | 1997-2014 | Fitting the model, the flood thresholds and the GloFAS levels |
+| Validate | 2015-2017 | Isotonic calibration, and the decision threshold with the best CSI |
+| Test | 2018-2022 | The reported numbers, used once |
 
-The observed 2 year flow threshold and GloFAS matching are fit from training years
-only. The leave-gauges-out run holds five gauge IDs out of training and tests only
-those IDs.
+The **leave-gauges-out** test keeps 5 gauges (02131000, 02467000, 03165500, 04198000 and
+13266000, chosen with a fixed seed) out of training, calibration and threshold choice, and
+scores only those gauges in the test years. Task B labels whose 3 lead days cross into the
+next split are dropped.
 
-## Tasks
+## Results (test years 2018-2022)
 
-- Task A: observed flood on day t, from information available through day t.
-- Task B: observed flood at any time t+1 through t+3, from information through t.
+<!-- generated: the same numbers as docs/layer2_results.md -->
+| Test | Task | Flood days | Baseline CSI | Model CSI | Baseline POD / FAR | Model POD / FAR | Model Brier | Reference Brier |
+|---|---|---:|---:|---:|---|---|---:|---:|
+| Standard | A: detection | 557 | 0.34 | 0.33 | 0.56 / 0.54 | 0.52 / 0.52 | 0.008 | 0.011 |
+| Standard | B: 3 day lead | 808 | 0.27 | 0.29 | 0.40 / 0.53 | 0.52 / 0.61 | 0.012 | 0.016 |
+| Leave gauges out | A: detection | 186 | 0.47 | 0.48 | 0.75 / 0.44 | 0.68 / 0.37 | 0.014 | 0.020 |
+| Leave gauges out | B: 3 day lead | 261 | 0.38 | 0.38 | 0.54 / 0.44 | 0.55 / 0.45 | 0.021 | 0.028 |
 
-Features use GloFAS discharge t-7 through t, GloFAS ratios and changes, rainfall
-totals through t, month and drainage area. Future GloFAS, rainfall and gauge values
-are not used.
+The reference Brier score always forecasts the training years' flood rate. Per gauge
+results, the best and worst gauges and the plots are in
+[layer2_results.md](layer2_results.md).
 
-## Metrics
-
-POD, FAR and CSI compare predictions with observed gauge flood days; model Brier
-score measures probability quality. Final test metrics must be reported overall
-and per gauge.
+**In plain words:** the model's yes/no flags are about as good as the current rule, not
+better. Its CSI is within 0.02 of the baseline in all four rows (from 0.007 worse to 0.017 better). Its probabilities do
+carry information: its Brier score is 22-28% lower than the reference in every row. On
+rivers it never saw, it did about as well as the rule too, so it did not fall apart, but
+it did not beat it either.
 
 ## Limits
 
-The 27 gauges are USGS stations and do not represent every climate or watershed
-type. Gauge coverage, gridded rainfall and GloFAS error can make the task
-non-transferable. The current repository's real-data run is not certified, so no
-performance claim should be made from this card. Repeating the study in another
-country requires suitable gauge metadata and discharge records.
+- **Cell matching ignores river size.** Correlation does not care about scale, so for 6 of
+  the 28 gauges the best-correlated cell is a small side stream rather than the gauged
+  river. Its GloFAS 2 year level is under 7 m³/s, while the gauge's is 49-617 m³/s. Those
+  6 gauges are Piscataquis, Blackstone, Sandusky, Elwha, NF Stillaguamish and Verde. Both
+  the baseline and the model use that cell, so the comparison stays fair, but neither is
+  using the right river there.
+- **One country, 28 gauges.** These are US rivers of 679-39,847 km², mostly in humid
+  climates, with some snowmelt and dry-climate rivers. The result may not carry over to small, steep monsoon catchments like
+  those that missed in the Sri Lanka backtests.
+- **Rare events.** The 2 year flood is exceeded on about 1% of days, so the test years hold
+  557 flood days, and flood days come in runs during each flood. One large event can move a
+  gauge's CSI a lot, so per gauge numbers are uncertain.
+- **Reanalysis, not forecasts.** The GloFAS input is the reanalysis (the model's best
+  estimate of the past), not the forecasts that would have been available at the time.
+  Real forecasts are less accurate, so Task B here is optimistic about lead time.
+- **Rainfall is a coarse grid value** at the gauge point, not over the whole catchment.
 
 ## Where not to trust it
 
-Do not use it for real-time alerts, for ungauged basins, outside the listed
-drainage-size and climate range, or in a region without comparable GloFAS and
-rainfall records. Do not interpret an offline CSI as an evacuation threshold or
-official warning.
+- Not for live warnings or evacuation decisions. Follow official warnings from your
+  national disaster authority.
+- Not for rivers outside the trained range (smaller than about 700 km², or larger than
+  about 40,000 km²), ungauged rivers, or places where the GloFAS cell is not on the river.
+- Not for flood levels other than the 2 year flood it was trained on.
+- Not as a claim that machine learning beats the current rule: on these data it did not.
 
-## Reproducibility and data
+## Reproducing it
 
-Downloads are cached beneath `ml/data/`, which is gitignored. Source code and
-configuration are committed, while observations and derived caches are not.
+```bash
+docker compose run --rm -v "$PWD/ml:/code/ml" -v "$PWD/docs:/code/docs" api python -m ml.layer2.run verify
+docker compose run --rm -v "$PWD/ml:/code/ml" api python -m ml.layer2.run download
+docker compose run --rm -v "$PWD/ml:/code/ml" -v "$PWD/docs:/code/docs" api python -m ml.layer2.run evaluate --label "28 USGS gauges" --publish
+```
+
+Downloads are cached under `ml/data/` (gitignored, never committed). The download respects
+the APIs' rate limits and can take a few hours, because Open-Meteo allows only so many
+calls an hour; it resumes from the cache if stopped.

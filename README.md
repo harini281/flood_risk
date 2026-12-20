@@ -97,13 +97,21 @@ Full tables and one chart per event: [docs/results.md](docs/results.md).
 
 ## Layer 2 results
 
-The open-USGS Layer 2 pipeline is implemented for a future any-country gauge
-evaluation. A real-data result cannot yet be supported in this repository: the
-required 1997--2022 gauge, GloFAS and rainfall caches are not present, so no
-baseline-versus-model numbers or "better" claim are published. The method,
-data policy and non-operational limits are described in
-[docs/layer2_results.md](docs/layer2_results.md) and
-[docs/model_card.md](docs/model_card.md).
+Can a machine learning model trained on real gauge observations detect floods better than
+the current rule (GloFAS discharge above its own 2 year level)? Sri Lankan daily gauge
+data is not openly available, so this was tested on 28 USGS gauges in 22 US states,
+training on 1997-2014 and testing on 2018-2022.
+
+**Not on these data.** The model's CSI was within 0.02 of the rule's in all four tests:
+detection and 3 day lead, on the trained gauges and on 5 gauges it never saw (for example
+0.33 against 0.34 for detection, 0.29 against 0.27 for the 3 day lead). Its probabilities
+are informative (a Brier score 22-28% lower than always forecasting the usual flood rate),
+but its yes/no flags were no better than the rule. For 6 gauges the matched GloFAS cell
+is a small side stream rather than the gauged river, a limit of matching by correlation
+alone. Results are from reanalysis, not archived forecasts, and from US rivers only.
+
+Tables, per gauge results and plots: [docs/layer2_results.md](docs/layer2_results.md).
+What the model is and where not to trust it: [docs/model_card.md](docs/model_card.md).
 
 ## Running it
 
