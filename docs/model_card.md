@@ -57,8 +57,9 @@ next split are dropped.
 | Leave gauges out | B: 3 day lead | 261 | 0.38 | 0.39 | 0.54 / 0.44 | 0.55 / 0.43 | 0.021 | 0.028 |
 
 The reference Brier score always forecasts the training years' flood rate. Per gauge
-results, the best and worst gauges and the plots are in
-[layer2_results.md](layer2_results.md).
+results, the best and worst gauges, diagnostic explanations and plots are in
+[layer2_results.md](layer2_results.md). The explanations are hypotheses rather than
+causal findings, especially for gauges with only a few test flood days.
 
 **In plain words:** the model's yes/no flags are no better than the rule. Its CSI is
 within 0.02 of the rule's in every row: 0.006 and 0.015 lower for detection, 0.019 and

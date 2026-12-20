@@ -150,12 +150,40 @@ Leave gauges out: 5 gauges (02131000, 02467000, 03165500, 04198000, 13266000) we
 
 **Worst:** 08176500 Guadalupe Rv at Victoria, TX (model 0.00, baseline 0.00, 2 flood days); 12045500 ELWHA RIVER AT MCDONALD BR NEAR PORT ANGELES, WA (model 0.00, baseline 0.20, 5 flood days); 01112500 BLACKSTONE RIVER AT WOONSOCKET, RI (model 0.00, baseline 0.00, 3 flood days); 01357500 MOHAWK RIVER AT COHOES NY (model 0.00, baseline 0.20, 3 flood days); 03011020 ALLEGHENY RIVER AT SALAMANCA NY (model 0.08, baseline 0.07, 3 flood days)
 
+### Why these rankings are plausible
+
+| Task A gauge | Suggested reason |
+|---|---|
+| Pee Dee | Large (22,870 km²), many test flood days (108), strong cell correlation (0.84), and GloFAS/gauge 2 year scales close (722/814 m³/s). A larger event sample is the strongest explanation for a stable ranking. |
+| Piscataquis | A size-aware replacement moved this gauge onto a much more plausible cell (406/617 m³/s). The model can beat the rule on this gauge, but only 10 test flood days make it uncertain. |
+| Delaware | GloFAS/gauge 2 year scales are close (2331/2411 m³/s) and correlation is 0.86. The apparent model success is based on only 4 test flood days. |
+| Willamette | Large basin and 0.94 cell correlation, but 7 flood days; the model ranks above only one of the 5-task-A grouping because the rule itself is stronger (CSI 0.62 vs 0.46). |
+| Rio Grande at Embudo | 77 test flood days and a plausible scale ratio (56/58 m³/s), though 0.76 correlation and dry/climate variability may explain uncertainty. |
+| Guadalupe, Elwha, Mohawk, Blackstone, Allegheny | Small test flood counts (2-5) make a few hits or false alarms dominate CSI. Elwha also remains on an implausibly small GloFAS cell (5.8/297.6 m³/s); Mohawk and Allegheny have possible snowmelt timing, while Guadalupe is a dry/flashier Texas regime. |
+
+These are diagnostic hypotheses, not proven causes. CSI for gauges with 2-10 flood
+days is highly sensitive to individual events.
+
 
 ## Best and worst gauges, Task B (model CSI)
 
 **Best:** 02131000 PEE DEE RIVER AT PEEDEE, SC (model 0.60, baseline 0.62, 130 flood days); 02467000 TOMBIGBEE R AT DEMOPOLIS L&D NEAR COATOPA, AL. (model 0.42, baseline 0.26, 61 flood days); 06052500 Gallatin River at Logan MT (model 0.42, baseline 0.46, 58 flood days); 08279500 RIO GRANDE AT EMBUDO, NM (model 0.41, baseline 0.37, 81 flood days); 02091500 CONTENTNEA CREEK AT HOOKERTON, NC (model 0.40, baseline 0.25, 57 flood days)
 
 **Worst:** 12167000 NF STILLAGUAMISH RIVER NEAR ARLINGTON, WA (model 0.00, baseline 0.00, 6 flood days); 12045500 ELWHA RIVER AT MCDONALD BR NEAR PORT ANGELES, WA (model 0.00, baseline 0.00, 13 flood days); 08176500 Guadalupe Rv at Victoria, TX (model 0.00, baseline 0.00, 4 flood days); 01357500 MOHAWK RIVER AT COHOES NY (model 0.00, baseline 0.00, 9 flood days); 01536500 Susquehanna River at Wilkes-Barre, PA (model 0.00, baseline 0.12, 7 flood days)
+
+### Why these rankings are plausible
+
+| Task B gauge | Suggested reason |
+|---|---|
+| Pee Dee | 130 Task B flood-window days give the most robust sample; strong correlation (0.84) and close GloFAS/gauge scale (722/814 m³/s) support both the rule and model. |
+| Tombigbee | 61 flood-window days and the model is ahead of the baseline (0.42 vs 0.26), suggesting useful rainfall/change features may help here. It is large (39,847 km²) but GloFAS/gauge scale is slightly high (4682/4265 m³/s). |
+| Gallatin | 58 flood-window days and close scale (117/138 m³/s), but snowmelt and 0.95 correlation may make lead timing challenging; the rule remains slightly better on CSI. |
+| Rio Grande at Embudo | 81 flood-window days and close scale (56/58 m³/s), but the 0.76 match correlation and dry climate are plausible sources of uncertainty. |
+| Contentnea Creek | 57 flood-window days and the model is ahead of the rule (0.40 vs 0.25); small basin (1,898 km²) and storm-response features may help. |
+| Stillaguamish, Elwha, Guadalupe, Mohawk, Susquehanna | Rare 4-13 flood-window days dominate these CSI values. Stillaguamish now has a more plausible cell but only 6 events; Elwha remains on a grossly small cell; Guadalupe is dry/flashier; Mohawk and Susquehanna are likely affected by snowmelt and/or coarse timing. |
+
+As with Task A, these explanations are hypotheses to investigate, not evidence that
+any single basin characteristic caused the result.
 
 ![CSI per gauge](layer2/csi_per_gauge.png)
 
