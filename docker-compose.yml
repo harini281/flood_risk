@@ -54,5 +54,19 @@ services:
       db:
         condition: service_healthy
 
+  # The public dashboard (map, location pages, About, Admin) at http://localhost:5173.
+  # Static files only: the browser calls the API at DASHBOARD_API_URL.
+  dashboard:
+    build:
+      context: ./dashboard
+      args:
+        VITE_API_URL: ${DASHBOARD_API_URL:-http://localhost:8000}
+        VITE_TELEGRAM_BOT: ${TELEGRAM_BOT_USERNAME:-nexor_flood_alert_bot}
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+    depends_on:
+      - api
+
 volumes:
   pgdata:

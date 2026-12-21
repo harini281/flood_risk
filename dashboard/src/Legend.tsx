@@ -1,27 +1,23 @@
-import { COLOURS, type MarkerState, STALE_AFTER_HOURS } from "./risk";
+import { LevelBadge } from "./components/LevelBadge";
+import { LEVELS, MEANINGS } from "./risk";
 
-const ENTRIES: [MarkerState, string][] = [
-  ["Low", "Low"],
-  ["Watch", "Watch"],
-  ["Warning", "Warning"],
-  ["Severe", "Severe"],
-  ["stale", `Stale: not scored or over ${STALE_AFTER_HOURS} hours old`],
-];
-
-export function Legend() {
+/** The level key: each badge carries its word, so it reads without colour. */
+export function Legend({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="legend leaflet-bottom leaflet-left">
-      <div className="leaflet-control">
-        <strong>Risk level</strong>
-        <ul>
-          {ENTRIES.map(([state, label]) => (
-            <li key={state}>
-              <span className="swatch" style={{ background: COLOURS[state] }} />
-              {label}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+    <section className={`legend ${compact ? "legend-compact" : ""}`} aria-label="Risk level key">
+      <h2>Risk levels</h2>
+      <ul>
+        {LEVELS.map((level) => (
+          <li key={level}>
+            <LevelBadge level={level} />
+            {!compact && <span className="legend-meaning">{MEANINGS[level]}</span>}
+          </li>
+        ))}
+        <li>
+          <LevelBadge level={null} />
+          {!compact && <span className="legend-meaning">No forecast check yet.</span>}
+        </li>
+      </ul>
+    </section>
   );
 }

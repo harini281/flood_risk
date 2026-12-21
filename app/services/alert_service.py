@@ -16,7 +16,7 @@ from app.alerts.templates import (
     country_hint_for,
 )
 from app.data_sources.openmeteo import OpenMeteoError
-from app.db_models import AlertSent, Location, LocationRisk, Subscriber, utcnow
+from app.db_models import AlertSent, Location, LocationRisk, RiskSnapshot, Subscriber, utcnow
 from app.services.risk_service import RiverPointMismatchError, compute_risk
 from app.services.thresholds_service import NoUsableHistoryError
 
@@ -86,7 +86,8 @@ async def _score_location(
 ) -> tuple[dict[str, Any] | None, str | None]:
     """Compute the 7 day risk and save it as the location's latest score.
 
-    Returns (risk, None), or (None, error) and keeps the previous score.
+    Confirmed locations also get a risk snapshot for the public dashboard.
+    Returns (risk, None), or (None, error) and keeps the previous score and snapshot.
     """
     try:
         risk = await compute_risk(session, loc.river_lat, loc.river_lon, FORECAST_DAYS)
@@ -108,8 +109,28 @@ async def _score_location(
             set_={k: stmt.excluded[k] for k in values if k != "location_id"},
         )
     )
+    if loc.river_confirmed:
+        session.add(snapshot_from_risk(loc.id, risk, values["scored_at"]))
     await session.commit()
     return risk, None
+
+
+SNAPSHOT_DAY_FIELDS = ("date", "p2", "p5", "p20", "level", "closest_approach_pct", "discharge")
+
+
+def snapshot_from_risk(location_id: int, risk: dict[str, Any], computed_at) -> RiskSnapshot:
+    """A risk snapshot from compute_risk()'s result, keeping only the public fields."""
+    levels = risk["flood_levels"]
+    return RiskSnapshot(
+        location_id=location_id,
+        computed_at=computed_at,
+        highest_level=risk["highest"]["level"],
+        highest_level_date=date.fromisoformat(risk["highest"]["date"]),
+        level_2y=levels["level_2y"],
+        level_5y=levels["level_5y"],
+        level_20y=levels["level_20y"],
+        days=[{k: day.get(k) for k in SNAPSHOT_DAY_FIELDS} for day in risk["days"]],
+    )
 
 
 async def _check_location(

@@ -24,7 +24,7 @@ from app.alerts.templates import (
     render_test,
     translations,
 )
-from app.bot.commands import SLOW_DOWN, UNKNOWN, WELCOME, RateLimiter, handle_message
+from app.bot.commands import BAD_SIGN_UP_LINK, SLOW_DOWN, UNKNOWN, WELCOME, RateLimiter, handle_message
 from app.bot.worker import poll_once, process_update
 from app.config import settings
 from app.db_models import BotState, Location, LocationRisk, Subscriber, TelegramChat, geog_point, utcnow
@@ -82,6 +82,44 @@ async def test_start_welcomes_and_explains_how_to_subscribe(session_factory):
     assert reply == WELCOME
     assert "/locations" in reply and "/subscribe" in reply
     assert "Follow official warnings from your national disaster authority" in reply
+
+
+@pytest.mark.asyncio
+async def test_start_with_sign_up_link_subscribes_in_english(session_factory, places):
+    reply = await _say(session_factory, f"/start sub_{places['Riverton']}")
+    assert "Subscribed" in reply and "Riverton" in reply and "English" in reply
+    assert "Follow official warnings from your national disaster authority" in reply
+    [sub] = await _subs(session_factory)
+    assert (sub.location_id, sub.channel, sub.language, sub.active) == (places["Riverton"], "telegram", "en", True)
+    # Following the link again changes nothing.
+    assert "already" in await _say(session_factory, f"/start sub_{places['Riverton']}")
+    assert len(await _subs(session_factory)) == 1
+
+
+@pytest.mark.asyncio
+async def test_sign_up_link_keeps_an_existing_language_and_reactivates_a_stopped_one(session_factory, places):
+    await _say(session_factory, f"/subscribe {places['Riverton']} ta")
+    assert "already" in await _say(session_factory, f"/start sub_{places['Riverton']}")
+    assert [s.language for s in await _subs(session_factory)] == ["ta"]
+    await _say(session_factory, "/stop")
+    assert "Subscribed" in await _say(session_factory, f"/start sub_{places['Riverton']}")
+    [sub] = await _subs(session_factory)
+    assert (sub.active, sub.language) == (True, "en")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("payload", ["sub_999", "sub_{unsure}"])
+async def test_sign_up_link_rejects_unknown_or_unconfirmed_places(session_factory, places, payload):
+    reply = await _say(session_factory, "/start " + payload.format(unsure=places["Unsure"]))
+    assert reply == BAD_SIGN_UP_LINK
+    assert await _subs(session_factory) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("payload", ["hello", "sub_", "sub_abc", "sub_-1", "sub_1_2", "sub_12345678901"])
+async def test_other_start_payloads_just_welcome(session_factory, places, payload):
+    assert await _say(session_factory, f"/start {payload}") == WELCOME
+    assert await _subs(session_factory) == []
 
 
 @pytest.mark.asyncio

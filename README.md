@@ -8,7 +8,7 @@ or Severe), and messages subscribers when the risk rises.
 **This system does not replace official warnings.** Always follow official warnings
 from your national disaster authority; in Sri Lanka, the Disaster Management Centre (DMC).
 
-![The risk map with Hanwella's popup open](docs/map.png)
+![The dashboard's risk map, with each place labelled by its level](docs/screenshots/map.png)
 
 ## How it works
 
@@ -38,7 +38,9 @@ The place's risk is the highest level in the next 7 days, and the first day it o
 **Alerts.** Every few hours the API scores every place for the map and checks places
 whose river is confirmed and that have Telegram subscribers. A subscriber gets an
 alert only when the level rises above the last one they were sent, and an all clear
-when it drops back to Low. Every message tells people to follow official warnings,
+when it drops back to Low. Each check also saves a risk snapshot of every confirmed place
+(its 7 days and flood levels), which is all the public dashboard reads, so page views never
+call the forecast API. Every message tells people to follow official warnings,
 and names the DMC for places in Sri Lanka. Messages are in English for now; Tamil and
 Sinhala wait for a native speaker's check.
 
@@ -121,7 +123,8 @@ cp .env.example .env    # then set ADMIN_TOKEN and TELEGRAM_BOT_TOKEN
 docker compose up -d --build
 ```
 
-The API runs at http://localhost:8000 and its interactive docs at http://localhost:8000/docs.
+The dashboard runs at http://localhost:5173, the API at http://localhost:8000 and its
+interactive docs at http://localhost:8000/docs.
 Never commit `.env`: it holds the admin and Telegram tokens.
 
 Run the tests inside the API container. They use a separate test database, make no
@@ -204,26 +207,62 @@ It returns whether the scheduler is on, the time of the next scheduled check
 
 ## Dashboard
 
-A map in `dashboard/` (React, Vite, TypeScript and Leaflet) shows every registered
-place as a circle coloured by its latest risk level: green for Low, yellow for Watch,
-orange for Warning and red for Severe. Grey means stale: the place has not been scored
-yet, or its score is more than 12 hours old. Click a marker for the name, level and
-when it was last scored, in your local time.
+The public dashboard in `dashboard/` (React, Vite, TypeScript, Leaflet and Recharts) has
+four pages:
 
-Each alert check scores every place, so the map updates on the same schedule. The
-map reads `GET /map/locations`, which is public and returns only names, coordinates
-and risk levels, never subscriber details.
+- **Map:** every confirmed place on a world map, labelled and coloured by its highest
+  risk level in the next 7 days, with a list of places, a key and the last update time.
+- **Place page:** the current level and its day, a 7 day chart of forecast river flow
+  (the average of the 50 forecasts with the middle half shaded) against the 2, 5 and 20
+  year flood levels, a day by day table, and a **Get Telegram alerts** button.
+- **About:** what the system does, how the levels work, the backtest and Layer 2 results
+  in plain words, the data sources, and that it does not replace official warnings.
+- **Admin:** asks for the admin token, then shows subscriber counts per place (never
+  contacts), the recent alert checks, and a button to run a check now. The token is kept
+  in the page's memory only, never in browser storage, and is forgotten on reload.
 
-You need Node.js 22.12 or newer. With the API running:
+Every level is shown as a word and a shape as well as a colour, so it reads without
+colour. If a place's latest check is more than 12 hours old, its page says the data may
+be stale. Every page works on a phone and has loading and error states.
+
+| Map | Place page | About |
+|---|---|---|
+| ![Map](docs/screenshots/map.png) | ![Hanwella](docs/screenshots/hanwella.png) | ![About](docs/screenshots/about.png) |
+
+**Signing up.** The button opens `https://t.me/nexor_flood_alert_bot?start=sub_<place id>`.
+Telegram then sends the bot `/start sub_<id>`, and the bot subscribes that chat to that
+place in English and confirms. Unknown or unconfirmed ids are refused, an existing
+subscription keeps its language, and plain `/start` still just welcomes.
+
+**Public API.** The dashboard reads two endpoints that need no token. They are rate
+limited (60 requests a minute per address, then 429) and return only the fields below,
+never subscribers, contacts or tokens:
+
+| Endpoint | Returns |
+|---|---|
+| `GET /public/locations` | Confirmed places: name, position, river point, latest highest level and its day, `computed_at`, and `stale` (no snapshot, or over 12 hours old) |
+| `GET /public/locations/{id}` | The same, plus the 2, 5 and 20 year levels and the 7 days: level, share of forecasts above each flood level, closest approach, and the forecast flow's mean, max, 25th and 75th percentiles |
+
+The admin page also uses `GET /admin/subscriber-counts` (counts per place, admin token
+required).
+
+**Running it.** `docker compose up -d --build` builds the dashboard and serves it at
+http://localhost:5173. `DASHBOARD_API_URL` in `.env` sets the API address the browser
+calls (default `http://localhost:8000`). To work on it with live reload, stop the
+`dashboard` container first, since both use port 5173. You need Node.js 22.12 or newer:
 
 ```bash
+docker compose stop dashboard
 cd dashboard
-cp .env.example .env    # VITE_API_URL: the API address, http://localhost:8000 by default
+cp .env.example .env    # VITE_API_URL: the API address; VITE_TELEGRAM_BOT: the bot's username
 npm install
 npm run dev             # open http://localhost:5173
-npm test                # colour and stale rules
-npm run build           # production build in dashboard/dist
+npm test                # level, stale and route rules, the badge and stale notice, About numbers
+npm run build           # type check and production build in dashboard/dist
 ```
+
+The About page's numbers are copied from this README and `docs/`; `npm test` fails if
+one of them no longer appears there.
 
 The API only accepts browser requests from the addresses in `CORS_ORIGINS`
 (`http://localhost:5173` by default). If you serve the dashboard from another address,

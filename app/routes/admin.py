@@ -2,9 +2,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from sqlalchemy import select
 
 from app.alerts.telegram import TelegramNotConfiguredError
 from app.auth import require_admin
@@ -40,6 +39,30 @@ async def telegram_chats(session: AsyncSession = Depends(get_session)) -> list[d
         {"chat_id": int(c.chat_id) if c.chat_id.lstrip("-").isdigit() else c.chat_id,
          "first_name": c.first_name, "text": c.last_text, "last_seen_at": c.last_seen_at.isoformat()}
         for c in rows
+    ]
+
+
+@router.get("/subscriber-counts")
+async def subscriber_counts(session: AsyncSession = Depends(get_session)) -> list[dict[str, Any]]:
+    """How many subscribers each location has: counts only, never contacts."""
+    active = Subscriber.active.is_(True)
+    rows = await session.execute(
+        select(
+            Location.id,
+            Location.name,
+            Location.river_confirmed,
+            func.count(case((active & (Subscriber.channel == "telegram"), 1))),
+            func.count(case((active & (Subscriber.channel == "email"), 1))),
+            func.count(case((Subscriber.active.is_(False), 1))),
+        )
+        .outerjoin(Subscriber, Subscriber.location_id == Location.id)
+        .group_by(Location.id)
+        .order_by(Location.id)
+    )
+    return [
+        {"location_id": loc_id, "name": " ".join(name.split()), "river_confirmed": confirmed,
+         "active_telegram": telegram, "active_email": email, "stopped": stopped}
+        for loc_id, name, confirmed, telegram, email, stopped in rows
     ]
 
 

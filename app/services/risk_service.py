@@ -11,6 +11,7 @@ from app.risk.levels import (
     LEVEL_ORDER,
     classify,
     closest_approach_pct,
+    discharge_summary,
     exceedance_probabilities,
     explain,
 )
@@ -63,6 +64,8 @@ async def compute_risk(
                 "explanation": explain(level, p[2], p[5], p[20]),
                 # Information only: does not affect the level.
                 "closest_approach_pct": closest_approach_pct(members, row.level_2y),
+                # The ensemble's spread, for charts (m³/s).
+                "discharge": discharge_summary(members),
             }
         )
 

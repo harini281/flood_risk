@@ -53,6 +53,30 @@ def closest_approach_pct(member_values: Sequence[float], level_2y: float) -> flo
     return round(max(member_values) / level_2y * 100, 1)
 
 
+def discharge_summary(member_values: Sequence[float]) -> dict[str, float]:
+    """Mean, max and the 25th and 75th percentiles of the members' discharge (m³/s).
+
+    Percentiles interpolate linearly between the sorted members.
+    Raises ValueError for an empty member list.
+    """
+    if not member_values:
+        raise ValueError("No ensemble members to summarise")
+    values = sorted(member_values)
+
+    def percentile(q: float) -> float:
+        position = (len(values) - 1) * q
+        low = int(position)
+        high = min(low + 1, len(values) - 1)
+        return values[low] + (values[high] - values[low]) * (position - low)
+
+    return {
+        "mean": round(sum(values) / len(values), 2),
+        "max": round(values[-1], 2),
+        "p25": round(percentile(0.25), 2),
+        "p75": round(percentile(0.75), 2),
+    }
+
+
 def _pct(p: float) -> str:
     return f"{round(p * 100)}%"
 

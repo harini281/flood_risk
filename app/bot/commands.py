@@ -4,6 +4,7 @@ handle_message() takes a chat id and the text the person sent, changes the datab
 where a command asks for it, and returns the reply. It never calls Telegram itself.
 """
 
+import re
 import secrets
 import time
 from collections import deque
@@ -38,6 +39,15 @@ WELCOME = "\n".join([
 ])
 
 UNKNOWN = "Sorry, I did not understand that. Send /help to see what I can do."
+
+# The dashboard's "Get Telegram alerts" button opens t.me/<bot>?start=sub_<location id>,
+# which makes Telegram send "/start sub_<id>".
+SIGN_UP_PAYLOAD = re.compile(r"^sub_(\d{1,9})$")
+
+BAD_SIGN_UP_LINK = (
+    "Sorry, that sign-up link is not for a place you can follow. "
+    "Send /locations to see the places and their ids, then /subscribe <id>."
+)
 
 
 async def _locations(session: AsyncSession) -> str:
@@ -101,6 +111,38 @@ async def _subscribe(session: AsyncSession, chat_id: str, args: list[str]) -> st
     return reply + " Send /stop to stop."
 
 
+async def _start_with_link(session: AsyncSession, chat_id: str, payload: str) -> str:
+    """/start sub_<id>, from the dashboard: subscribe this chat to that place in English.
+
+    An existing active subscription is kept as it is, including its language.
+    """
+    match = SIGN_UP_PAYLOAD.match(payload)
+    if not match:
+        return WELCOME
+    loc = await session.get(Location, int(match.group(1)))
+    if loc is None or not loc.river_confirmed:
+        return BAD_SIGN_UP_LINK
+    existing = (
+        await session.execute(
+            select(Subscriber).where(
+                Subscriber.location_id == loc.id,
+                Subscriber.channel == "telegram",
+                Subscriber.contact == chat_id,
+                Subscriber.active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return f"You already get alerts for {' '.join(loc.name.split())}. Send /stop to stop."
+    reply = await _subscribe(session, chat_id, [str(loc.id), "en"])
+    return "\n\n".join([
+        "Welcome to the flood alert bot.",
+        reply,
+        f"{OFFICIAL_WARNINGS}. This bot does not replace them.",
+        "Send /help to see the other commands.",
+    ])
+
+
 async def _stop(session: AsyncSession, chat_id: str) -> str:
     subs = (
         await session.execute(
@@ -151,7 +193,7 @@ async def handle_message(session: AsyncSession, chat_id: str, text: str | None) 
     command = parts[0].split("@", 1)[0].lower()
     args = parts[1:]
     if command == "/start":
-        return WELCOME
+        return await _start_with_link(session, chat_id, args[0]) if args else WELCOME
     if command == "/help":
         return HELP
     if command == "/locations":

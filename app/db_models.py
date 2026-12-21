@@ -159,3 +159,27 @@ class BotState(Base):
 
     name: Mapped[str] = mapped_column(String(50), primary_key=True)
     value: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
+class RiskSnapshot(Base):
+    """One alert check's 7 day forecast for a confirmed location, for the public dashboard.
+
+    Saved on every check, so page views never call the forecast API. The flood levels
+    are copied in, so a snapshot shows exactly what the forecast was compared against.
+    `days` holds, per day: date, p2, p5, p20, level, closest_approach_pct and the
+    ensemble's discharge mean, max, p25 and p75 (m³/s).
+    """
+
+    __tablename__ = "risk_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    location_id: Mapped[int] = mapped_column(
+        ForeignKey("locations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    highest_level: Mapped[str] = mapped_column(String(20), nullable=False)
+    highest_level_date: Mapped[date] = mapped_column(Date, nullable=False)
+    level_2y: Mapped[float] = mapped_column(Float, nullable=False)
+    level_5y: Mapped[float] = mapped_column(Float, nullable=False)
+    level_20y: Mapped[float] = mapped_column(Float, nullable=False)
+    days: Mapped[list] = mapped_column(JSONB, nullable=False)

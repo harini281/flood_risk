@@ -1,60 +1,77 @@
 import { describe, expect, it } from "vitest";
-import { COLOURS, type MapLocation, markerState, riskLabel, scoredAtLabel } from "./risk";
+import { telegramSignUpUrl } from "./api";
+import { niceCeil } from "./pages/LocationPage";
+import { ageLabel, COLOURS, isRiskLevel, isStale, latest, LEVELS, SYMBOLS, TEXT_ON } from "./risk";
+import { parseRoute } from "./router";
 
-const NOW = new Date("2026-12-18T12:00:00Z");
+const NOW = new Date("2026-12-21T12:00:00Z");
+const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
 
-function location(overrides: Partial<MapLocation> = {}): MapLocation {
-  return {
-    id: 1,
-    name: "Hanwella",
-    latitude: 6.91,
-    longitude: 80.08,
-    risk_level: "Warning",
-    risk_date: "2026-12-19",
-    scored_at: "2026-12-18T06:00:00Z",
-    ...overrides,
-  };
-}
-
-describe("markerState", () => {
-  it.each(["Low", "Watch", "Warning", "Severe"] as const)("shows a fresh %s score", (level) => {
-    expect(markerState(location({ risk_level: level }), NOW)).toBe(level);
+describe("isStale", () => {
+  it("is stale with no time", () => {
+    expect(isStale(null, NOW)).toBe(true);
+    expect(isStale(undefined, NOW)).toBe(true);
   });
-
-  it("is stale when never scored", () => {
-    expect(markerState(location({ risk_level: null, scored_at: null }), NOW)).toBe("stale");
+  it("is fresh up to 12 hours and stale after", () => {
+    expect(isStale(hoursAgo(1), NOW)).toBe(false);
+    expect(isStale(hoursAgo(12), NOW)).toBe(false);
+    expect(isStale(hoursAgo(12.1), NOW)).toBe(true);
+    expect(isStale(hoursAgo(48), NOW)).toBe(true);
   });
-
-  it("is fresh at exactly 12 hours and stale just after", () => {
-    expect(markerState(location({ scored_at: "2026-12-18T00:00:00Z" }), NOW)).toBe("Warning");
-    expect(markerState(location({ scored_at: "2026-12-17T23:59:00Z" }), NOW)).toBe("stale");
+  it("treats an unreadable time as stale", () => {
+    expect(isStale("not a date", NOW)).toBe(true);
   });
 });
 
-describe("colours", () => {
-  it("uses green, yellow, orange, red and grey", () => {
-    expect(COLOURS).toEqual({
-      Low: "#2e9e44",
-      Watch: "#f2c200",
-      Warning: "#f07c00",
-      Severe: "#d7191c",
-      stale: "#9e9e9e",
-    });
+describe("levels", () => {
+  it("gives every level and the unknown state a colour, readable text colour and a shape", () => {
+    for (const key of [...LEVELS, "unknown" as const]) {
+      expect(COLOURS[key]).toMatch(/^#[0-9a-f]{6}$/);
+      expect(TEXT_ON[key]).toBeTruthy();
+      expect(SYMBOLS[key]).toBeTruthy();
+    }
+    expect(new Set(LEVELS.map((l) => SYMBOLS[l])).size).toBe(LEVELS.length);
+  });
+  it("recognises only the four levels", () => {
+    expect(LEVELS.every(isRiskLevel)).toBe(true);
+    expect(isRiskLevel("low")).toBe(false);
+    expect(isRiskLevel(null)).toBe(false);
   });
 });
 
-describe("labels", () => {
-  it("labels old and missing scores as stale", () => {
-    expect(riskLabel(location(), NOW)).toBe("Warning");
-    expect(riskLabel(location({ scored_at: "2026-12-17T00:00:00Z" }), NOW)).toBe(
-      "stale (last score: Warning)",
-    );
-    expect(riskLabel(location({ risk_level: null, scored_at: null }), NOW)).toBe(
-      "stale (not scored yet)",
-    );
+describe("helpers", () => {
+  it("labels ages", () => {
+    expect(ageLabel(hoursAgo(0), NOW)).toBe("just now");
+    expect(ageLabel(hoursAgo(0.5), NOW)).toBe("30 minutes ago");
+    expect(ageLabel(hoursAgo(1), NOW)).toBe("1 hour ago");
+    expect(ageLabel(hoursAgo(13), NOW)).toBe("13 hours ago");
+    expect(ageLabel(hoursAgo(72), NOW)).toBe("3 days ago");
   });
+  it("finds the newest time", () => {
+    expect(latest([null, hoursAgo(5), hoursAgo(1), null])).toBe(hoursAgo(1));
+    expect(latest([null])).toBeNull();
+  });
+  it("builds the Telegram sign-up link for a place", () => {
+    expect(telegramSignUpUrl(7)).toBe("https://t.me/nexor_flood_alert_bot?start=sub_7");
+  });
+});
 
-  it("shows never for a location that was not scored", () => {
-    expect(scoredAtLabel(location({ scored_at: null }))).toBe("never");
+describe("parseRoute", () => {
+  it.each([
+    ["", { page: "map" }],
+    ["#/", { page: "map" }],
+    ["#/about", { page: "about" }],
+    ["#/admin/", { page: "admin" }],
+    ["#/locations/12", { page: "location", id: 12 }],
+    ["#/locations/abc", { page: "not-found" }],
+    ["#/nope", { page: "not-found" }],
+  ])("%s", (hash, route) => {
+    expect(parseRoute(hash)).toEqual(route);
+  });
+});
+
+describe("niceCeil", () => {
+  it.each([[816, 1000], [777, 1000], [450, 500], [1200, 2000], [2100, 2500], [7.3, 10], [0, 1]])("%s -> %s", (n, top) => {
+    expect(niceCeil(n)).toBe(top);
   });
 });
