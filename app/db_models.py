@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 from geoalchemy2 import Geography
 from geoalchemy2.elements import WKTElement
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Date,
     DateTime,
@@ -134,3 +135,27 @@ class LocationRisk(Base):
     level: Mapped[str] = mapped_column(String(20), nullable=False)  # Low, Watch, Warning, Severe
     risk_date: Mapped[date] = mapped_column(Date, nullable=False)
     scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TelegramChat(Base):
+    """A chat that has written to the bot, filled in by the bot worker.
+
+    The admin endpoint reads this instead of calling getUpdates, because only one
+    process may read the bot's updates.
+    """
+
+    __tablename__ = "telegram_chats"
+
+    chat_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    first_name: Mapped[str | None] = mapped_column(String(100))
+    last_text: Mapped[str | None] = mapped_column(String(200))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class BotState(Base):
+    """Small values the bot worker keeps across restarts, such as the next update offset."""
+
+    __tablename__ = "bot_state"
+
+    name: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[int] = mapped_column(BigInteger, nullable=False)

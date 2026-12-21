@@ -4,10 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.alerts.telegram import TelegramError, TelegramNotConfiguredError, fetch_recent_chats
+from sqlalchemy import select
+
+from app.alerts.telegram import TelegramNotConfiguredError
 from app.auth import require_admin
 from app.db import get_session
-from app.db_models import Location, Subscriber
+from app.db_models import Location, Subscriber, TelegramChat
 from app.scheduler import next_run_at
 from app.services.alert_service import send_test_alert
 from app.services.job_service import (
@@ -25,14 +27,20 @@ class TestAlertRequest(BaseModel):
 
 
 @router.get("/telegram/chats")
-async def telegram_chats() -> list[dict[str, Any]]:
-    """Who wrote to the bot recently, to find a chat id. Send the bot a message first."""
-    try:
-        return await fetch_recent_chats()
-    except TelegramNotConfiguredError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except TelegramError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+async def telegram_chats(session: AsyncSession = Depends(get_session)) -> list[dict[str, Any]]:
+    """Chats that have written to the bot, newest first, to find a chat id.
+
+    The bot worker records them; this endpoint never calls Telegram, because only the
+    worker may read the bot's updates.
+    """
+    rows = (
+        await session.execute(select(TelegramChat).order_by(TelegramChat.last_seen_at.desc()).limit(50))
+    ).scalars()
+    return [
+        {"chat_id": int(c.chat_id) if c.chat_id.lstrip("-").isdigit() else c.chat_id,
+         "first_name": c.first_name, "text": c.last_text, "last_seen_at": c.last_seen_at.isoformat()}
+        for c in rows
+    ]
 
 
 @router.post("/alerts/run")

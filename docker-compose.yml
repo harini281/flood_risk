@@ -36,5 +36,23 @@ services:
       db:
         condition: service_healthy
 
+  # Answers Telegram commands (/start, /subscribe, /stop ...). The only process that
+  # reads the bot's updates, so run exactly one.
+  bot:
+    build:
+      context: .
+      args:
+        INSTALL_DEV: "true"
+    image: flood-alert-api
+    command: ["python", "-m", "app.bot.worker"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-flood}:${POSTGRES_PASSWORD:-flood}@db:5432/${POSTGRES_DB:-flood}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      SCHEDULER_ENABLED: "false"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:

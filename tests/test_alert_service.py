@@ -231,15 +231,6 @@ async def test_unknown_subscriber_returns_404(client):
 
 
 @pytest.mark.asyncio
-async def test_chats_lists_ids_names_and_text(client):
-    update = {"message": {"chat": {"id": 42, "first_name": "Asha"}, "text": "/start"}}
-    with respx.mock as mock:
-        mock.post(f"{TELEGRAM}/getUpdates").respond(200, json={"ok": True, "result": [update]})
-        resp = await client.get("/admin/telegram/chats", headers=ADMIN)
-    assert resp.json() == [{"chat_id": 42, "first_name": "Asha", "text": "/start"}]
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize(("headers", "expected"), [({}, 401), ({"X-Admin-Token": "wrong"}, 403)])
 @pytest.mark.parametrize(
     ("method", "path"),

@@ -36,10 +36,10 @@ def require_token() -> str:
     return token
 
 
-async def _call(method: str, payload: dict[str, Any]) -> Any:
+async def _call(method: str, payload: dict[str, Any], timeout: float | None = None) -> Any:
     token = require_token()
     try:
-        async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
+        async with httpx.AsyncClient(timeout=timeout or settings.http_timeout_seconds) as client:
             response = await client.post(f"{TELEGRAM_API_URL}/bot{token}/{method}", json=payload)
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         # Only the error type: the message and the chained exception can hold the URL.
@@ -59,17 +59,3 @@ async def _call(method: str, payload: dict[str, Any]) -> Any:
 async def send_message(chat_id: str, text: str) -> None:
     """Send a plain text message. Raises TelegramError if it was not accepted."""
     await _call("sendMessage", {"chat_id": chat_id, "text": text})
-
-
-async def fetch_recent_chats() -> list[dict[str, Any]]:
-    """Messages recently sent to the bot, newest first (Telegram keeps them for 24 hours)."""
-    updates = await _call("getUpdates", {})
-    messages = [m for u in updates if (m := u.get("message") or u.get("edited_message"))]
-    return [
-        {
-            "chat_id": m["chat"]["id"],
-            "first_name": m["chat"].get("first_name") or m.get("from", {}).get("first_name"),
-            "text": m.get("text"),
-        }
-        for m in reversed(messages)
-    ]

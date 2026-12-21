@@ -73,10 +73,11 @@ def _messages(hint: str | None, language: str = "en") -> list[str]:
 
 @pytest.mark.parametrize("hint", ["LK", None])
 @pytest.mark.parametrize("language", ["en", "ta", "si"])
-def test_messages_always_have_official_warnings_and_end_with_unsubscribe(hint, language):
+def test_messages_always_have_official_warnings_and_end_with_stop(hint, language):
     for message in _messages(hint, language):
         assert OFFICIAL_WARNINGS in message
-        assert "unsubscribe" in message.splitlines()[-1]
+        assert message.splitlines()[-1] == "Send /stop to stop these alerts."
+        assert "unsubscribe token" not in message
 
 
 def test_dmc_is_named_only_for_sri_lanka():
