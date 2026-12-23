@@ -20,7 +20,7 @@ RUN if [ "$INSTALL_DEV" = "true" ]; then \
         pip install --no-cache-dir -r requirements.txt; \
     fi
 
-COPY pytest.ini ./
+COPY pytest.ini alembic.ini ./
 COPY app ./app
 COPY tests ./tests
 COPY ml ./ml

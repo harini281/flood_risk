@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal, engine
-from app.db_models import Base
+from app.schema import migrate
 from app.scheduler import create_scheduler, stop_scheduler
 from app.services.job_service import mark_interrupted_runs
 from app.routes import accounts, admin, forecast, locations, public, risk, rivers, subscribers, thresholds, trips
@@ -14,17 +14,8 @@ from app.routes import accounts, admin, forecast, locations, public, risk, river
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Alembic migrations will replace this later.
-    async with engine.begin() as conn:
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
-        await conn.run_sync(Base.metadata.create_all)
-        # create_all does not add columns to tables that already exist.
-        await conn.execute(
-            text(
-                "ALTER TABLE locations ADD COLUMN IF NOT EXISTS "
-                "river_confirmed boolean NOT NULL DEFAULT false"
-            )
-        )
+    # Alembic migrations; never drops data (app/schema.py).
+    await migrate(engine)
     async with SessionLocal() as session:
         await mark_interrupted_runs(session)
     scheduler = create_scheduler() if settings.scheduler_enabled else None

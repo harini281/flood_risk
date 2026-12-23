@@ -12,12 +12,11 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.alerts import telegram
 from app.bot.commands import SLOW_DOWN, RateLimiter, handle_message
-from app.db_models import Base, BotState, TelegramChat, utcnow
+from app.db_models import BotState, TelegramChat, utcnow
 
 logger = logging.getLogger("bot")
 
@@ -101,9 +100,9 @@ async def poll_once(sessions: async_sessionmaker[AsyncSession], limiter: RateLim
 async def run_forever() -> None:
     from app.db import SessionLocal, engine
 
-    async with engine.begin() as conn:  # the API creates these too; both are idempotent
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
-        await conn.run_sync(Base.metadata.create_all)
+    from app.schema import migrate
+
+    await migrate(engine)  # the API does this too; a lock makes one of them wait
 
     limiter = RateLimiter()
     delay = 5

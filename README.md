@@ -167,6 +167,28 @@ the cell is above its own 2 year level on the gauge's flood days. Neighbouring c
 rise and fall almost identically, so the readings need to cover several floods
 before the cells can be told apart.
 
+## Database migrations
+
+The schema is managed with Alembic (`app/migrations/`). The API and the bot worker run
+`alembic upgrade head` at startup, under a PostgreSQL lock so only one runs it at a time.
+Startup never drops data:
+
+- An empty database gets every migration.
+- A database created before migrations existed is checked, given any missing tables or
+  columns, and marked as being at migration `0001`. Nothing is removed.
+- Tables that are not ours, such as the PostGIS extension tables, are ignored.
+
+To change the schema, edit `app/db_models.py`, then generate and review a migration:
+
+```bash
+docker compose exec api alembic revision --autogenerate -m "describe the change"
+# read the new file in app/migrations/versions/ before committing it
+docker compose exec api alembic upgrade head
+```
+
+`tests/test_migrations.py` runs the migrations on an empty database and on an older one,
+and checks the result matches the models exactly.
+
 ## Automatic alert checks
 
 The API checks every watched place on a timer and sends any Telegram alerts that are

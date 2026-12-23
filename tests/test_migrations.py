@@ -1,0 +1,134 @@
+"""Alembic migrations: an empty database, a pre-migration database, and reruns.
+
+Each test gets its own fresh database (MIGRATION_DB_NAME), never the real one.
+"""
+
+import os
+
+import asyncpg
+import pytest
+import pytest_asyncio
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import inspect, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.config import settings
+from app.db_models import Base
+from app.schema import BASELINE, include_object, migrate
+
+DB_NAME = os.environ.get("MIGRATION_DB_NAME", "flood_migrate_test")
+
+
+async def _admin(sql: str) -> None:
+    url = make_url(settings.database_url)
+    conn = await asyncpg.connect(host=url.host, port=url.port or 5432, user=url.username, password=url.password, database="postgres")
+    try:
+        await conn.execute(sql)
+    finally:
+        await conn.close()
+
+
+@pytest_asyncio.fixture
+async def engine():
+    await _admin(f'DROP DATABASE IF EXISTS "{DB_NAME}" WITH (FORCE)')
+    await _admin(f'CREATE DATABASE "{DB_NAME}"')
+    eng = create_async_engine(make_url(settings.database_url).set(database=DB_NAME), poolclass=NullPool)
+    yield eng
+    await eng.dispose()
+    await _admin(f'DROP DATABASE IF EXISTS "{DB_NAME}" WITH (FORCE)')
+
+
+def _differences(connection) -> list:
+    ctx = MigrationContext.configure(
+        connection, opts={"include_object": include_object, "compare_type": True, "compare_server_default": True}
+    )
+    return compare_metadata(ctx, Base.metadata)
+
+
+def _indexes(connection) -> set[tuple[str, str]]:
+    insp = inspect(connection)
+    out = set()
+    for table in insp.get_table_names():
+        if table in ("spatial_ref_sys", "alembic_version"):
+            continue
+        out |= {(table, ix["name"]) for ix in insp.get_indexes(table)}
+    return out
+
+
+@pytest.mark.asyncio
+async def test_migrations_build_the_schema_on_an_empty_database(engine):
+    assert await migrate(engine) == BASELINE
+    async with engine.connect() as conn:
+        assert await conn.run_sync(_differences) == []
+        migrated = await conn.run_sync(_indexes)
+        tables = set(await conn.run_sync(lambda c: inspect(c).get_table_names()))
+    assert set(Base.metadata.tables) <= tables
+
+    # The same indexes as the models create (including the two spatial ones).
+    other = create_async_engine(make_url(settings.database_url).set(database="postgres"), poolclass=NullPool)
+    await _admin(f'DROP DATABASE IF EXISTS "{DB_NAME}_ref" WITH (FORCE)')
+    await _admin(f'CREATE DATABASE "{DB_NAME}_ref"')
+    ref = create_async_engine(make_url(settings.database_url).set(database=f"{DB_NAME}_ref"), poolclass=NullPool)
+    try:
+        async with ref.begin() as conn:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+            await conn.run_sync(Base.metadata.create_all)
+        async with ref.connect() as conn:
+            expected = await conn.run_sync(_indexes)
+    finally:
+        await ref.dispose()
+        await other.dispose()
+        await _admin(f'DROP DATABASE IF EXISTS "{DB_NAME}_ref" WITH (FORCE)')
+    assert migrated == expected
+    assert ("locations", "idx_locations_river_point") in migrated
+
+
+@pytest.mark.asyncio
+async def test_running_migrations_again_changes_nothing(engine):
+    await migrate(engine)
+    async with engine.begin() as conn:
+        await conn.execute(text(
+            "INSERT INTO api_cache (key, value, fetched_at) VALUES ('k', '1', now())"
+        ))
+    assert await migrate(engine) == BASELINE
+    async with engine.connect() as conn:
+        assert (await conn.execute(text("SELECT count(*) FROM api_cache"))).scalar_one() == 1
+
+
+@pytest.mark.asyncio
+async def test_a_database_from_before_migrations_keeps_its_data(engine):
+    # An older database made by create_all: no users table yet, no river_confirmed column.
+    async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+        await conn.run_sync(Base.metadata.create_all)
+        for table in ("trip_alerts_sent", "trip_stops", "trips", "user_tokens", "user_sessions", "users"):
+            await conn.execute(text(f"DROP TABLE {table}"))
+        await conn.execute(text("ALTER TABLE locations DROP COLUMN river_confirmed"))
+        await conn.execute(text(
+            "INSERT INTO locations (name, requested_lat, requested_lon, requested_point, river_lat, river_lon, "
+            "river_point, created_at) VALUES ('Hanwella', 6.91, 80.08, 'SRID=4326;POINT(80.08 6.91)', 6.925, "
+            "80.025, 'SRID=4326;POINT(80.025 6.925)', now())"
+        ))
+
+    assert await migrate(engine) == BASELINE
+    async with engine.connect() as conn:
+        names = (await conn.execute(text("SELECT name, river_confirmed FROM locations"))).all()
+        assert names == [("Hanwella", False)]
+        assert await conn.run_sync(_differences) == []
+
+
+@pytest.mark.asyncio
+async def test_tables_that_are_not_ours_are_left_alone(engine):
+    # The PostGIS image can add extension tables (e.g. the tiger geocoder's) to a database.
+    await migrate(engine)
+    async with engine.begin() as conn:
+        await conn.execute(text("CREATE TABLE pagc_gaz (id integer PRIMARY KEY, word text)"))
+        await conn.execute(text("CREATE INDEX pagc_gaz_word_idx ON pagc_gaz (word)"))
+    async with engine.connect() as conn:
+        assert await conn.run_sync(_differences) == []  # autogenerate would not drop it
+    await migrate(engine)
+    async with engine.connect() as conn:
+        assert (await conn.execute(text("SELECT to_regclass('pagc_gaz') IS NOT NULL"))).scalar_one()
