@@ -15,6 +15,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from geoalchemy2 import alembic_helpers
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Connection
@@ -53,6 +54,11 @@ def alembic_config(connection: Connection | None = None) -> Config:
     if connection is not None:
         cfg.attributes["connection"] = connection
     return cfg
+
+
+def head_revision() -> str:
+    """The newest migration in app/migrations/versions."""
+    return ScriptDirectory.from_config(alembic_config()).get_current_head()
 
 
 def _migrate(connection: Connection) -> str:

@@ -183,6 +183,9 @@ class RiskSnapshot(Base):
     level_5y: Mapped[float] = mapped_column(Float, nullable=False)
     level_20y: Mapped[float] = mapped_column(Float, nullable=False)
     days: Mapped[list] = mapped_column(JSONB, nullable=False)
+    # Past and forecast rain and river flow for the hydrograph, plus the nearby river
+    # cells (see app.services.series). None when they could not be fetched.
+    series: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
 
 # --- accounts -------------------------------------------------------------------------

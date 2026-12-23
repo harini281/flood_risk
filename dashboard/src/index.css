@@ -12,7 +12,44 @@
   --error-line: #c62828;
   --ok-bg: #e6f4ea;
   --ok-line: #2e7d32;
+  --subtle: #eef2fb;
+  --field-line: #888;
+  --skeleton: #e4e8ee;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --radius: 10px;
   color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e8eaef;
+    --muted: #a5adbb;
+    --line: #2f3746;
+    --bg: #11151c;
+    --card: #1a2029;
+    --accent: #8fb8ff;
+    --telegram: #3d9be0;
+    --warn-bg: #3a3014;
+    --warn-line: #d9a400;
+    --error-bg: #3b1a1d;
+    --error-line: #ff6b6b;
+    --ok-bg: #16301f;
+    --ok-line: #5cc27a;
+    --subtle: #222a36;
+    --field-line: #5b6475;
+    --skeleton: #262e3a;
+    --shadow: none;
+    color-scheme: dark;
+  }
+
+  /* Darker map tiles, so the map does not glare; markers and cells keep their colours. */
+  .leaflet-tile-pane {
+    filter: brightness(0.75) contrast(1.1) saturate(0.85);
+  }
+
+  .leaflet-container {
+    background: #1b2230;
+  }
 }
 
 * {
@@ -53,7 +90,7 @@ a {
   left: 0.5rem;
   top: 0.5rem;
   z-index: 2000;
-  background: #fff;
+  background: var(--card);
   padding: 0.5rem;
 }
 
@@ -112,7 +149,7 @@ main {
   text-align: center;
   font-size: 0.9rem;
   border-top: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
 }
 
 .site-footer p {
@@ -156,7 +193,7 @@ h2 {
   padding: 0.1em 0.65em;
   font-weight: 650;
   font-size: 0.85rem;
-  border: 1px solid rgb(0 0 0 / 35%);
+  border: 1px solid rgb(0 0 0 / 30%);
   white-space: nowrap;
 }
 
@@ -167,7 +204,7 @@ h2 {
 
 .notice {
   border-left: 5px solid var(--line);
-  background: #fff;
+  background: var(--card);
   padding: 0.75rem 1rem;
   border-radius: 6px;
   margin: 0.75rem 0;
@@ -189,7 +226,7 @@ h2 {
 }
 
 .notice-important {
-  background: #e8f0fb;
+  background: var(--subtle);
   border-color: var(--accent);
 }
 
@@ -260,7 +297,7 @@ h2 {
 }
 
 .button-secondary {
-  background: #fff;
+  background: var(--card);
   color: var(--accent);
   border: 1px solid var(--accent);
 }
@@ -275,7 +312,7 @@ input[type="password"] {
   max-width: 28rem;
   font: inherit;
   padding: 0.55rem;
-  border: 1px solid #888;
+  border: 1px solid var(--field-line);
   border-radius: 6px;
   margin: 0.3rem 0;
 }
@@ -351,7 +388,7 @@ input[type="password"] {
   margin-bottom: 0.5rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
   text-decoration: none;
   color: inherit;
 }
@@ -366,7 +403,7 @@ input[type="password"] {
 }
 
 .legend {
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 0.75rem 1rem;
@@ -572,9 +609,9 @@ tbody th {
   width: 100%;
   font: inherit;
   padding: 0.55rem 0.7rem;
-  border: 1px solid #888;
+  border: 1px solid var(--field-line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
 }
 
 .password-row {
@@ -627,7 +664,7 @@ tbody th {
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #f0f0f0;
+  background: var(--subtle);
   font-size: 0.85rem;
 }
 
@@ -637,7 +674,7 @@ tbody th {
 }
 
 .tag-history {
-  background: #eef2fb;
+  background: var(--subtle);
   border-color: var(--accent);
   font-weight: 600;
   border-radius: 8px;
@@ -712,14 +749,14 @@ tbody th {
   margin: 0.2rem 0;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--card);
   cursor: pointer;
 }
 
 .result.selected,
 .result:hover {
   border-color: var(--accent);
-  background: #eef2fb;
+  background: var(--subtle);
 }
 
 .date-row {
@@ -778,4 +815,347 @@ tbody th {
   margin-top: 1rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);
+}
+
+
+/* --- Visual upgrade: map pins, strips, cards, hydrograph, skeletons ------------------- */
+
+.card,
+.legend,
+.place-list li {
+  box-shadow: var(--shadow);
+}
+
+.official-banner {
+  margin: 0.25rem 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 4px solid var(--accent);
+  background: var(--subtle);
+  border-radius: 6px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+/* Map pins: the level's shape and word on its colour. */
+.pin-wrap {
+  background: none;
+  border: none;
+}
+
+.pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font: 700 12px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  border: 2px solid rgb(0 0 0 / 55%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  cursor: pointer;
+}
+
+.pin-selected {
+  outline: 3px solid #f2a900;
+  outline-offset: 1px;
+}
+
+/* The places list with its 7 day strips. */
+.place-list li {
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.place-list li.place-selected {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+}
+
+.place-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  margin-bottom: 0.45rem;
+}
+
+.risk-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.strip-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  border: 1px solid rgb(0 0 0 / 18%);
+}
+
+.strip-weekday {
+  font-weight: 600;
+}
+
+.strip-symbol {
+  font-size: 0.8rem;
+}
+
+.selected-place .selected-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.selected-place h2 {
+  margin: 0;
+}
+
+/* Summary cards above the hydrograph. */
+.summary-cards {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+
+.summary-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  box-shadow: var(--shadow);
+}
+
+.summary-card h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: none;
+}
+
+.summary-value {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-words {
+  margin: 0.3rem 0 0.15rem;
+}
+
+.summary-trend {
+  margin: 0;
+}
+
+.trend {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  font-size: 1rem;
+  background: var(--subtle);
+  color: var(--text);
+}
+
+.trend-up {
+  background: #f5c342;
+  color: #1a1a1a;
+}
+
+.trend-down {
+  background: #cfe3f0;
+  color: #0b3a5a;
+}
+
+.level-meaning {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
+/* The hydrograph: scrolls sideways on a phone instead of squashing the 37 days. */
+.hydro {
+  margin: 0;
+}
+
+.hydro-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.hydro-inner {
+  min-width: 640px;
+}
+
+.hydro-key {
+  list-style: none;
+  margin: 0.6rem 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  font-size: 0.85rem;
+}
+
+.hydro-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.key-line {
+  display: inline-block;
+  width: 1.6rem;
+  border-top: 3px solid;
+}
+
+.key-dashed {
+  border-top-style: dashed;
+}
+
+.key-band,
+.key-bar {
+  display: inline-block;
+  width: 1rem;
+  height: 0.75rem;
+  border-radius: 2px;
+  opacity: 0.6;
+}
+
+.chart-tooltip {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  font-size: 0.85rem;
+  max-width: 17rem;
+}
+
+.chart-tooltip p {
+  margin: 0;
+}
+
+.tooltip-title {
+  font-weight: 700;
+}
+
+.chart-tooltip dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.6rem;
+  margin: 0.35rem 0 0;
+}
+
+.chart-tooltip dt {
+  color: var(--muted);
+}
+
+.chart-tooltip dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hourly-rain {
+  margin: 0;
+}
+
+.hourly-rain figcaption {
+  margin-top: 0.4rem;
+}
+
+.recharts-text {
+  font-family: inherit;
+}
+
+/* Loading skeletons. */
+.skeleton {
+  display: grid;
+  gap: 1rem;
+}
+
+.skeleton-block {
+  border-radius: var(--radius);
+  background: var(--skeleton);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-title {
+  height: 2.2rem;
+  width: min(22rem, 70%);
+}
+
+.skeleton-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  background: none;
+  animation: none;
+}
+
+.skeleton-cards span {
+  height: 6.5rem;
+  border-radius: var(--radius);
+  background: var(--skeleton);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-chart {
+  height: 22rem;
+}
+
+.skeleton-map {
+  height: 60vh;
+  min-height: 320px;
+}
+
+.skeleton-list {
+  height: 9rem;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block,
+  .skeleton-cards span {
+    animation: none;
+  }
 }

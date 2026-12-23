@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     telegram_bot_token: SecretStr = SecretStr("")
     # Automatic alert checks inside the API process. Tests turn the scheduler off.
     scheduler_enabled: bool = True
+    # Each check also saves rain and river series and nearby cells for the dashboard.
+    snapshot_extras_enabled: bool = True
+    # Seconds between locations in a check, to stay inside Open-Meteo's free limits.
+    score_spacing_seconds: float = 1.0
     alert_check_interval_hours: float = Field(6, gt=0)
     run_check_on_startup: bool = False
     # Browser origins allowed to call the API, comma separated: the dashboard dev server.

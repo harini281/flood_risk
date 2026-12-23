@@ -44,6 +44,50 @@ class ForecastDay(BaseModel):
     discharge: Discharge | None
 
 
+class StripDay(BaseModel):
+    """One day of the 7 day risk strip."""
+
+    date: date
+    level: str
+
+
+class FlowPoint(BaseModel):
+    date: date
+    m3s: float | None  # GloFAS model estimate, not a gauge reading
+
+
+class RainDay(BaseModel):
+    date: date  # a day in the place's own time zone
+    mm: float | None
+
+
+class RainHour(BaseModel):
+    time: str  # local time at the place, YYYY-MM-DDTHH:MM (see utc_offset_seconds)
+    mm: float | None
+
+
+class Series(BaseModel):
+    """Model estimates and forecasts for the hydrograph; none of it is measured."""
+
+    timezone: str
+    utc_offset_seconds: int
+    past_discharge: list[FlowPoint]
+    past_rain: list[RainDay]
+    forecast_rain: list[RainDay]
+    rain_last_24h_mm: float | None
+    hourly_rain: list[RainHour]
+
+
+class Cell(BaseModel):
+    """A nearby 5 km river cell and its recent mean flow."""
+
+    river_lat: float
+    river_lon: float
+    mean_discharge_m3s: float
+    distance_km: float
+    is_nearest: bool
+
+
 class FloodLevels(BaseModel):
     level_2y: float
     level_5y: float
@@ -61,11 +105,14 @@ class PublicLocation(BaseModel):
     highest_level_date: date | None
     computed_at: datetime | None
     stale: bool  # no snapshot, or the latest is over 12 hours old
+    strip: list[StripDay]  # the level on each forecast day, for the 7 day strip
 
 
 class PublicLocationDetail(PublicLocation):
     flood_levels: FloodLevels | None
     days: list[ForecastDay]
+    series: Series | None  # None for snapshots saved before series existed
+    candidates: list[Cell]  # nearby river cells, for the map
 
 
 def is_stale(computed_at: datetime | None, now: datetime | None = None) -> bool:
@@ -84,6 +131,7 @@ def _summary(loc: Location, snap: RiskSnapshot | None) -> dict:
         "highest_level_date": snap.highest_level_date if snap else None,
         "computed_at": snap.computed_at if snap else None,
         "stale": is_stale(snap.computed_at if snap else None),
+        "strip": [{"date": d["date"], "level": d["level"]} for d in snap.days] if snap else [],
     }
 
 
@@ -127,4 +175,12 @@ async def public_location(location_id: int, session: AsyncSession = Depends(get_
             if snap else None
         ),
         "days": snap.days if snap else [],
+        "series": _series(snap),
+        "candidates": (snap.series or {}).get("candidates", []) if snap else [],
     }
+
+
+def _series(snap: RiskSnapshot | None) -> dict | None:
+    if snap is None or not snap.series:
+        return None
+    return {k: v for k, v in snap.series.items() if k != "candidates"}

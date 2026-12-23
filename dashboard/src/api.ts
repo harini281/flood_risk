@@ -21,6 +21,31 @@ export interface PublicLocation {
   highest_level_date: string | null;
   computed_at: string | null;
   stale: boolean;
+  /** The level on each forecast day, for the 7 day strip. */
+  strip: { date: string; level: string }[];
+}
+
+/** Model estimates and forecasts for the hydrograph. None of it is a measurement. */
+export interface Series {
+  timezone: string;
+  utc_offset_seconds: number;
+  /** GloFAS river discharge for the last 30 days, ending yesterday (m³/s). */
+  past_discharge: { date: string; m3s: number | null }[];
+  /** Daily rain, as days in the place's time zone (mm). */
+  past_rain: { date: string; mm: number | null }[];
+  forecast_rain: { date: string; mm: number | null }[];
+  rain_last_24h_mm: number | null;
+  /** The next 48 hours; times are local to the place (see utc_offset_seconds). */
+  hourly_rain: { time: string; mm: number | null }[];
+}
+
+/** A nearby 5 km river cell. */
+export interface Cell {
+  river_lat: number;
+  river_lon: number;
+  mean_discharge_m3s: number;
+  distance_km: number;
+  is_nearest: boolean;
 }
 
 export interface ForecastDay {
@@ -34,8 +59,16 @@ export interface ForecastDay {
 }
 
 export interface PublicLocationDetail extends PublicLocation {
-  flood_levels: { level_2y: number; level_5y: number; level_20y: number } | null;
+  flood_levels: FloodLevels | null;
   days: ForecastDay[];
+  series: Series | null;
+  candidates: Cell[];
+}
+
+export interface FloodLevels {
+  level_2y: number;
+  level_5y: number;
+  level_20y: number;
 }
 
 export interface SubscriberCount {

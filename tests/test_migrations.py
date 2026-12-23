@@ -17,7 +17,7 @@ from sqlalchemy.pool import NullPool
 
 from app.config import settings
 from app.db_models import Base
-from app.schema import BASELINE, include_object, migrate
+from app.schema import BASELINE, head_revision, include_object, migrate
 
 DB_NAME = os.environ.get("MIGRATION_DB_NAME", "flood_migrate_test")
 
@@ -60,7 +60,7 @@ def _indexes(connection) -> set[tuple[str, str]]:
 
 @pytest.mark.asyncio
 async def test_migrations_build_the_schema_on_an_empty_database(engine):
-    assert await migrate(engine) == BASELINE
+    assert await migrate(engine) == head_revision()
     async with engine.connect() as conn:
         assert await conn.run_sync(_differences) == []
         migrated = await conn.run_sync(_indexes)
@@ -93,7 +93,7 @@ async def test_running_migrations_again_changes_nothing(engine):
         await conn.execute(text(
             "INSERT INTO api_cache (key, value, fetched_at) VALUES ('k', '1', now())"
         ))
-    assert await migrate(engine) == BASELINE
+    assert await migrate(engine) == head_revision()
     async with engine.connect() as conn:
         assert (await conn.execute(text("SELECT count(*) FROM api_cache"))).scalar_one() == 1
 
@@ -113,7 +113,7 @@ async def test_a_database_from_before_migrations_keeps_its_data(engine):
             "80.025, 'SRID=4326;POINT(80.025 6.925)', now())"
         ))
 
-    assert await migrate(engine) == BASELINE
+    assert await migrate(engine) == head_revision()
     async with engine.connect() as conn:
         names = (await conn.execute(text("SELECT name, river_confirmed FROM locations"))).all()
         assert names == [("Hanwella", False)]
@@ -132,3 +132,39 @@ async def test_tables_that_are_not_ours_are_left_alone(engine):
     await migrate(engine)
     async with engine.connect() as conn:
         assert (await conn.execute(text("SELECT to_regclass('pagc_gaz') IS NOT NULL"))).scalar_one()
+
+
+def test_baseline_is_the_first_of_a_single_chain_of_migrations():
+    assert BASELINE == "0001"
+    assert head_revision() != BASELINE  # 0002 and later follow it
+
+
+@pytest.mark.asyncio
+async def test_snapshots_from_before_series_keep_their_rows(engine):
+    """Upgrading 0001 -> head adds risk_snapshots.series and keeps existing snapshots."""
+    from alembic import command
+
+    from app.schema import alembic_config
+
+    def to_baseline(connection) -> None:
+        command.upgrade(alembic_config(connection), BASELINE)
+
+    async with engine.begin() as conn:
+        await conn.run_sync(to_baseline)
+        await conn.execute(text(
+            "INSERT INTO locations (name, requested_lat, requested_lon, requested_point, river_lat, river_lon, "
+            "river_point, river_confirmed, created_at) VALUES ('Hanwella', 6.91, 80.08, "
+            "'SRID=4326;POINT(80.08 6.91)', 6.925, 80.025, 'SRID=4326;POINT(80.025 6.925)', true, now())"
+        ))
+        await conn.execute(text(
+            "INSERT INTO risk_snapshots (location_id, computed_at, highest_level, highest_level_date, level_2y, "
+            "level_5y, level_20y, days) SELECT id, now(), 'Low', current_date, 1, 2, 3, '[]' FROM locations"
+        ))
+        cols = await conn.run_sync(lambda c: [col["name"] for col in inspect(c).get_columns("risk_snapshots")])
+        assert "series" not in cols
+
+    assert await migrate(engine) == head_revision()
+    async with engine.connect() as conn:
+        rows = (await conn.execute(text("SELECT highest_level, series FROM risk_snapshots"))).all()
+        assert rows == [("Low", None)]
+        assert await conn.run_sync(_differences) == []

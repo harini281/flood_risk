@@ -1,79 +1,86 @@
-import { useEffect } from "react";
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
-import { fetchLocations, type PublicLocation } from "../api";
+import L from "leaflet";
+import { useEffect, useState } from "react";
+import { MapContainer, Marker, Rectangle, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { fetchLocation, fetchLocations, type PublicLocation, type PublicLocationDetail } from "../api";
 import { LevelBadge } from "../components/LevelBadge";
+import { RiskStrip, Skeleton } from "../components/Panels";
 import { StaleNotice } from "../components/StaleNotice";
-import { ErrorMessage, Loading } from "../components/States";
+import { ErrorMessage } from "../components/States";
+import { tidy } from "../format";
 import { Legend } from "../Legend";
-import { COLOURS, dayLabel, isRiskLevel, latest, localTime } from "../risk";
+import { COLOURS, dayLabel, isRiskLevel, latest, localTime, SYMBOLS, TEXT_ON } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 
 const WORLD: [number, number] = [20, 30];
+/** Half of a 0.05 degree (about 5 km) flood-model cell. */
+export const HALF_CELL = 0.025;
+
+export function cellBounds(lat: number, lon: number): [[number, number], [number, number]] {
+  return [
+    [lat - HALF_CELL, lon - HALF_CELL],
+    [lat + HALF_CELL, lon + HALF_CELL],
+  ];
+}
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
+
+/** A map pin with the level's shape and word, so it reads without colour. */
+export function pinIcon(loc: Pick<PublicLocation, "name" | "highest_level">, selected = false): L.DivIcon {
+  const key = isRiskLevel(loc.highest_level) ? loc.highest_level : "unknown";
+  const word = isRiskLevel(loc.highest_level) ? loc.highest_level : "Not checked";
+  return L.divIcon({
+    className: "pin-wrap",
+    html:
+      `<span class="pin${selected ? " pin-selected" : ""}" style="background:${COLOURS[key]};color:${TEXT_ON[key]}">` +
+      `<span aria-hidden="true">${SYMBOLS[key]}</span> ${escapeHtml(loc.name)}: ${word}</span>`,
+    iconSize: undefined,
+    iconAnchor: [12, 14],
+  });
+}
 
 export function MapPage() {
   const [state, reload] = useAsync(fetchLocations, []);
+  const [selected, setSelected] = useState<number | null>(null);
 
   return (
     <div className="page page-map">
       <div className="page-intro">
         <h1>Flood risk map</h1>
         <p>
-          The highest river flood risk in the next 7 days for each place we watch. Select a place for its
-          forecast and to get Telegram alerts.
+          The highest river flood risk in the next 7 days for each place we watch. Select a place to see the river it
+          follows, then open its forecast.
         </p>
         {state.status === "ready" && <UpdatedLine times={state.data.map((l) => l.computed_at)} />}
       </div>
 
-      {state.status === "loading" && <Loading what="the map" />}
+      {state.status === "loading" && <Skeleton what="the map" blocks={["map", "list"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
 
       {state.status === "ready" && (
         <>
           <StaleNotice computedAt={latest(state.data.map((l) => l.computed_at))} />
           <div className="map-layout">
-            <MapContainer center={WORLD} zoom={2} minZoom={1} worldCopyJump className="map" aria-label="World map of watched places">
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-              <FitToPlaces places={state.data} />
-              {state.data.map((loc) => {
-                const level = isRiskLevel(loc.highest_level) ? loc.highest_level : "unknown";
-                return (
-                  <CircleMarker
-                    key={loc.id}
-                    center={[loc.latitude, loc.longitude]}
-                    radius={11}
-                    pathOptions={{ color: "#1a1a1a", weight: 2, fillColor: COLOURS[level], fillOpacity: 0.95 }}
-                    eventHandlers={{ click: () => (window.location.hash = href.location(loc.id)) }}
-                  >
-                    {/* Permanent labels: the level is readable as text, not only as colour. */}
-                    <Tooltip permanent direction="right" offset={[12, 0]} className="marker-label">
-                      {loc.name}: {loc.highest_level ?? "not checked yet"}
-                    </Tooltip>
-                  </CircleMarker>
-                );
-              })}
-            </MapContainer>
-
+            <PlacesMap places={state.data} selected={selected} onSelect={setSelected} />
             <aside className="map-side">
+              {selected !== null && <SelectedPlace id={selected} onClose={() => setSelected(null)} />}
               <section aria-labelledby="places-heading">
-                <h2 id="places-heading">Places</h2>
+                <h2 id="places-heading">Next 7 days</h2>
                 {state.data.length === 0 ? (
                   <p>No places are being watched yet.</p>
                 ) : (
                   <ul className="place-list">
                     {state.data.map((loc) => (
-                      <li key={loc.id}>
-                        <a href={href.location(loc.id)} className="place-link">
-                          <span className="place-name">{loc.name}</span>
+                      <li key={loc.id} className={loc.id === selected ? "place-selected" : undefined}>
+                        <div className="place-row">
+                          <button type="button" className="place-name link-button" onClick={() => setSelected(loc.id)}>
+                            {loc.name}
+                          </button>
                           <LevelBadge level={loc.highest_level} />
-                          {loc.highest_level_date && (
-                            <span className="muted">highest on {dayLabel(loc.highest_level_date)}</span>
-                          )}
                           {loc.stale && <span className="stale-tag">may be stale</span>}
-                        </a>
+                        </div>
+                        <RiskStrip name={loc.name} strip={loc.strip} />
                       </li>
                     ))}
                   </ul>
@@ -88,24 +95,135 @@ export function MapPage() {
   );
 }
 
-/** Zoom so every place and its label is in view, with room for the labels on the right. */
-function FitToPlaces({ places }: { places: PublicLocation[] }) {
+function PlacesMap({ places, selected, onSelect }: { places: PublicLocation[]; selected: number | null; onSelect: (id: number) => void }) {
+  return (
+    <MapContainer center={WORLD} zoom={2} minZoom={1} worldCopyJump className="map" aria-label="World map of watched places">
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      <KeepSizeInSync />
+      <FitToPlaces places={places} selected={selected} />
+      {places.map((loc) => (
+        <Rectangle
+          key={`cell-${loc.id}`}
+          bounds={cellBounds(loc.river_latitude, loc.river_longitude)}
+          pathOptions={{ color: "#16407f", weight: 2, fillOpacity: 0.12 }}
+        >
+          <Tooltip>{loc.name}: the 5 km river cell it follows</Tooltip>
+        </Rectangle>
+      ))}
+      {selected !== null && <NearbyCells id={selected} />}
+      {places.map((loc) => (
+        <Marker
+          key={`${loc.id}-${loc.highest_level}-${loc.id === selected}`}
+          position={[loc.latitude, loc.longitude]}
+          icon={pinIcon(loc, loc.id === selected)}
+          title={`${loc.name}: ${loc.highest_level ?? "not checked yet"}`}
+          eventHandlers={{ click: () => onSelect(loc.id) }}
+        />
+      ))}
+    </MapContainer>
+  );
+}
+
+/** Leaflet only notices window resizes; tell it when its own box changes size. */
+export function KeepSizeInSync() {
   const map = useMap();
   useEffect(() => {
-    if (!places.length) return;
-    const points = places.map((p) => [p.latitude, p.longitude] as [number, number]);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+/** All places in view; or, when one is selected, zoom in on it and its river cells. */
+function FitToPlaces({ places, selected }: { places: PublicLocation[]; selected: number | null }) {
+  const map = useMap();
+  useEffect(() => {
     const fit = () => {
+      const chosen = places.find((p) => p.id === selected);
+      if (chosen) {
+        map.fitBounds(
+          [
+            [chosen.river_latitude - 0.1, chosen.river_longitude - 0.1],
+            [chosen.river_latitude + 0.1, chosen.river_longitude + 0.1],
+            [chosen.latitude, chosen.longitude],
+          ],
+          { padding: [30, 30], maxZoom: 12 },
+        );
+        return;
+      }
+      if (!places.length) return;
+      const points = places.map((p) => [p.latitude, p.longitude] as [number, number]);
       const label = Math.min(150, Math.round(map.getSize().x * 0.3)); // room for the labels on the right
       map.fitBounds(points, { paddingTopLeft: [24, 40], paddingBottomRight: [label, 40], maxZoom: 6 });
     };
     fit();
-    // Refit when the map changes size, such as when a phone is turned.
     map.on("resize", fit);
     return () => {
       map.off("resize", fit);
     };
-  }, [map, places]);
+  }, [map, places, selected]);
   return null;
+}
+
+const sameCell = (aLat: number, aLon: number, bLat: number, bLon: number) =>
+  Math.abs(aLat - bLat) < 0.01 && Math.abs(aLon - bLon) < 0.01;
+
+/** The selected place's nearby river cells, drawn faintly, with their flow. */
+function NearbyCells({ id }: { id: number }) {
+  const [state] = useAsync(() => fetchLocation(id), [id]);
+  if (state.status !== "ready") return null;
+  const loc = state.data;
+  return (
+    <>
+      {loc.candidates
+        .filter((c) => !sameCell(c.river_lat, c.river_lon, loc.river_latitude, loc.river_longitude))
+        .map((c) => (
+          <Rectangle
+            key={`${c.river_lat},${c.river_lon}`}
+            bounds={cellBounds(c.river_lat, c.river_lon)}
+            pathOptions={{ color: "#5b6270", weight: 1, dashArray: "4 4", fillOpacity: 0.04 }}
+          >
+            <Tooltip>
+              Nearby cell: {tidy(c.mean_discharge_m3s)} m³/s recent mean, {c.distance_km} km away
+            </Tooltip>
+          </Rectangle>
+        ))}
+    </>
+  );
+}
+
+function SelectedPlace({ id, onClose }: { id: number; onClose: () => void }) {
+  const [state] = useAsync(() => fetchLocation(id), [id]);
+  if (state.status === "loading") return <Skeleton what="this place" blocks={["list"]} />;
+  if (state.status === "error") return <ErrorMessage message={state.error} />;
+  const loc: PublicLocationDetail = state.data;
+  const followed = loc.candidates.find((c) => sameCell(c.river_lat, c.river_lon, loc.river_latitude, loc.river_longitude));
+  return (
+    <section className="card selected-place" aria-labelledby="selected-heading">
+      <div className="selected-head">
+        <h2 id="selected-heading">{loc.name}</h2>
+        <button type="button" className="button button-secondary button-small" onClick={onClose}>
+          Show all places
+        </button>
+      </div>
+      <p>
+        <LevelBadge level={loc.highest_level} /> {loc.highest_level_date && <>highest on {dayLabel(loc.highest_level_date)}</>}
+      </p>
+      <p className="small">
+        Follows the river cell outlined in blue
+        {followed ? ` (recent mean flow ${tidy(followed.mean_discharge_m3s)} m³/s)` : ""}. Dashed squares are nearby cells
+        on the same 5 km grid.
+      </p>
+      <a className="button" href={href.location(loc.id)}>
+        Open the forecast
+      </a>
+    </section>
+  );
 }
 
 function UpdatedLine({ times }: { times: (string | null)[] }) {

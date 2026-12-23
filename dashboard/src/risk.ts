@@ -8,22 +8,27 @@ export const STALE_AFTER_HOURS = 12;
 
 export const OFFICIAL_WARNINGS = "Follow official warnings from your national disaster authority";
 
-/** Fill colours. Every use also shows the level as text, so colour is never the only cue. */
+/**
+ * Fill colours, the same in light and dark mode. Chosen for colour-blind readers: Low is
+ * blue (never confused with the warm levels), and Watch, Warning and Severe get darker in
+ * that order, so they differ in brightness as well as hue. Every use also shows the level
+ * as a word and a shape, so colour is never the only cue.
+ */
 export const COLOURS: Record<RiskLevel | "unknown", string> = {
-  Low: "#2e9e44",
-  Watch: "#f2c200",
-  Warning: "#f07c00",
-  Severe: "#d7191c",
-  unknown: "#9e9e9e",
+  Low: "#2b7a99",
+  Watch: "#f5c342",
+  Warning: "#e8772e",
+  Severe: "#a50f2d",
+  unknown: "#8a8f98",
 };
 
-/** Text colour that stays readable on each fill. */
+/** Text colour that stays readable on each fill (contrast 4.5:1 or more). */
 export const TEXT_ON: Record<RiskLevel | "unknown", string> = {
   Low: "#ffffff",
   Watch: "#1a1a1a",
   Warning: "#1a1a1a",
   Severe: "#ffffff",
-  unknown: "#1a1a1a",
+  unknown: "#111111",
 };
 
 /** A short marker shape per level, as a second cue next to the colour. */

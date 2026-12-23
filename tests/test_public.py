@@ -20,9 +20,9 @@ from tests.test_alert_service import (  # noqa: F401  (fixtures are found by nam
 
 SUMMARY_FIELDS = {
     "id", "name", "latitude", "longitude", "river_latitude", "river_longitude",
-    "highest_level", "highest_level_date", "computed_at", "stale",
+    "highest_level", "highest_level_date", "computed_at", "stale", "strip",
 }
-DETAIL_FIELDS = SUMMARY_FIELDS | {"flood_levels", "days"}
+DETAIL_FIELDS = SUMMARY_FIELDS | {"flood_levels", "days", "series", "candidates"}
 DAY_FIELDS = {"date", "p2", "p5", "p20", "level", "closest_approach_pct", "discharge"}
 
 
@@ -86,6 +86,7 @@ async def test_public_locations_need_no_token_and_list_only_confirmed_places(
             "highest_level_date": None,
             "computed_at": None,
             "stale": True,
+            "strip": [],
         }
     ]
 

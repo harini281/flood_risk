@@ -29,6 +29,10 @@ class OpenMeteoError(Exception):
     """Raised when an Open-Meteo API call fails or returns an unexpected payload."""
 
 
+class OpenMeteoBusyError(OpenMeteoError):
+    """Open-Meteo answered 429: its free request limit is used up for now."""
+
+
 async def _get_json(client: httpx.AsyncClient, url: str, params: dict[str, Any]) -> dict[str, Any]:
     try:
         response = await client.get(url, params=params)
@@ -39,7 +43,8 @@ async def _get_json(client: httpx.AsyncClient, url: str, params: dict[str, Any])
             reason = exc.response.json().get("reason", exc.response.text)
         except ValueError:
             reason = exc.response.text
-        raise OpenMeteoError(f"{url} returned {exc.response.status_code}: {reason}") from exc
+        error = OpenMeteoBusyError if exc.response.status_code == 429 else OpenMeteoError
+        raise error(f"{url} returned {exc.response.status_code}: {reason}") from exc
     except httpx.HTTPError as exc:
         raise OpenMeteoError(f"Request to {url} failed: {exc}") from exc
 
@@ -208,3 +213,48 @@ async def get_combined_forecast(lat: float, lon: float, days: int = 7) -> dict[s
         },
         "days": merged_days,
     }
+
+
+# Past and upcoming rain and river flow for the dashboard's hydrograph.
+SERIES_PAST_DAYS = 30
+SERIES_FORECAST_DAYS = 7
+SERIES_PAST_HOURS = 24
+SERIES_FORECAST_HOURS = 48
+
+
+async def fetch_recent_series(client: httpx.AsyncClient, lat: float, lon: float) -> dict[str, Any]:
+    """Raw answers for the hydrograph: past river discharge and past and forecast rain.
+
+    Two calls: the flood API's past days (GloFAS model estimates, ending yesterday in
+    UTC) and the weather API's daily and hourly precipitation in the place's time zone.
+    Turn the result into series with app.services.series.build_series().
+    """
+    flood, weather = await asyncio.gather(
+        _get_json(
+            client,
+            settings.flood_api_url,
+            {
+                "latitude": lat,
+                "longitude": lon,
+                "daily": "river_discharge",
+                "past_days": SERIES_PAST_DAYS,
+                "forecast_days": 0,
+            },
+        ),
+        _get_json(
+            client,
+            settings.weather_api_url,
+            {
+                "latitude": lat,
+                "longitude": lon,
+                "daily": "precipitation_sum",
+                "hourly": "precipitation",
+                "past_days": SERIES_PAST_DAYS,
+                "forecast_days": SERIES_FORECAST_DAYS,
+                "past_hours": SERIES_PAST_HOURS,
+                "forecast_hours": SERIES_FORECAST_HOURS,
+                "timezone": "auto",
+            },
+        ),
+    )
+    return {"flood": flood, "weather": weather}

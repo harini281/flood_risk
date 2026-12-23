@@ -1,5 +1,7 @@
 """Check the flood risk of every watched location and message its Telegram subscribers."""
 
+import asyncio
+import logging
 from datetime import date
 from typing import Any
 
@@ -15,13 +17,18 @@ from app.alerts.templates import (
     build_test_message,
     country_hint_for,
 )
+from app.config import settings
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db_models import AlertSent, Location, LocationRisk, RiskSnapshot, Subscriber, utcnow
+from app.services import trip_data
 from app.services.risk_service import RiverPointMismatchError, compute_risk
+from app.services.series import fetch_series
 from app.services.thresholds_service import NoUsableHistoryError
 from app.services.trip_alert_service import run_trip_alerts
 
 FORECAST_DAYS = 7
+
+logger = logging.getLogger(__name__)
 
 
 async def _last_sent(session: AsyncSession, sub: Subscriber) -> AlertSent | None:
@@ -111,15 +118,33 @@ async def _score_location(
         )
     )
     if loc.river_confirmed:
-        session.add(snapshot_from_risk(loc.id, risk, values["scored_at"]))
+        series = await snapshot_extras(session, loc) if settings.snapshot_extras_enabled else None
+        session.add(snapshot_from_risk(loc.id, risk, values["scored_at"], series))
     await session.commit()
     return risk, None
+
+
+async def snapshot_extras(session: AsyncSession, loc: Location) -> dict[str, Any] | None:
+    """Rain and river series for the river cell, and the nearby cells for the map.
+
+    None if Open-Meteo fails: the snapshot is still saved, just without a hydrograph.
+    Candidate cells are cached for a week, so most checks fetch only the series.
+    """
+    try:
+        series = await fetch_series(loc.river_lat, loc.river_lon)
+        nearby = await trip_data.river_candidates(session, loc.requested_lat, loc.requested_lon)
+    except OpenMeteoError as exc:
+        logger.warning("No series for location %s: %s", loc.id, type(exc).__name__)
+        return None
+    return {**series, "candidates": nearby["candidates"]}
 
 
 SNAPSHOT_DAY_FIELDS = ("date", "p2", "p5", "p20", "level", "closest_approach_pct", "discharge")
 
 
-def snapshot_from_risk(location_id: int, risk: dict[str, Any], computed_at) -> RiskSnapshot:
+def snapshot_from_risk(
+    location_id: int, risk: dict[str, Any], computed_at, series: dict[str, Any] | None = None
+) -> RiskSnapshot:
     """A risk snapshot from compute_risk()'s result, keeping only the public fields."""
     levels = risk["flood_levels"]
     return RiskSnapshot(
@@ -131,6 +156,7 @@ def snapshot_from_risk(location_id: int, risk: dict[str, Any], computed_at) -> R
         level_5y=levels["level_5y"],
         level_20y=levels["level_20y"],
         days=[{k: day.get(k) for k in SNAPSHOT_DAY_FIELDS} for day in risk["days"]],
+        series=series,
     )
 
 
@@ -212,7 +238,10 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
 
     all_locations = (await session.execute(select(Location).order_by(Location.id))).scalars().all()
     locations, scored, score_errors = [], 0, 0
-    for loc in all_locations:
+    for i, loc in enumerate(all_locations):
+        if i and settings.score_spacing_seconds > 0:
+            # Spread the calls out, so a check with many places stays inside the free limits.
+            await asyncio.sleep(settings.score_spacing_seconds)
         risk, error = await _score_location(session, loc)
         scored += risk is not None
         score_errors += error is not None

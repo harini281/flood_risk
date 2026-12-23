@@ -303,11 +303,21 @@ It returns whether the scheduler is on, the time of the next scheduled check
 The public dashboard in `dashboard/` (React, Vite, TypeScript, Leaflet and Recharts) has
 four pages:
 
-- **Map:** every confirmed place on a world map, labelled and coloured by its highest
-  risk level in the next 7 days, with a list of places, a key and the last update time.
-- **Place page:** the current level and its day, a 7 day chart of forecast river flow
-  (the average of the 50 forecasts with the middle half shaded) against the 2, 5 and 20
-  year flood levels, a day by day table, and a **Get Telegram alerts** button.
+- **Map:** every confirmed place on a world map, with a pin that shows its highest risk
+  level in the next 7 days as a shape and a word, and the 5 km river cell it follows as a
+  square. Selecting a place zooms in and shows its nearby cells faintly, so you can see
+  which river is followed. Beside the map, each place has a 7 day risk strip: one square
+  per day, coloured and marked by level.
+- **Place page:** four summary cards (river flow today against the 2 year flood level,
+  rain in the last 24 hours and 7 days, rain forecast for the next 3 days, and the
+  highest risk), each in plain words with a trend arrow; then a **hydrograph**: one date
+  axis from 30 days ago to 7 days ahead, rain hanging down from the top as bars (mm, right
+  axis), river flow as the line below (m³/s, left axis) dashed where it is a forecast,
+  the middle half of the 50 forecasts as a band, the 2, 5 and 20 year flood levels, a
+  "Today" line, and each forecast day shaded and labelled by its level. Below it: the
+  next 48 hours of rain per hour with the heaviest hours highlighted, a day by day table,
+  and a **Get Telegram alerts** button. Past values are model estimates (GloFAS for the
+  river, Open-Meteo's weather models for rain), never gauge readings.
 - **About:** what the system does, how the levels work, the backtest and Layer 2 results
   in plain words, the data sources, and that it does not replace official warnings.
 - **Admin:** asks for the admin token, then shows subscriber counts per place (never
@@ -315,7 +325,10 @@ four pages:
   in the page's memory only, never in browser storage, and is forgotten on reload.
 
 Every level is shown as a word and a shape as well as a colour, so it reads without
-colour. If a place's latest check is more than 12 hours old, its page says the data may
+colour. The level colours are chosen for colour-blind readers: Low is blue, and Watch,
+Warning and Severe get darker in turn, so they differ in brightness as well as hue. The
+dashboard follows the device's light or dark setting. On a phone the hydrograph scrolls
+sideways rather than squashing 37 days into the screen. If a place's latest check is more than 12 hours old, its page says the data may
 be stale. Every page works on a phone and has loading and error states.
 
 | Map | Place page | About |
@@ -326,6 +339,12 @@ be stale. Every page works on a phone and has loading and error states.
 Telegram then sends the bot `/start sub_<id>`, and the bot subscribes that chat to that
 place in English and confirms. Unknown or unconfirmed ids are refused, an existing
 subscription keeps its language, and plain `/start` still just welcomes.
+
+**Where the chart data comes from.** Every alert check saves, with each confirmed
+place's snapshot, the last 30 days of river discharge (the flood API's past days), the
+last 30 days and next 7 days of daily rain, and the next 48 hours of hourly rain (the
+weather API), plus the nearby river cells. Page views read only these snapshots, never
+Open-Meteo. Checks pause a second between places to stay inside Open-Meteo's free limits.
 
 **Public API.** The dashboard reads two endpoints that need no token. They are rate
 limited (60 requests a minute per address, then 429) and return only the fields below,

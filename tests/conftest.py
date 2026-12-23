@@ -11,6 +11,8 @@ from collections.abc import AsyncIterator
 # Before the app settings load: tests never start the background scheduler.
 os.environ["SCHEDULER_ENABLED"] = "false"
 os.environ["RUN_CHECK_ON_STARTUP"] = "false"
+os.environ["SNAPSHOT_EXTRAS_ENABLED"] = "false"
+os.environ["SCORE_SPACING_SECONDS"] = "0"
 
 import asyncpg
 import httpx

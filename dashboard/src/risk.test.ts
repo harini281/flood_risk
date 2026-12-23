@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { telegramSignUpUrl } from "./api";
-import { niceCeil } from "./pages/LocationPage";
+import { niceCeil } from "./format";
 import { ageLabel, COLOURS, isRiskLevel, isStale, latest, LEVELS, SYMBOLS, TEXT_ON } from "./risk";
 import { parseRoute } from "./router";
 
