@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.alerts.telegram import TelegramNotConfiguredError
 from app.auth import require_admin
 from app.db import get_session
-from app.db_models import Location, Subscriber, TelegramChat
+from app.db_models import Location, Subscriber, TelegramChat, Trip, TripStop, User
 from app.scheduler import next_run_at
 from app.services.alert_service import send_test_alert
 from app.services.job_service import (
@@ -40,6 +40,23 @@ async def telegram_chats(session: AsyncSession = Depends(get_session)) -> list[d
          "first_name": c.first_name, "text": c.last_text, "last_seen_at": c.last_seen_at.isoformat()}
         for c in rows
     ]
+
+
+@router.get("/usage")
+async def usage(session: AsyncSession = Depends(get_session)) -> dict[str, int]:
+    """Accounts and trips: counts only, never emails, places or dates."""
+
+    async def count(query) -> int:
+        return int((await session.execute(query)).scalar_one())
+
+    return {
+        "users": await count(select(func.count()).select_from(User)),
+        "users_verified": await count(select(func.count()).select_from(User).where(User.email_verified_at.is_not(None))),
+        "users_telegram_linked": await count(select(func.count()).select_from(User).where(User.telegram_chat_id.is_not(None))),
+        "trips": await count(select(func.count()).select_from(Trip)),
+        "trips_with_alerts": await count(select(func.count()).select_from(Trip).where(Trip.alerts_enabled.is_(True))),
+        "trip_stops": await count(select(func.count()).select_from(TripStop)),
+    }
 
 
 @router.get("/subscriber-counts")

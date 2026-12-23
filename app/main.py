@@ -9,7 +9,7 @@ from app.db import SessionLocal, engine
 from app.db_models import Base
 from app.scheduler import create_scheduler, stop_scheduler
 from app.services.job_service import mark_interrupted_runs
-from app.routes import admin, forecast, locations, public, risk, rivers, subscribers, thresholds
+from app.routes import accounts, admin, forecast, locations, public, risk, rivers, subscribers, thresholds, trips
 
 
 @asynccontextmanager
@@ -42,10 +42,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
-    # GET for the public pages; POST and the admin header for the dashboard's admin page.
-    allow_methods=["GET", "POST"],
-    allow_headers=["X-Admin-Token", "Content-Type"],
+    allow_origins=settings.allowed_origins,
+    # Cookies for signed-in users; the CSRF header for their changes; the admin header
+    # for the admin page.
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["X-Admin-Token", "Content-Type", "X-CSRF-Token"],
 )
 app.include_router(forecast.router)
 app.include_router(thresholds.router)
@@ -55,6 +57,8 @@ app.include_router(locations.router)
 app.include_router(subscribers.router)
 app.include_router(admin.router)
 app.include_router(public.router)
+app.include_router(accounts.router)
+app.include_router(trips.router)
 
 
 @app.get("/health", tags=["health"])

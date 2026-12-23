@@ -1,0 +1,33 @@
+{
+  "_about": "Fixed 'What to prepare' checklist per risk level. Shown as written; nothing is generated at runtime. Each level repeats the earlier steps that still matter. Edit only after review by someone with disaster-management knowledge, and set reviewed_by and reviewed_on when that is done.",
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "levels": {
+    "Low": [
+      "Check official warnings before you travel and each day of your trip.",
+      "Save the local emergency number and your accommodation's address in your phone.",
+      "Keep your phone charged."
+    ],
+    "Watch": [
+      "Check official warnings at least twice a day.",
+      "Keep your phone charged and carry a power bank.",
+      "Avoid camping or staying close to riverbanks.",
+      "Know a second route in case roads are closed."
+    ],
+    "Warning": [
+      "Follow official warnings and the advice of local authorities.",
+      "Keep your phone charged and tell someone your plans.",
+      "Stay away from riverbanks and low-lying ground.",
+      "Have an alternative route and consider changing your plans.",
+      "Do not drive or walk through flood water, even if it looks shallow."
+    ],
+    "Severe": [
+      "Follow evacuation orders immediately.",
+      "Follow official warnings and the advice of local authorities.",
+      "Move to higher ground if water is rising.",
+      "Do not drive or walk through flood water, even if it looks shallow.",
+      "Stay away from riverbanks, bridges over fast water, and low-lying ground.",
+      "Keep your phone charged and tell someone where you are."
+    ]
+  }
+}

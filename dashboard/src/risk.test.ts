@@ -65,6 +65,12 @@ describe("parseRoute", () => {
     ["#/locations/12", { page: "location", id: 12 }],
     ["#/locations/abc", { page: "not-found" }],
     ["#/nope", { page: "not-found" }],
+    ["#/signin", { page: "signin" }],
+    ["#/trips", { page: "trips" }],
+    ["#/trips/3", { page: "trip", id: 3 }],
+    ["#/reset?token=abc-123", { page: "reset", token: "abc-123" }],
+    ["#/verify?token=x_y", { page: "verify", token: "x_y" }],
+    ["#/verify", { page: "verify", token: "" }],
   ])("%s", (hash, route) => {
     expect(parseRoute(hash)).toEqual(route);
   });

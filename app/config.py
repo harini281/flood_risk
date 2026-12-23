@@ -22,6 +22,26 @@ class Settings(BaseSettings):
     run_check_on_startup: bool = False
     # Browser origins allowed to call the API, comma separated: the dashboard dev server.
     cors_origins: str = "http://localhost:5173"
+    # Where the dashboard runs, for links in emails (verify address, reset password).
+    dashboard_url: str = "http://localhost:5173"
+    # The bot's @username, for t.me links that open it.
+    telegram_bot_username: str = "nexor_flood_alert_bot"
+    # Open-Meteo place search.
+    geocoding_api_url: str = "https://geocoding-api.open-meteo.com/v1/search"
+    # Accounts: how long a sign-in lasts, and how long emailed links work.
+    session_days: float = Field(7, gt=0)
+    email_link_minutes: float = Field(30, gt=0)
+    # Email. Empty smtp_host = development: links are written to the API log instead.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
+    smtp_starttls: bool = True
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
 settings = Settings()

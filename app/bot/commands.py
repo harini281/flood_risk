@@ -9,11 +9,12 @@ import secrets
 import time
 from collections import deque
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.templates import LANGUAGES, OFFICIAL_WARNINGS, is_reviewed
-from app.db_models import Location, LocationRisk, Subscriber, utcnow
+from app.accounts import tokens
+from app.db_models import Location, LocationRisk, Subscriber, Trip, User, utcnow
 
 LANGUAGE_NAMES = {"en": "English", "ta": "Tamil", "si": "Sinhala"}
 
@@ -43,6 +44,16 @@ UNKNOWN = "Sorry, I did not understand that. Send /help to see what I can do."
 # The dashboard's "Get Telegram alerts" button opens t.me/<bot>?start=sub_<location id>,
 # which makes Telegram send "/start sub_<id>".
 SIGN_UP_PAYLOAD = re.compile(r"^sub_(\d{1,9})$")
+# /start link_<code>, from the dashboard's account page.
+LINK_PAYLOAD = re.compile(r"^link_([A-Za-z0-9_-]{16,60})$")
+LINKED = (
+    "This chat is now linked to your Flood Alert account. "
+    "Turn on alerts for a trip on the dashboard to get them here."
+)
+BAD_ACCOUNT_LINK = (
+    "This link has expired or was already used. "
+    "Open your account page on the dashboard and press 'Link Telegram' again."
+)
 
 BAD_SIGN_UP_LINK = (
     "Sorry, that sign-up link is not for a place you can follow. "
@@ -116,6 +127,9 @@ async def _start_with_link(session: AsyncSession, chat_id: str, payload: str) ->
 
     An existing active subscription is kept as it is, including its language.
     """
+    link = LINK_PAYLOAD.match(payload)
+    if link:
+        return await _link_account(session, chat_id, link.group(1))
     match = SIGN_UP_PAYLOAD.match(payload)
     if not match:
         return WELCOME
@@ -143,6 +157,22 @@ async def _start_with_link(session: AsyncSession, chat_id: str, payload: str) ->
     ])
 
 
+async def _link_account(session: AsyncSession, chat_id: str, code: str) -> str:
+    """Connect this chat to the account that made the one-time code."""
+    user = await tokens.consume(session, code, tokens.LINK_TELEGRAM)
+    if user is None:
+        await session.commit()
+        return BAD_ACCOUNT_LINK
+    # One account per chat: a chat linked to another account moves to this one.
+    await session.execute(
+        update(User).where(User.telegram_chat_id == chat_id, User.id != user.id).values(telegram_chat_id=None)
+    )
+    await session.flush()
+    user.telegram_chat_id = chat_id
+    await session.commit()
+    return f"{LINKED}\n\n{OFFICIAL_WARNINGS}. This bot does not replace them."
+
+
 async def _stop(session: AsyncSession, chat_id: str) -> str:
     subs = (
         await session.execute(
@@ -153,7 +183,17 @@ async def _stop(session: AsyncSession, chat_id: str) -> str:
     ).scalars().all()
     for sub in subs:
         sub.active = False
+    # Trip alerts for the account linked to this chat stop too.
+    trips = (
+        await session.execute(
+            update(Trip)
+            .where(Trip.alerts_enabled.is_(True), Trip.user_id.in_(select(User.id).where(User.telegram_chat_id == chat_id)))
+            .values(alerts_enabled=False)
+        )
+    ).rowcount or 0
     await session.commit()
+    if trips and not subs:
+        return f"Stopped: trip alerts are off ({trips} trip{'s' if trips != 1 else ''}). Turn them on again on the dashboard."
     if not subs:
         return "You were not subscribed to any alerts. Nothing to stop."
     return f"Stopped: you will get no more alerts in this chat ({len(subs)} place{'s' if len(subs) != 1 else ''}). Send /subscribe to start again."

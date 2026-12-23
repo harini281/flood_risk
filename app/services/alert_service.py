@@ -19,6 +19,7 @@ from app.data_sources.openmeteo import OpenMeteoError
 from app.db_models import AlertSent, Location, LocationRisk, RiskSnapshot, Subscriber, utcnow
 from app.services.risk_service import RiverPointMismatchError, compute_risk
 from app.services.thresholds_service import NoUsableHistoryError
+from app.services.trip_alert_service import run_trip_alerts
 
 FORECAST_DAYS = 7
 
@@ -222,6 +223,8 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
 
     outcomes = [o for loc in locations for o in loc["subscribers"]]
 
+    trips = await run_trip_alerts(session, utcnow().date())
+
     def sent(decision: str) -> int:
         return sum(o["decision"] == decision and o.get("status") == "sent" for o in outcomes)
 
@@ -234,5 +237,6 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         "all_clears_sent": sent("all_clear"),
         "skipped": sum(o["decision"] == "skip" for o in outcomes),
         "failed": sum(o.get("status") == "failed" for o in outcomes),
+        **trips,
         "locations": locations,
     }

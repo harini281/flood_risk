@@ -1,0 +1,193 @@
+// Calls for signed-in users: accounts, place search and trips.
+// The session lives in an httpOnly cookie the page cannot read. The CSRF token comes back
+// from sign-in and /auth/me and is kept in this module's memory only, never in storage.
+import { API_URL, ApiError } from "./api";
+
+let csrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null) {
+  csrfToken = token;
+}
+
+export interface Me {
+  email: string;
+  email_verified: boolean;
+  telegram_linked: boolean;
+  created_at: string;
+  csrf_token: string;
+}
+
+export interface Place {
+  name: string;
+  region: string | null;
+  subregion: string | null;
+  country: string | null;
+  country_code: string | null;
+  lat: number;
+  lon: number;
+}
+
+export interface RiverCandidate {
+  river_lat: number;
+  river_lon: number;
+  mean_discharge_m3s: number;
+  distance_km: number;
+  is_nearest: boolean;
+}
+
+export interface Stop {
+  id: number;
+  position: number;
+  name: string;
+  region: string | null;
+  country: string | null;
+  country_code: string | null;
+  lat: number;
+  lon: number;
+  arrive: string;
+  leave: string;
+  river: { lat: number; lon: number; mean_discharge_m3s: number | null; distance_km: number | null };
+  river_candidates: RiverCandidate[];
+  river_warning: string | null;
+}
+
+export interface Trip {
+  id: number;
+  name: string;
+  alerts_enabled: boolean;
+  created_at: string;
+  start: string | null;
+  end: string | null;
+  stops: Stop[];
+}
+
+export interface OutlookDay {
+  date: string;
+  level: string | null;
+  p2?: number;
+  p5?: number;
+  closest_approach_pct?: number | null;
+  rain_mm?: number | null;
+  note?: string;
+}
+
+export interface MonthHistory {
+  month: number;
+  years_with_data: number;
+  years_above_2y: number;
+  first_year: number | null;
+  last_year: number | null;
+}
+
+export interface StopOutlook extends Stop {
+  mode: "past" | "forecast" | "history";
+  official_line: string;
+  days?: OutlookDay[];
+  highest?: { level: string; date: string } | null;
+  prepare?: string[];
+  flood_levels?: { level_2y: number; level_5y: number; level_20y: number };
+  history?: { note: string; level_2y: number; months: MonthHistory[] };
+  error?: string;
+}
+
+export interface TripOutlook {
+  trip: Trip;
+  today: string;
+  stops: StopOutlook[];
+  summary: {
+    highest: { level: string; date: string; stop_id: number; stop_name: string } | null;
+    stops_beyond_forecast: number;
+    stops_with_errors: number;
+  };
+  prepare: { level: string | null; items: string[]; reviewed_by: string | null; reviewed_on: string | null };
+  official_line: string;
+  dmc_line: string | null;
+  telegram_linked: boolean;
+}
+
+export interface NewStop {
+  name: string;
+  region?: string | null;
+  country?: string | null;
+  country_code?: string | null;
+  lat: number;
+  lon: number;
+  arrive: string;
+  leave: string;
+}
+
+async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      credentials: "include",
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("Could not reach the flood alert service. Check your connection and try again.", 0);
+  }
+  if (response.status === 204) return undefined as T;
+  let data: unknown = null;
+  try {
+    data = await response.json();
+  } catch {
+    /* not JSON */
+  }
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    let message: string;
+    if (typeof detail === "string") message = detail;
+    else if (Array.isArray(detail) && response.status === 422) message = "Please check the form: some values are not valid.";
+    else message = `The service returned an error (${response.status}).`;
+    if (response.status === 429 && typeof detail !== "string") message = "Too many requests. Please wait a minute.";
+    throw new ApiError(message, response.status);
+  }
+  return data as T;
+}
+
+export const getMe = () => call<{ user: Me | null }>("/auth/me");
+export const signUp = (email: string, password: string) =>
+  call<{ message: string }>("/auth/signup", "POST", { email, password });
+export const signIn = (email: string, password: string) => call<Me>("/auth/signin", "POST", { email, password });
+export const signOut = () => call<{ message: string }>("/auth/signout", "POST");
+export const verifyEmail = (token: string) => call<{ message: string }>("/auth/verify", "POST", { token });
+export const resendVerification = () => call<{ message: string }>("/auth/verify/resend", "POST");
+export const forgotPassword = (email: string) => call<{ message: string }>("/auth/password/forgot", "POST", { email });
+export const resetPassword = (token: string, password: string) =>
+  call<{ message: string }>("/auth/password/reset", "POST", { token, password });
+export const changePassword = (current_password: string, new_password: string) =>
+  call<{ message: string }>("/me/password", "POST", { current_password, new_password });
+export const telegramLink = () => call<{ url: string; expires_in_minutes: string }>("/me/telegram/link", "POST");
+export const telegramUnlink = () => call<{ message: string }>("/me/telegram/unlink", "POST");
+export const deleteAccount = (password: string) => call<{ message: string }>("/me/delete", "POST", { password });
+
+export const searchPlaces = (q: string) => call<Place[]>(`/places/search?q=${encodeURIComponent(q)}`);
+export const listTrips = () => call<Trip[]>("/trips");
+export const createTrip = (name: string) => call<Trip>("/trips", "POST", { name });
+export const getTripOutlook = (id: number) => call<TripOutlook>(`/trips/${id}/outlook`);
+export const updateTrip = (id: number, change: { name?: string; alerts_enabled?: boolean }) =>
+  call<Trip>(`/trips/${id}`, "PATCH", change);
+export const deleteTrip = (id: number) => call<void>(`/trips/${id}`, "DELETE");
+export const addStop = (tripId: number, stop: NewStop) => call<Stop>(`/trips/${tripId}/stops`, "POST", stop);
+export const updateStop = (
+  tripId: number,
+  stopId: number,
+  change: { arrive?: string; leave?: string; river_lat?: number; river_lon?: number },
+) => call<Stop>(`/trips/${tripId}/stops/${stopId}`, "PATCH", change);
+export const deleteStop = (tripId: number, stopId: number) => call<void>(`/trips/${tripId}/stops/${stopId}`, "DELETE");
+
+export const MIN_PASSWORD_LENGTH = 10;
+
+/** A short hint about a new password; null when it is long enough. */
+export function passwordHint(password: string): { ok: boolean; text: string } {
+  if (password.length === 0) return { ok: false, text: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+  if (password.length < MIN_PASSWORD_LENGTH)
+    return { ok: false, text: `${MIN_PASSWORD_LENGTH - password.length} more character${MIN_PASSWORD_LENGTH - password.length === 1 ? "" : "s"} needed.` };
+  if (password.length < 14) return { ok: true, text: "Long enough. A few more words make it stronger." };
+  return { ok: true, text: "Strong length." };
+}

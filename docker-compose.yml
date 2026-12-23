@@ -30,6 +30,14 @@ services:
       # true: a check runs at every start, so restarts cannot keep pushing it back.
       RUN_CHECK_ON_STARTUP: ${RUN_CHECK_ON_STARTUP:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:5173}
+      # Empty SMTP_HOST: account links go to this container's log instead of email.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
     ports:
       - "8000:8000"
     depends_on:

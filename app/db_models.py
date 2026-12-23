@@ -183,3 +183,117 @@ class RiskSnapshot(Base):
     level_5y: Mapped[float] = mapped_column(Float, nullable=False)
     level_20y: Mapped[float] = mapped_column(Float, nullable=False)
     days: Mapped[list] = mapped_column(JSONB, nullable=False)
+
+
+# --- accounts -------------------------------------------------------------------------
+
+
+class User(Base):
+    """A dashboard account. Only what is needed: email, password hash, verification, Telegram link."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)  # stored lower case
+    password_hash: Mapped[str] = mapped_column(String(200), nullable=False)  # argon2id
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The Telegram chat linked through the bot, for trip alerts. One account per chat.
+    telegram_chat_id: Mapped[str | None] = mapped_column(String(32), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class UserSession(Base):
+    """A signed-in browser. The cookie holds a random token; only its SHA-256 is stored."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    csrf_token: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class UserToken(Base):
+    """A single-use code: verify an email, reset a password, or link Telegram.
+
+    Only the code's SHA-256 is stored. It works once, until expires_at.
+    """
+
+    __tablename__ = "user_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    purpose: Mapped[str] = mapped_column(String(20), nullable=False)  # verify_email, reset_password, link_telegram
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --- trips ------------------------------------------------------------------------------
+
+
+class Trip(Base):
+    """A signed-in user's trip. Private to its owner."""
+
+    __tablename__ = "trips"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Telegram alerts while the trip is on, if the owner has linked Telegram.
+    alerts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class TripStop(Base):
+    """One place on a trip, with its dates and the river grid cell it follows."""
+
+    __tablename__ = "trip_stops"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id", ondelete="CASCADE"), nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    region: Mapped[str | None] = mapped_column(String(200))  # e.g. "Western Province"
+    country: Mapped[str | None] = mapped_column(String(100))
+    country_code: Mapped[str | None] = mapped_column(String(2))
+    lat: Mapped[float] = mapped_column(Float, nullable=False)
+    lon: Mapped[float] = mapped_column(Float, nullable=False)
+    arrive: Mapped[date] = mapped_column(Date, nullable=False)
+    leave: Mapped[date] = mapped_column(Date, nullable=False)
+    river_lat: Mapped[float] = mapped_column(Float, nullable=False)
+    river_lon: Mapped[float] = mapped_column(Float, nullable=False)
+    # The nearby river cells, by recent flow, and the "larger river nearby" warning.
+    river_candidates: Mapped[list] = mapped_column(JSONB, nullable=False)
+    river_warning: Mapped[str | None] = mapped_column(String)
+
+
+class TripAlertSent(Base):
+    """One trip alert we tried to send, per stop, for the send rules."""
+
+    __tablename__ = "trip_alerts_sent"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id", ondelete="CASCADE"), nullable=False, index=True)
+    stop_id: Mapped[int] = mapped_column(ForeignKey("trip_stops.id", ondelete="CASCADE"), nullable=False, index=True)
+    level: Mapped[str] = mapped_column(String(20), nullable=False)
+    risk_date: Mapped[date] = mapped_column(Date, nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # "alert" or "all_clear"
+    status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
+    error: Mapped[str | None] = mapped_column(String)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class ApiCache(Base):
+    """Cached answers from outside APIs, so many users never cause many calls.
+
+    Keys start with their kind: geocode:, candidates:, risk:, rain:, history:.
+    """
+
+    __tablename__ = "api_cache"
+
+    key: Mapped[str] = mapped_column(String(300), primary_key=True)
+    value: Mapped[dict | list] = mapped_column(JSONB, nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

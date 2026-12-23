@@ -71,7 +71,7 @@ async def client(session_factory) -> AsyncIterator[httpx.AsyncClient]:
 
     app.dependency_overrides[get_session] = override_get_session
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as c:
         yield c
     app.dependency_overrides.clear()
 

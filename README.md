@@ -267,3 +267,44 @@ one of them no longer appears there.
 The API only accepts browser requests from the addresses in `CORS_ORIGINS`
 (`http://localhost:5173` by default). If you serve the dashboard from another address,
 add it there and restart the API.
+
+## Accounts and trip planner
+
+Signed-in users can plan a trip and see the flood risk along it. Anyone can still use the
+map and place pages without an account.
+
+| Sign in | Trip page |
+|---|---|
+| ![Sign in page](docs/screenshots/signin.png) | ![A sample trip: Colombo, Ratnapura and Galle this week, Kandy next month](docs/screenshots/trip.png) |
+
+**Accounts.**
+- **Signing up and in:** you sign up and sign in with an email address and a password of at least 10 characters.
+- **Passwords:** they are hashed with argon2id and are never stored or logged as typed.
+- **Staying signed in:** a session cookie keeps you signed in for 7 days. The cookie is httpOnly and SameSite=Lax, and it is Secure everywhere except localhost. The database keeps only a hash of it.
+- **CSRF protection:** every change a signed-in browser makes must carry the session's CSRF token in `X-CSRF-Token`, and changes sent from pages on other sites are refused.
+- **Same error either way:** sign in and sign up give the same answer whether or not the email already has an account.
+- **Rate limits:** sign in is limited to 10 tries a minute per address and 5 every 15 minutes per email; sign up to 5 every 10 minutes per address. After that the answer is 429.
+- **Email links:** links to confirm an email address or reset a password work once, for 30 minutes. With `SMTP_HOST` empty, as in development, the link is written to the API log (`docker compose logs api`) instead of being emailed; set the `SMTP_*` settings to send real email.
+- **Account page:** change your password, which signs out your other browsers. Link Telegram for trip alerts, through a one-time `t.me/nexor_flood_alert_bot?start=link_<code>` link that the bot handles; this needs a confirmed email. Or **Delete my account and data**, which removes the account, its sessions and codes, its trips and stops, its trip alerts, and the linked chat's Telegram subscriptions.
+
+**Trip planner.**
+- **Building a trip:** a trip has up to 10 stops, each with arrival and leave dates. You add a stop by searching for a place (Open-Meteo geocoding, which shows the region and country) or by clicking the map. Each user keeps at most 20 trips.
+- **River followed:** each stop follows the nearest flood-model river cell. It shows that cell's recent flow and distance, warns if a much larger river is close by, and lets you switch to another nearby cell.
+- **Stops in the next 7 days:** the daily risk level, the forecast rain, and the wettest of the 50 forecast runs as a share of the 2-year flood level.
+- **Later stops:** no risk level. They show how many past years (1997–2022 reanalysis) that month's river flow passed its 2-year level, labelled "History, not a forecast. Check again within 7 days of your trip."
+- **Trip summary:** the highest level across all stops and days, with its stop and day.
+- **What to prepare:** a fixed checklist for that level, from `app/alerts/prepare.json`. Nothing is written by AI at runtime. *The checklist is a draft and has not been reviewed by someone with disaster-management knowledge yet; set `reviewed_by` and `reviewed_on` in that file once it has.*
+- **Official warnings:** every trip page shows the official-warnings line, and names the Disaster Management Centre (DMC) for stops in Sri Lanka.
+- **Caching:** answers from Open-Meteo are cached in the `api_cache` table, so many users do not cause many calls. Place searches are kept for 30 days, river cells for 7 days, forecast risk and rain for 3 hours per river cell, and monthly history for a year.
+
+**Trip alerts.** A trip's owner can turn on "Alert me on Telegram if risk rises for my
+stops during my trip" once Telegram is linked. The scheduled alert check then uses the
+same send rules as place subscriptions for each stop, in English: an alert when the
+level rises above the last one sent, and an all clear when it drops back to Low. Alerts
+run only between the trip's first arrival and last leave date. Sending `/stop` to the bot
+also turns trip alerts off.
+
+**Privacy.** Trips are visible only to their owner: another user's trip answers 404. We
+store an email, a password hash, the optional Telegram chat id and the trips you add.
+`GET /admin/usage` (admin token) shows counts only: users, confirmed and linked
+accounts, trips, trips with alerts, and stops. It never shows emails or trips.

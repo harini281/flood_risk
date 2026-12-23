@@ -8,6 +8,7 @@ numpy==2.2.1
 scipy==1.15.0
 geoalchemy2==0.16.0
 email-validator==2.2.0
+argon2-cffi==25.1.0
 apscheduler==3.11.3
 lightgbm==4.6.0
 pandas==2.2.3
