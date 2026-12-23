@@ -405,6 +405,9 @@ def render(ev: dict, label: str, image_dir: str) -> str:
                     f"{x.flood_days} flood days)" for x in part.itertuples()))
                 lines.append("")
     lines += [
+        "Possible reasons for these rankings, checked against the numbers: "
+        "[layer2_notes.md](layer2_notes.md).",
+        "",
         f"![CSI per gauge]({image_dir}/csi_per_gauge.png)",
         "",
         f"![Reliability]({image_dir}/reliability.png)",

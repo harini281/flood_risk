@@ -115,6 +115,7 @@ grid. Results are from reanalysis, not archived forecasts, and from US rivers on
 
 Tables, per gauge results and plots: [docs/layer2_results.md](docs/layer2_results.md).
 What the model is and where not to trust it: [docs/model_card.md](docs/model_card.md).
+Notes on why some gauges did better than others, as hypotheses: [docs/layer2_notes.md](docs/layer2_notes.md).
 
 ## Running it
 
