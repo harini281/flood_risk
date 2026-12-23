@@ -33,12 +33,14 @@ Then open these:
 - **Telegram:** with your bot token set, press "Get Telegram alerts" on a place, or
   send `/start` to the bot.
 
-[docs/demo_script.md](docs/demo_script.md) is a 2 minute walk-through.
+[docs/demo_script.md](docs/demo_script.md) is a 2 minute walk-through, and
+[CHANGELOG.md](CHANGELOG.md) lists what each version added.
 
 ## Architecture
 
 ```text
- Browser ── HTTPS ──> Caddy ──┬── /       dashboard (React, Leaflet, Recharts; static files)
+ Browser ── HTTPS ──> Caddy ──┬── /       dashboard (React, MapLibre GL, deck.gl, Leaflet,
+                              │           Recharts; static files)
                               └── /api/*  API (FastAPI) ──── PostgreSQL + PostGIS
                                            │  scheduler: alert check every 6 h
  Telegram <── bot worker (one copy) ──────┤  (risk snapshots, alerts, trip alerts)
@@ -51,8 +53,8 @@ Then open these:
   also runs the scheduled alert check under a database lock, so only one copy sends alerts.
 - **Bot worker** (`app/bot/`): the only process that reads Telegram updates.
 - **Database:** schema changes go through Alembic migrations, which run at startup.
-- **Public pages** read saved risk snapshots, so page views never call Open-Meteo.
-  Trip lookups are cached per river cell.
+- **Public place pages** read saved risk snapshots, so viewing them never calls Open-Meteo.
+  The explorer and trip lookups call it on demand, cached per river cell.
 - **`ml/`**: the backtests and the Layer 2 model. They are offline research and are not
   part of the live alerts.
 - **Production** (`docker-compose.prod.yml`): Caddy with automatic HTTPS in front of
@@ -182,12 +184,15 @@ Notes on why some gauges did better than others, as hypotheses: [docs/layer2_not
   dry month as a control.
 - **Layer 2 is not used for alerts.** On 28 US gauges it did no better than the simple
   rule, and it has not been tested on Sri Lankan gauges, whose daily data is not open.
-- **Hanwella's river cell is provisional** until the gauge comparison.
+- **The Hanwella gauge comparison is still open.** Which Kelani cell best matches the
+  official Hanwella gauge needs daily gauge readings, which are not public. Hanwella was
+  removed from the live map; its backtests are kept.
 - **Translations and checklist are drafts.** Tamil and Sinhala messages wait for a
   native speaker, and the trip "what to prepare" checklist waits for review by someone
   with disaster-management knowledge.
-- **Not yet tested from a real phone.** Telegram account linking and trip alerts are
-  only covered by automated tests so far.
+- **Not yet tested from a real phone.** The bot's commands, the sign-up link, Telegram
+  account linking and trip alerts are only covered by automated tests so far. A TEST
+  message has been delivered to a real chat.
 
 ## Running it
 
@@ -263,9 +268,9 @@ and checks the result matches the models exactly.
 
 ## Automatic alert checks
 
-The API checks every watched place on a timer and sends any Telegram alerts that are
-due. A place is checked when its river is confirmed and it has at least one active
-Telegram subscriber.
+The API checks on a timer. Each check scores every confirmed place and saves its risk
+snapshot for the dashboard, then sends any Telegram alerts that are due to subscribers,
+trip owners and saved places.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -302,8 +307,8 @@ It returns whether the scheduler is on, the time of the next scheduled check
 
 ## Dashboard
 
-The public dashboard in `dashboard/` (React, Vite, TypeScript, Leaflet and Recharts) has
-four pages:
+The dashboard in `dashboard/` is built with React, Vite and TypeScript, Leaflet and
+Recharts, plus MapLibre GL and deck.gl for the 3D map. Its public pages:
 
 - **Map:** every confirmed place on a world map, with a pin that shows its highest risk
   level in the next 7 days as a shape and a word, and the 5 km river cell it follows as a
@@ -333,7 +338,7 @@ dashboard opens in a dark theme, with a Light / Dark switch in the header. On a 
 sideways rather than squashing 37 days into the screen. If a place's latest check is more than 12 hours old, its page says the data may
 be stale. Every page works on a phone and has loading and error states.
 
-| Map | Place page | About |
+| Map | Explore (your location) | About |
 |---|---|---|
 | ![Map](docs/screenshots/map.png) | ![Your location](docs/screenshots/my-location.png) | ![About](docs/screenshots/about.png) |
 
@@ -378,7 +383,7 @@ last 30 days and next 7 days of daily rain, and the next 48 hours of hourly rain
 weather API), plus the nearby river cells. Page views read only these snapshots, never
 Open-Meteo. Checks pause a second between places to stay inside Open-Meteo's free limits.
 
-**Public API.** The dashboard reads two endpoints that need no token. They are rate
+**Public API.** The dashboard reads these endpoints, which need no token. They are rate
 limited (60 requests a minute per address, then 429) and return only the fields below,
 never subscribers, contacts or tokens:
 
@@ -386,6 +391,9 @@ never subscribers, contacts or tokens:
 |---|---|
 | `GET /public/locations` | Confirmed places: name, position, river point, latest highest level and its day, `computed_at`, and `stale` (no snapshot, or over 12 hours old) |
 | `GET /public/locations/{id}` | The same, plus the 2, 5 and 20 year levels and the 7 days: level, share of forecasts above each flood level, closest approach, and the forecast flow's mean, max, 25th and 75th percentiles |
+| `GET /public/overview` | Last update time, whether it is stale, the latest check's status, and alert message counts for the last 7 days |
+| `GET /public/prepare` | The "what to prepare" checklist for each level |
+| `GET /public/explore`, `GET /public/places/search` | The explorer and place search (see "Explore any place"), with their own lower limits |
 
 The admin page also uses `GET /admin/subscriber-counts` (counts per place, admin token
 required).
@@ -414,7 +422,7 @@ add it there and restart the API.
 
 ## Command Centre, 3D map, replay and Model Transparency
 
-The app now has a dark command-centre layout: a sidebar (Command Centre, 3D Map Explorer,
+The app has a dark command-centre layout: a sidebar (Command Centre, 3D Map Explorer,
 Forecasts, Alerts, Trips, Historical Replay, Model Transparency, Settings, Help; a menu on
 phones) and a top bar with the real time of the last update and how the latest alert
 check went. Headings use Montserrat and text uses Inter, both served from the app itself.
@@ -461,8 +469,8 @@ anywhere on Earth"), a turnable globe with every showcase river marked by its le
 three buttons: **Check my location**, **Search a place** and **Sign up free**. Below are
 the world summary, a live hydrograph of the river with the highest level today, a real
 trip page, an example Telegram message (labelled as made up) and the data's limits.
-Signed-in users go straight to the map with a "Your places, trips and alerts" panel; the
-landing page stays one click away in the footer.
+Signed-in users go straight to the Command Centre; the map page (`#/map`) adds a "Your
+places, trips and alerts" panel, and the landing page stays one click away in the footer.
 
 **Your location.** "Check my location" first says why it wants the position, then asks
 the browser. The globe turns to you and the explorer opens for that point. If you say no,

@@ -1,0 +1,80 @@
+# Changelog
+
+All notable changes to this project. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-23
+
+The first complete version: a flood risk service that runs on one computer or one small
+server, with honest results and its limits written down. It is a research prototype and
+does not replace official warnings.
+
+### Forecasts and risk
+- Worldwide 7 day river forecasts from GloFAS (through the Open-Meteo Flood API), with
+  50 ensemble members per river cell.
+- 2, 5 and 20 year flood levels for each river cell, from a Gumbel fit to the 1997–2022
+  reanalysis.
+- Four risk levels (Low, Watch, Warning, Severe) from the share of forecasts above each
+  flood level.
+- River cell choice: nearby cells listed by flow, a warning when a place may follow a small
+  stream, and a one-click switch to the larger river.
+- 22 showcase rivers on every inhabited continent, each placed only if its flow is
+  plausibly the main river.
+
+### Alerts
+- Telegram alerts that are sent only when the level rises, with an all clear when it
+  drops back to Low.
+- Scheduled checks every 6 hours under a database lock, a job history, and a manual run
+  for admins.
+- Bot commands (`/start`, `/locations`, `/subscribe`, `/status`, `/stop`, `/help`), one-tap
+  sign-up links, inline buttons, and a per-chat rate limit.
+- Trip alerts and saved-place alerts for signed-in users, only while they apply.
+- Tamil and Sinhala drafts that are never sent until a native speaker marks them reviewed.
+
+### Dashboard
+- Landing page with a globe, "Check my location" and place search.
+- Command Centre with level counts, a 3D map (MapLibre GL, deck.gl columns, hillshade
+  relief), rivers at Watch or above, and alert activity.
+- Place pages and an explorer for any point on Earth: summary cards, a hydrograph with
+  rain hanging from the top and flow below, the forecast range and flood levels, and
+  48 hour rain. Each explored point has a shareable link.
+- Historical Replay of the May 2016 Kelani floods, clearly labelled and kept apart from
+  live data.
+- Model Transparency page with the backtests, the Layer 2 results, data sources and
+  limits; a test checks every number against the docs.
+- Warning banner, status cards, and optional browser notifications.
+- m³/s or ft³/s, mm or inches, local time zones, dark and light themes, and colour-blind
+  safe levels that always come with a word and a symbol.
+
+### Accounts and trips
+- Email accounts with argon2id passwords, httpOnly session cookies, CSRF protection, rate
+  limits and one-time email links.
+- Account deletion that removes all of the user's data.
+- Log in with Telegram, off until a domain is set.
+- Trip planner with up to 10 stops: forecasts for stops in the next 7 days, monthly flood
+  history for later ones, a trip summary, and a fixed "what to prepare" checklist (still a
+  draft awaiting expert review).
+
+### Research (`ml/`)
+- Backtests: May 2016 Kelani and three Rhine high waters were flagged, and a dry-month
+  control stayed Low. May 2017 in Sri Lanka was missed because the river model barely rose.
+- Layer 2: a LightGBM model on 28 USGS gauges did not beat the simple rule (CSI within
+  0.02 in all four tests), though its probabilities were informative.
+- A gauge comparison tool, ready for real Hanwella readings.
+
+### Operations
+- Alembic migrations that never drop data.
+- Production compose file with Caddy HTTPS, health checks, restart policies and nightly
+  backups kept for 7 days. Restore steps were tested locally.
+- GitHub Actions CI runs the backend and dashboard tests and builds the images.
+- A deployment guide comparing a VPS, Render and Railway, and a 2 minute demo script.
+
+### Known limits
+- Not deployed online yet.
+- The bot commands, Telegram linking and trip alerts have not been tried from a real phone.
+- The checklist and the Tamil and Sinhala messages await expert review.
+- No forecast lead time has been measured, because there are no archived forecasts for
+  past floods.
+
+[1.0.0]: https://github.com/harini281/flood_risk/releases/tag/v1.0.0

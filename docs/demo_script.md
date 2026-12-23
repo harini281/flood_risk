@@ -23,7 +23,7 @@ Each step below takes a few minutes, so do them all beforehand:
 
 ## Script
 
-**0:00 to 0:15. Map** (http://localhost:5173)
+**0:00 to 0:15. Map** (http://localhost:5173/#/map; the bare address opens the landing page)
 - Show the map; hover over the legend.
 > "This is a flood risk map. For every place we watch, it compares the 7 day river
 > forecast with that river's own flood levels. Each place shows a level as a colour,
@@ -54,7 +54,7 @@ Each step below takes a few minutes, so do them all beforehand:
 > back. This is a test message: the real level today is Low. Every message says to
 > follow official warnings, and names Sri Lanka's Disaster Management Centre."
 
-**1:45 to 2:00. What we found** (About page, scroll to the findings)
+**1:45 to 2:00. What we found** (Model Transparency, `#/transparency`, in the sidebar)
 > "We tested it honestly. Replaying May 2016 on the Kelani, it reached Severe a day
 > after the floods began. But in May 2017 it stayed Low: the global river model barely
 > moved. A machine learning model trained on 28 US gauges did no better than the simple
