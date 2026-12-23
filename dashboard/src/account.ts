@@ -49,6 +49,8 @@ export interface Stop {
   river: { lat: number; lon: number; mean_discharge_m3s: number | null; distance_km: number | null };
   river_candidates: RiverCandidate[];
   river_warning: string | null;
+  /** Set when the stop may follow a small stream; `larger` is the river to switch to. */
+  small_stream: { message: string; larger: RiverCandidate | null } | null;
 }
 
 export interface Trip {

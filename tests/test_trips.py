@@ -158,10 +158,14 @@ async def test_stop_follows_the_nearest_cell_and_shows_the_warning(client, ana):
     stop = (await client.post(f"/trips/{trip['id']}/stops", json=_stop(), headers=ana)).json()
     assert (stop["river"]["lat"], stop["river"]["lon"]) == (6.925, 79.825)
     assert stop["river_warning"].startswith("A larger river is close by")
+    # 2 against 120 m3/s: the small stream hint offers the larger river.
+    assert stop["small_stream"]["larger"]["river_lon"] == 79.875
+    assert "A larger river is 3.1 km away" in stop["small_stream"]["message"]
     # Switch to the larger river; only a candidate is allowed.
     url = f"/trips/{trip['id']}/stops/{stop['id']}"
     r = await client.patch(url, json={"river_lat": 6.925, "river_lon": 79.875}, headers=ana)
     assert r.json()["river"]["mean_discharge_m3s"] == 120.0
+    assert r.json()["small_stream"] is None
     assert (await client.patch(url, json={"river_lat": 1.0, "river_lon": 1.0}, headers=ana)).status_code == 422
 
 

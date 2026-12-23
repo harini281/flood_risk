@@ -3,7 +3,7 @@ import pytest
 import respx
 
 from app.config import settings
-from app.services.river_candidates import haversine_km, match_candidate, rank_candidates
+from app.services.river_candidates import haversine_km, match_candidate, rank_candidates, small_stream_hint
 
 REQ = (6.91, 80.08)
 NEAREST = (6.925003, 80.07501)
@@ -127,3 +127,47 @@ async def test_river_candidates_endpoint_suggests_main_channel(client):
     assert (top["river_lat"], top["river_lon"]) == (6.925, 80.025)
     assert [c["is_nearest"] for c in body["candidates"]].count(True) == 1
     assert body["warning"] is not None
+
+
+# --- small stream hint (trip stops and new locations) ------------------------------
+
+
+def _cand(lat, lon, flow, km, nearest=False):
+    return {"river_lat": lat, "river_lon": lon, "mean_discharge_m3s": flow, "distance_km": km, "is_nearest": nearest}
+
+
+def test_small_stream_hint_when_a_nearby_cell_is_3_times_larger():
+    cells = [_cand(6.0, 80.0, 30.0, 4.2), _cand(6.0, 80.05, 10.0, 1.1, nearest=True)]
+    hint = small_stream_hint(cells, 6.0, 80.05)
+    assert hint["message"] == (
+        "This place may follow a small stream. A larger river is 4.2 km away; choose the river that could affect you."
+    )
+    assert (hint["larger"]["river_lat"], hint["larger"]["river_lon"]) == (6.0, 80.0)
+
+
+def test_no_hint_below_3_times_for_a_cell_of_5_m3s_or_more():
+    cells = [_cand(6.0, 80.0, 29.9, 4.2), _cand(6.0, 80.05, 10.0, 1.1, nearest=True)]
+    assert small_stream_hint(cells, 6.0, 80.05) is None
+    assert small_stream_hint(cells, 6.0, 80.0) is None  # the larger cell itself
+
+
+def test_small_stream_hint_under_5_m3s_even_without_a_much_larger_river():
+    cells = [_cand(6.0, 80.0, 6.0, 3.0), _cand(6.0, 80.05, 4.9, 1.1, nearest=True)]
+    hint = small_stream_hint(cells, 6.0, 80.05)
+    assert hint["larger"]["mean_discharge_m3s"] == 6.0
+
+
+def test_small_stream_hint_when_no_larger_cell_exists():
+    cells = [_cand(6.0, 80.05, 1.75, 2.85, nearest=True), _cand(6.0, 80.0, 1.0, 4.0)]
+    hint = small_stream_hint(cells, 6.0, 80.05)
+    assert hint["larger"] is None and "small stream" in hint["message"]
+
+
+def test_river_confirmed_keeps_the_10_times_rule():
+    # 3 to 10 times larger: a hint for people, but no unconfirmed-river warning.
+    ranked = rank_candidates(6.0, 80.05, [
+        {"latitude": 6.0, "longitude": 80.0, "mean": 50.0},
+        {"latitude": 6.0, "longitude": 80.05, "mean": 10.0},
+    ], (6.0, 80.05))
+    assert ranked["warning"] is None
+    assert small_stream_hint(ranked["candidates"], 6.0, 80.05) is not None

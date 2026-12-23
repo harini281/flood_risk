@@ -261,6 +261,27 @@ async def test_river_confirmed_on_create(client, session_factory, main_river_mea
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("main_river_mean", "hint", "confirmed"),
+    [
+        (240.0, True, False),  # 30 times larger: hint, and not confirmed (10 times rule)
+        (30.0, True, True),  # 3.75 times larger: hint only; still confirmed
+        (16.0, False, True),  # 2 times larger, side stream 8 m3/s: neither
+    ],
+)
+async def test_small_stream_hint_on_new_locations(client, main_river_mean, hint, confirmed):
+    with respx.mock as mock:
+        _mock_rivers(mock, main_river_mean)
+        body = (await client.post("/locations", json={"name": "Town", "lat": 6.91, "lon": 80.08})).json()
+    assert body["river_confirmed"] is confirmed
+    assert (body["small_stream"] is not None) is hint
+    if hint:
+        assert body["small_stream"]["message"].startswith("This place may follow a small stream. A larger river is ")
+        larger = body["small_stream"]["larger"]
+        assert (larger["river_lat"], larger["river_lon"]) == pytest.approx(MAIN_RIVER_CELL)
+
+
+@pytest.mark.asyncio
 async def test_changing_river_confirms_it(client, monkeypatch):
     monkeypatch.setattr(settings, "admin_token", "test-admin-token")
     headers = {"X-Admin-Token": "test-admin-token"}

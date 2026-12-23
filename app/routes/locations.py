@@ -9,7 +9,7 @@ from app.auth import require_admin
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import get_session
 from app.db_models import Location, geog_point
-from app.services.river_candidates import find_river_candidates, match_candidate
+from app.services.river_candidates import find_river_candidates, match_candidate, small_stream_hint
 
 router = APIRouter(prefix="/locations", tags=["locations"])
 
@@ -105,7 +105,12 @@ async def create_location(
     session.add(loc)
     await session.commit()
     await session.refresh(loc)
-    return {**_location_out(loc), "candidates": result["candidates"], "warning": result["warning"]}
+    return {
+        **_location_out(loc),
+        "candidates": result["candidates"],
+        "warning": result["warning"],
+        "small_stream": small_stream_hint(result["candidates"], loc.river_lat, loc.river_lon),
+    }
 
 
 @router.get("", dependencies=[Depends(require_admin)])
@@ -134,7 +139,12 @@ async def change_river(
     loc.river_confirmed = True
     await session.commit()
     await session.refresh(loc)
-    return {**_location_out(loc), "candidates": result["candidates"], "warning": result["warning"]}
+    return {
+        **_location_out(loc),
+        "candidates": result["candidates"],
+        "warning": result["warning"],
+        "small_stream": small_stream_hint(result["candidates"], loc.river_lat, loc.river_lon),
+    }
 
 
 @router.delete(

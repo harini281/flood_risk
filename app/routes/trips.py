@@ -19,7 +19,7 @@ from app.db import get_session
 from app.db_models import Trip, TripStop
 from app.ratelimit import RateLimit
 from app.services import trip_data
-from app.services.river_candidates import match_candidate
+from app.services.river_candidates import match_candidate, small_stream_hint
 from app.services.risk_service import RiverPointMismatchError
 from app.services.thresholds_service import NoUsableHistoryError
 from app.services.trip_outlook import (
@@ -170,6 +170,7 @@ def stop_out(stop: TripStop) -> dict[str, Any]:
         },
         "river_candidates": stop.river_candidates,
         "river_warning": stop.river_warning,
+        "small_stream": small_stream_hint(stop.river_candidates, stop.river_lat, stop.river_lon),
     }
 
 

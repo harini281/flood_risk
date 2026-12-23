@@ -355,11 +355,7 @@ function River({ stop, onSwitch }: { stop: StopOutlook; onSwitch: (lat: number, 
         )}
         .
       </p>
-      {stop.river_warning && (
-        <div className="notice notice-warning">
-          <strong>Larger river nearby.</strong> {stop.river_warning}
-        </div>
-      )}
+      <SmallStream stop={stop} onSwitch={onSwitch} />
       {stop.river_candidates.length > 1 && (
         <div className="field">
           <label htmlFor={`river-${stop.id}`}>Follow another river cell</label>
@@ -378,6 +374,29 @@ function River({ stop, onSwitch }: { stop: StopOutlook; onSwitch: (lat: number, 
             ))}
           </select>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** The small stream hint with a one-click switch; the older 10 times warning if only that applies. */
+export function SmallStream({ stop, onSwitch }: { stop: Pick<StopOutlook, "small_stream" | "river_warning">; onSwitch: (lat: number, lon: number) => void }) {
+  const hint = stop.small_stream;
+  if (!hint) {
+    return stop.river_warning ? (
+      <div className="notice notice-warning">
+        <strong>Larger river nearby.</strong> {stop.river_warning}
+      </div>
+    ) : null;
+  }
+  const larger = hint.larger;
+  return (
+    <div className="notice notice-warning" role="note">
+      <p>{hint.message}</p>
+      {larger && (
+        <button type="button" className="button button-secondary" onClick={() => onSwitch(larger.river_lat, larger.river_lon)}>
+          Follow the larger river ({larger.mean_discharge_m3s} m³/s, {larger.distance_km} km away)
+        </button>
       )}
     </div>
   );

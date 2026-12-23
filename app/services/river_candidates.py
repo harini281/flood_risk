@@ -17,6 +17,11 @@ from app.data_sources.openmeteo import fetch_recent_mean_discharge
 GRID_STEP_DEG = 0.05
 MAX_CONCURRENT_REQUESTS = 4
 LARGER_RIVER_RATIO = 10.0
+# The gentler hint for people choosing a place: a chosen cell this small, or a nearby
+# cell this many times larger, may mean the place follows a side stream. The stricter
+# LARGER_RIVER_RATIO above still decides river_confirmed.
+SMALL_STREAM_M3S = 5.0
+SMALL_STREAM_RATIO = 3.0
 # Cells are 0.05 degrees apart, so this tolerance matches exactly one cell.
 CELL_MATCH_TOLERANCE_DEG = 0.01
 
@@ -137,3 +142,34 @@ def match_candidate(
         (c for c in candidates if same_cell(c["river_lat"], c["river_lon"], river_lat, river_lon)),
         None,
     )
+
+
+def small_stream_hint(
+    candidates: Sequence[dict[str, Any]], river_lat: float, river_lon: float
+) -> dict[str, Any] | None:
+    """A hint when the chosen cell may be a small stream, with the larger river to switch to.
+
+    Shown when the chosen cell's 30 day mean flow is under SMALL_STREAM_M3S, or a nearby
+    cell carries at least SMALL_STREAM_RATIO times more. Pure function.
+    """
+    chosen = match_candidate(candidates, river_lat, river_lon)
+    if chosen is None:
+        return None
+    flow = chosen["mean_discharge_m3s"]
+    larger = [c for c in candidates if c["mean_discharge_m3s"] > flow and not same_cell(c["river_lat"], c["river_lon"], river_lat, river_lon)]
+    biggest = max(larger, key=lambda c: (c["mean_discharge_m3s"], -c["distance_km"]), default=None)
+    much_larger = biggest is not None and biggest["mean_discharge_m3s"] >= SMALL_STREAM_RATIO * flow
+    if flow >= SMALL_STREAM_M3S and not much_larger:
+        return None
+    if biggest is None:
+        return {
+            "message": "This place may follow a small stream, and no larger river is among the nearby cells.",
+            "larger": None,
+        }
+    return {
+        "message": (
+            f"This place may follow a small stream. A larger river is {biggest['distance_km']:g} km away; "
+            "choose the river that could affect you."
+        ),
+        "larger": biggest,
+    }
