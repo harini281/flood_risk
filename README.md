@@ -310,6 +310,14 @@ map and place pages without an account.
 - **Email links:** links to confirm an email address or reset a password work once, for 30 minutes. With `SMTP_HOST` empty, as in development, the link is written to the API log (`docker compose logs api`) instead of being emailed; set the `SMTP_*` settings to send real email.
 - **Account page:** change your password, which signs out your other browsers. Link Telegram for trip alerts, through a one-time `t.me/nexor_flood_alert_bot?start=link_<code>` link that the bot handles; this needs a confirmed email. Or **Delete my account and data**, which removes the account, its sessions and codes, its trips and stops, its trip alerts, and the linked chat's Telegram subscriptions.
 
+**Log in with Telegram.** Off until `TELEGRAM_LOGIN_DOMAIN` is set; Telegram's widget only
+works on the domain registered with BotFather's `/setdomain` (see `docs/deploy.md`). The
+server checks the widget's signed data with the bot token, as Telegram documents, and
+refuses data older than an hour. A Telegram login only signs in to an account that has
+already linked that Telegram account, through the bot or with the widget while signed in
+with email. It never matches accounts by name and never creates one, so nobody can take
+over an account with a Telegram account that was not linked to it.
+
 **Trip planner.**
 - **Building a trip:** a trip has up to 10 stops, each with arrival and leave dates. You add a stop by searching for a place (Open-Meteo geocoding, which shows the region and country) or by clicking the map. Each user keeps at most 20 trips.
 - **River followed:** each stop follows the nearest flood-model river cell. It shows that cell's recent flow and distance, warns if a much larger river is close by, and lets you switch to another nearby cell.

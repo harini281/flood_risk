@@ -1,7 +1,8 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { forgotPassword, MIN_PASSWORD_LENGTH, resetPassword, signUp, verifyEmail } from "../account";
+import { forgotPassword, MIN_PASSWORD_LENGTH, resetPassword, signUp, telegramLogin, verifyEmail } from "../account";
 import { useAuth } from "../auth";
 import { PasswordField } from "../components/PasswordField";
+import { TelegramLogin } from "../components/TelegramLogin";
 import { goTo, href } from "../router";
 
 function message(err: unknown): string {
@@ -44,7 +45,7 @@ function EmailField({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 export function SignInPage() {
-  const { signIn, user } = useAuth();
+  const { signIn, signedIn, user } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +82,14 @@ export function SignInPage() {
       <p className="form-links">
         <a href={href.forgot}>Forgot password?</a> · No account yet? <a href={href.signup}>Sign up</a>
       </p>
+      <TelegramLogin
+        label="Or, if you have linked Telegram on your account page:"
+        send={telegramLogin}
+        onDone={(me) => {
+          signedIn(me);
+          goTo(href.trips);
+        }}
+      />
     </AuthCard>
   );
 }

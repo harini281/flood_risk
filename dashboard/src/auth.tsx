@@ -6,6 +6,8 @@ interface AuthState {
   user: Me | null | undefined;
   refresh: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Sign in with an already-checked session, e.g. after Log in with Telegram. */
+  signedIn: (me: Me) => void;
   signOut: () => Promise<void>;
 }
 
@@ -46,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [apply]);
 
-  return <AuthContext.Provider value={{ user, refresh, signIn, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, refresh, signIn, signOut, signedIn: apply }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthState {

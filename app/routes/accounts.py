@@ -8,11 +8,12 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts import mailer, tokens
+from app.accounts.telegram_login import TelegramLoginError, verify as verify_telegram_login
 from app.accounts.security import hash_password, needs_rehash, password_problem, verify_password
 from app.accounts.sessions import (
     Current,
@@ -113,6 +114,19 @@ class ResetIn(BaseModel):
 class ChangePassword(BaseModel):
     current_password: str = Field(max_length=200)
     new_password: str = Field(max_length=200)
+
+
+class TelegramLoginData(BaseModel):
+    """Exactly what Telegram's login widget passes to the page."""
+
+    model_config = ConfigDict(extra="forbid")
+    id: int
+    first_name: str | None = Field(default=None, max_length=200)
+    last_name: str | None = Field(default=None, max_length=200)
+    username: str | None = Field(default=None, max_length=100)
+    photo_url: str | None = Field(default=None, max_length=500)
+    auth_date: int
+    hash: str = Field(max_length=128)
 
 
 class DeleteAccount(BaseModel):
@@ -283,3 +297,73 @@ async def delete_account(
     await db.commit()
     clear_cookie(request, response)
     return {"message": "Your account and its data have been deleted."}
+
+
+# --- Log in with Telegram ---------------------------------------------------------------
+
+NO_LINKED_ACCOUNT = (
+    "No account is linked to this Telegram account yet. Sign in with your email, then use "
+    "'Link Telegram' on your account page; after that you can log in with Telegram."
+)
+
+
+def _telegram_login_enabled() -> bool:
+    return bool(settings.telegram_login_domain.strip())
+
+
+def _checked_telegram_id(body: TelegramLoginData) -> str:
+    if not _telegram_login_enabled():
+        raise HTTPException(status_code=404, detail="Log in with Telegram is not enabled")
+    data = body.model_dump(exclude_none=True)
+    try:
+        return str(verify_telegram_login(data, settings.telegram_bot_token.get_secret_value().strip()))
+    except TelegramLoginError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@router.get("/auth/config")
+async def auth_config() -> dict[str, Any]:
+    """What the sign-in page offers: Telegram login only when TELEGRAM_LOGIN_DOMAIN is set."""
+    enabled = _telegram_login_enabled()
+    return {"telegram_login": enabled, "telegram_bot": settings.telegram_bot_username if enabled else None}
+
+
+@router.post("/auth/telegram")
+async def telegram_login(
+    body: TelegramLoginData, request: Request, response: Response, db: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    """Sign in with Telegram, only to an account that has already linked this Telegram account.
+
+    Accounts are never matched by name or created here, so nobody can take over an
+    account by logging in with a Telegram account that was not linked to it.
+    """
+    check_origin(request)
+    _limit((signin_ip_limit, _ip(request)))
+    telegram_id = _checked_telegram_id(body)
+    user = (await db.execute(select(User).where(User.telegram_chat_id == telegram_id))).scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=404, detail=NO_LINKED_ACCOUNT)
+    row = await start_session(db, user, request, response)
+    await db.commit()
+    return me_out(Current(user, row))
+
+
+@router.post("/me/telegram/widget")
+async def telegram_widget_link(
+    body: TelegramLoginData, current: Current = Depends(require_user), db: AsyncSession = Depends(get_session)
+) -> dict[str, Any]:
+    """Link Telegram from the account page with the login widget (signed in, email confirmed).
+
+    The signed widget data proves the Telegram account; the session proves the email
+    account. A Telegram account linked elsewhere moves here, as with the bot's link.
+    """
+    if current.user.email_verified_at is None:
+        raise HTTPException(status_code=409, detail="Confirm your email address before linking Telegram.")
+    telegram_id = _checked_telegram_id(body)
+    await db.execute(
+        update(User).where(User.telegram_chat_id == telegram_id, User.id != current.user.id).values(telegram_chat_id=None)
+    )
+    await db.flush()
+    current.user.telegram_chat_id = telegram_id
+    await db.commit()
+    return me_out(current)

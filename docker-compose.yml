@@ -31,6 +31,8 @@ services:
       RUN_CHECK_ON_STARTUP: ${RUN_CHECK_ON_STARTUP:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       DASHBOARD_URL: ${DASHBOARD_URL:-http://localhost:5173}
+      # Log in with Telegram: only works on the domain set with BotFather's /setdomain.
+      TELEGRAM_LOGIN_DOMAIN: ${TELEGRAM_LOGIN_DOMAIN:-}
       # Empty SMTP_HOST: account links go to this container's log instead of email.
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}

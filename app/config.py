@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     dashboard_url: str = "http://localhost:5173"
     # The bot's @username, for t.me links that open it.
     telegram_bot_username: str = "nexor_flood_alert_bot"
+    # "Log in with Telegram": the domain set with BotFather's /setdomain. Empty hides the
+    # button and turns the endpoint off. The widget only works on that exact domain.
+    telegram_login_domain: str = ""
     # Open-Meteo place search.
     geocoding_api_url: str = "https://geocoding-api.open-meteo.com/v1/search"
     # Accounts: how long a sign-in lasts, and how long emailed links work.

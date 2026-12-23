@@ -7,10 +7,12 @@ import {
   resendVerification,
   telegramLink,
   telegramUnlink,
+  telegramWidgetLink,
 } from "../account";
 import { useAuth } from "../auth";
 import { PasswordField } from "../components/PasswordField";
 import { RequireSignIn } from "../components/RequireSignIn";
+import { TelegramLogin } from "../components/TelegramLogin";
 import { goTo, href } from "../router";
 
 function message(err: unknown): string {
@@ -74,7 +76,7 @@ function ResendVerification() {
 }
 
 function TelegramSection({ user }: { user: Me }) {
-  const { refresh } = useAuth();
+  const { refresh, signedIn } = useAuth();
   const [note, setNote] = useState<Note>(null);
   const [link, setLink] = useState<string | null>(null);
 
@@ -118,6 +120,9 @@ function TelegramSection({ user }: { user: Me }) {
             Link Telegram
           </button>
           {!user.email_verified && <p className="hint">Confirm your email address first.</p>}
+          {user.email_verified && (
+            <TelegramLogin label="Or link it here with Telegram's own button:" send={telegramWidgetLink} onDone={signedIn} />
+          )}
           {link && (
             <div className="notice notice-important">
               <p>

@@ -168,6 +168,21 @@ export const telegramLink = () => call<{ url: string; expires_in_minutes: string
 export const telegramUnlink = () => call<{ message: string }>("/me/telegram/unlink", "POST");
 export const deleteAccount = (password: string) => call<{ message: string }>("/me/delete", "POST", { password });
 
+/** The fields Telegram's login widget passes to its callback, signed by Telegram. */
+export interface TelegramAuthData {
+  id: number;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+  photo_url?: string;
+  auth_date: number;
+  hash: string;
+}
+
+export const getAuthConfig = () => call<{ telegram_login: boolean; telegram_bot: string | null }>("/auth/config");
+export const telegramLogin = (data: TelegramAuthData) => call<Me>("/auth/telegram", "POST", data);
+export const telegramWidgetLink = (data: TelegramAuthData) => call<Me>("/me/telegram/widget", "POST", data);
+
 export const searchPlaces = (q: string) => call<Place[]>(`/places/search?q=${encodeURIComponent(q)}`);
 export const listTrips = () => call<Trip[]>("/trips");
 export const createTrip = (name: string) => call<Trip>("/trips", "POST", { name });
