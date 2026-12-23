@@ -9,7 +9,7 @@
       "level_Watch": "Watch",
       "level_Warning": "Warning",
       "level_Severe": "Severe",
-      "forecast": "{p2} of forecasts show the river above its 2 year flood level, and {p5} above its 5 year flood level.",
+      "forecast": "What this means: {p2} of forecasts show the river above its 2 year flood level, and {p5} above its 5 year flood level.",
       "closest": "The highest forecast reaches {pct}% of the 2 year level.",
       "advice_Watch": "What to do: check for updates and make sure you know your way to higher ground.",
       "advice_Warning": "What to do: pack essentials, move valuables up and be ready to leave.",

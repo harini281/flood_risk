@@ -7,7 +7,7 @@ backtests found. The narration is in quotes; the timings add up to 2:00.
 
 Each step below takes a few minutes, so do them all beforehand:
 
-1. Run `docker compose up -d --build`. Hanwella and Cologne must be on the map.
+1. Run `docker compose up -d --build`. The showcase rivers must be on the map.
 2. Run an alert check, so the map isn't stale: Admin page → "Run the alert check now".
 3. Use a fresh email for the sign up, such as `demo@example.com`, and have the
    confirmation link ready from `docker compose logs api | grep "DEV EMAIL"`.
@@ -15,13 +15,10 @@ Each step below takes a few minutes, so do them all beforehand:
    the next week, plus Kandy next month. Adding the stops live takes too long for 2
    minutes.
 5. Open Telegram on your phone, or Telegram Desktop, with the bot chat visible and
-   subscribed to Hanwella.
+   connected on the dashboard's Telegram alerts page.
 6. **Why the alert is a TEST message:** real alerts only go out when the level rises,
-   and it may be Low on the day. Send the TEST message instead, and say so in the video:
-   ```bash
-   curl -s -X POST localhost:8000/admin/alerts/test -H "X-Admin-Token: $ADMIN_TOKEN" \
-     -H "Content-Type: application/json" -d '{"subscriber_id": <your id>}'
-   ```
+   and it may be Low on the day. Send the TEST message instead, with **Send test message**
+   on the Telegram alerts page (`#/account/telegram`), and say so in the video.
 7. Set the browser to 1280 × 800, turn notifications off, and close other tabs.
 
 ## Script
@@ -32,9 +29,9 @@ Each step below takes a few minutes, so do them all beforehand:
 > forecast with that river's own flood levels. Each place shows a level as a colour,
 > a shape and a word."
 
-**0:15 to 0:35. A place** (select Hanwella)
+**0:15 to 0:35. A place** (select the Kelani Ganga at Kaduwela)
 - Point at the band and the dashed lines, then the table.
-> "Hanwella, on the Kelani river. The band is the spread of 50 forecasts; the dashed
+> "The Kelani river near Colombo. The band is the spread of 50 forecasts; the dashed
 > lines are the 2, 5 and 20 year flood levels from 26 years of river history. The table
 > gives each day's level. 'Get Telegram alerts' subscribes you in one tap."
 

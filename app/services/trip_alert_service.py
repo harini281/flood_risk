@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.rules import decide
-from app.alerts.telegram import TelegramError, send_message
+from app.alerts.telegram import TelegramError, alert_buttons, send_message
 from app.alerts.templates import SRI_LANKA, build_alert_message, build_all_clear_message, country_hint_for
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db_models import Trip, TripAlertSent, TripStop, User, utcnow
@@ -76,7 +76,7 @@ async def _check_stop(
         kind = "all_clear"
         text = build_all_clear_message(name, _hint(stop), "en")
     try:
-        await send_message(chat_id, text)
+        await send_message(chat_id, text, buttons=alert_buttons(highest["level"], explore=(stop.lat, stop.lon)))
         error = None
     except TelegramError as exc:
         error = str(exc)

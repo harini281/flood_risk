@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
 from app.db_models import Location, RiskSnapshot, utcnow
+from app.alerts import prepare
 from app.ratelimit import RateLimit
 from app.services.continents import continent_for
 
@@ -120,6 +121,11 @@ class PublicLocationDetail(PublicLocation):
     candidates: list[Cell]  # nearby river cells, for the map
 
 
+# The public map shows the showcase rivers only. Other places (test and pilot places,
+# places people follow on Telegram) never appear here.
+PUBLIC_KIND = "showcase"
+
+
 def is_stale(computed_at: datetime | None, now: datetime | None = None) -> bool:
     return computed_at is None or (now or utcnow()) - computed_at > STALE_AFTER
 
@@ -160,10 +166,12 @@ async def _latest_snapshots(session: AsyncSession, location_ids: list[int]) -> d
 
 @router.get("/locations", response_model=list[PublicLocation])
 async def public_locations(session: AsyncSession = Depends(get_session)) -> list[dict]:
-    """Confirmed locations with their river point and latest highest risk level."""
+    """The showcase rivers, with their river point and latest highest risk level."""
     locations = (
         await session.execute(
-            select(Location).where(Location.river_confirmed.is_(True)).order_by(Location.id)
+            select(Location)
+            .where(Location.river_confirmed.is_(True), Location.kind == PUBLIC_KIND)
+            .order_by(Location.id)
         )
     ).scalars().all()
     latest = await _latest_snapshots(session, [loc.id for loc in locations])
@@ -174,7 +182,7 @@ async def public_locations(session: AsyncSession = Depends(get_session)) -> list
 async def public_location(location_id: int, session: AsyncSession = Depends(get_session)) -> dict:
     """The latest snapshot of one confirmed location: 7 days and its 2, 5 and 20 year levels."""
     loc = await session.get(Location, location_id)
-    if loc is None or not loc.river_confirmed:
+    if loc is None or not loc.river_confirmed or loc.kind != PUBLIC_KIND:
         raise HTTPException(status_code=404, detail="Location not found")
     snap = (await _latest_snapshots(session, [loc.id])).get(loc.id)
     return {
@@ -193,3 +201,14 @@ def _series(snap: RiskSnapshot | None) -> dict | None:
     if snap is None or not snap.series:
         return None
     return {k: v for k, v in snap.series.items() if k != "candidates"}
+
+
+@router.get("/prepare")
+async def what_to_prepare() -> dict:
+    """The fixed "what to do" checklist per level, and whether an expert has reviewed it."""
+    data = prepare.load()
+    return {
+        "levels": {level: list(steps) for level, steps in data["levels"].items()},
+        "reviewed_by": data.get("reviewed_by"),
+        "reviewed_on": data.get("reviewed_on"),
+    }

@@ -58,8 +58,13 @@ describe("helpers", () => {
 
 describe("parseRoute", () => {
   it.each([
-    ["", { page: "map" }],
-    ["#/", { page: "map" }],
+    ["", { page: "home" }],
+    ["#/", { page: "home" }],
+    ["#/map", { page: "map" }],
+    ["#/welcome", { page: "welcome" }],
+    ["#/places", { page: "places" }],
+    ["#/account/telegram", { page: "telegram" }],
+    ["#/demo/warnings", { page: "demo-warnings" }],
     ["#/about", { page: "about" }],
     ["#/admin/", { page: "admin" }],
     ["#/locations/12", { page: "location", id: 12 }],

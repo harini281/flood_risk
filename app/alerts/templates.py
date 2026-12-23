@@ -23,6 +23,9 @@ TEST_PREFIX = "TEST, not a real warning"
 
 SRI_LANKA = "LK"
 ALERT_LEVELS = (WATCH, WARNING, SEVERE)
+# The same shapes as the dashboard, so a level never depends on colour alone.
+LEVEL_SYMBOLS = {WATCH: "\u25b2", WARNING: "\u25c6", SEVERE: "\u25a0"}
+ALL_CLEAR_SYMBOL = "\u25cf"
 
 
 @lru_cache(maxsize=1)
@@ -80,7 +83,7 @@ def render_alert(
     if closest_approach_pct is not None:
         forecast += " " + _t(language, "closest", pct=f"{closest_approach_pct:.0f}")
     return "\n".join([
-        _t(language, "alert_title", name=_one_line(location_name)),
+        f"{LEVEL_SYMBOLS.get(level, '')} {_t(language, 'alert_title', name=_one_line(location_name))}".strip(),
         _t(language, "level_line", level=_t(language, f"level_{level}")),
         _t(language, "date_line", date=date),
         "",
@@ -94,7 +97,7 @@ def render_alert(
 
 def render_all_clear(language: str, location_name: str, country_hint: str | None) -> str:
     return "\n".join([
-        _t(language, "all_clear_title", name=_one_line(location_name)),
+        f"{ALL_CLEAR_SYMBOL} {_t(language, 'all_clear_title', name=_one_line(location_name))}",
         _t(language, "all_clear_1"),
         _t(language, "all_clear_2"),
         "",

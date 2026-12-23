@@ -107,7 +107,8 @@ function TelegramSection({ user }: { user: Me }) {
       {user.telegram_linked ? (
         <>
           <p>
-            <span className="tag tag-ok">Linked</span> Trip alerts you turn on are sent to your Telegram chat.
+            <span className="tag tag-ok">Connected</span> Alerts for your saved places and trips are sent to your Telegram
+            chat. <a href={href.telegram}>Choose which places and trips send alerts</a>.
           </p>
           <button type="button" className="button button-secondary" onClick={unlink}>
             Unlink Telegram
@@ -115,7 +116,10 @@ function TelegramSection({ user }: { user: Me }) {
         </>
       ) : (
         <>
-          <p>Link Telegram to get alerts if flood risk rises for your stops during a trip.</p>
+          <p>
+            <span className="tag">Not connected</span> Connect Telegram to get alerts if flood risk rises at your saved
+            places or trip stops. On a phone? <a href={href.telegram}>The Telegram alerts page</a> has a QR code.
+          </p>
           <button type="button" className="button button-telegram" onClick={startLink} disabled={!user.email_verified}>
             Link Telegram
           </button>
@@ -192,7 +196,7 @@ function DeleteAccount() {
     try {
       await deleteAccount(password);
       await refresh();
-      goTo(href.map);
+      goTo(href.home);
     } catch (err) {
       setNote({ ok: false, text: message(err) });
       setBusy(false);

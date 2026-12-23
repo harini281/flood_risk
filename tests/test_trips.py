@@ -381,6 +381,6 @@ async def test_stop_command_turns_off_trip_alerts(session_factory, alert_trip):
 
     async with session_factory() as s:
         reply = await handle_message(s, "555", "/stop")
-    assert "trip alerts are off" in reply
+    assert "Stopped" in reply and "(1 trip)" in reply
     async with session_factory() as s:
         assert (await s.get(Trip, alert_trip)).alerts_enabled is False

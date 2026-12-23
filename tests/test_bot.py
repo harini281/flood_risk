@@ -234,7 +234,7 @@ def test_rate_limit_warns_once_then_drops_then_recovers():
 async def test_worker_replies_and_rate_limits(session_factory, places):
     sent = []
 
-    async def send(chat_id, text):
+    async def send(chat_id, text, **_buttons):
         sent.append((chat_id, text))
 
     limiter = RateLimiter(limit=2, window=60)

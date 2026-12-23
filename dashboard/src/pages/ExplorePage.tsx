@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CircleMarker, MapContainer, Rectangle, TileLayer, Tooltip } from "react-leaflet";
 import { type Cell, exploreAt, type ExploreResult } from "../api";
 import { Skeleton } from "../components/Panels";
@@ -9,6 +9,12 @@ import { useAsync } from "../useAsync";
 import { LocationBody } from "./LocationPage";
 import { cellBounds, KeepSizeInSync } from "./MapPage";
 import { Flow } from "../units";
+import { savePlace } from "../account";
+import { useAuth } from "../auth";
+import { writeCurrent } from "../warnings";
+
+/** The name the "Check my location" button gives the explorer. */
+export const YOUR_LOCATION = "Your location";
 
 type ExploreRoute = Extract<Route, { page: "explore" }>;
 
@@ -30,8 +36,7 @@ export function ExplorePage({ route }: { route: ExploreRoute }) {
           <p className="eyebrow">Explore</p>
           <h1>{title}</h1>
           <p className="muted small">
-            Worked out on demand for this point and not saved as a watched place. Alerts are only for the places on the
-            map.
+            Worked out on demand for this point. Nothing is stored unless you choose Save this place.
           </p>
         </div>
         <ShareLink route={route} />
@@ -65,8 +70,18 @@ function ExploreBody({ route, data }: { route: ExploreRoute; data: ExploreResult
   const goToCell = (c: Cell) =>
     (window.location.hash = href.explore(route.lat, route.lon, { riverLat: c.river_lat, riverLon: c.river_lon, name: route.name }));
   const followed = data.candidates.find((c) => sameCell(c, data.river_latitude, data.river_longitude));
+  const here = route.name === YOUR_LOCATION;
+  // The banner includes the current location for this tab, once it has been checked.
+  useEffect(() => {
+    if (!here || !data.highest_level || !data.highest_level_date) return;
+    writeCurrent({
+      source: "location", id: null, name: YOUR_LOCATION, level: data.highest_level, date: data.highest_level_date,
+      lat: route.lat, lon: route.lon, river_lat: data.river_latitude, river_lon: data.river_longitude,
+    });
+  }, [here, data, route.lat, route.lon]);
   return (
     <>
+      <SavePlace route={route} data={data} />
       <section className="card explore-river" aria-labelledby="river-heading">
         <h2 id="river-heading">Which river this follows</h2>
         <div className="explore-river-layout">
@@ -144,6 +159,74 @@ function ExploreMap({ data, onPick }: { data: ExploreResult; onPick: (c: Cell) =
         </Tooltip>
       </CircleMarker>
     </MapContainer>
+  );
+}
+
+const LABELS = ["Home", "Work", "Parents' house"];
+
+/** Save this point as one of the user's places. The position is rounded to about 1 km. */
+export function SavePlace({ route, data }: { route: ExploreRoute; data: ExploreResult }) {
+  const { user } = useAuth();
+  const [label, setLabel] = useState(route.name && route.name !== YOUR_LOCATION ? route.name.split(",")[0] : "Home");
+  const [state, setState] = useState<{ status: "idle" | "saving" | "saved" | "error"; message?: string }>({ status: "idle" });
+  if (user === undefined) return null;
+  if (user === null) {
+    return (
+      <section className="card save-place" aria-labelledby="save-heading">
+        <h2 id="save-heading">Save this place</h2>
+        <p>
+          <a href={href.signup}>Sign up free</a> or <a href={href.signin}>sign in</a> to save places such as Home or Work,
+          see warnings for them on every page and get Telegram alerts.
+        </p>
+      </section>
+    );
+  }
+  const save = async () => {
+    setState({ status: "saving" });
+    try {
+      const saved = await savePlace({
+        label, lat: route.lat, lon: route.lon, river_lat: data.river_latitude, river_lon: data.river_longitude,
+      });
+      window.dispatchEvent(new Event("flood-places-changed"));
+      setState({ status: "saved", message: `Saved as ${saved.label}, rounded to about 1 km (${saved.lat.toFixed(2)}, ${saved.lon.toFixed(2)}).` });
+    } catch (e) {
+      setState({ status: "error", message: e instanceof Error ? e.message : "Could not save this place." });
+    }
+  };
+  return (
+    <section className="card save-place" aria-labelledby="save-heading">
+      <h2 id="save-heading">Save this place</h2>
+      {state.status === "saved" ? (
+        <p role="status">
+          {state.message} <a href={href.places}>See your places</a>.
+        </p>
+      ) : (
+        <form
+          className="inline-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <label>
+            Name
+            <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} required list="place-labels" />
+            <datalist id="place-labels">
+              {LABELS.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          </label>
+          <button type="submit" className="button" disabled={state.status === "saving"}>
+            {state.status === "saving" ? "Saving…" : "Save this place"}
+          </button>
+        </form>
+      )}
+      {state.status === "error" && <p role="alert">{state.message}</p>}
+      <p className="muted small">
+        Only a position rounded to about 1 km is stored, with the river cell shown below. You can remove it at any time.
+      </p>
+    </section>
   );
 }
 

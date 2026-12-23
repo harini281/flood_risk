@@ -7,6 +7,7 @@ import { ErrorMessage } from "../components/States";
 import { dayLabel, isRiskLevel, localTime, MEANINGS, OFFICIAL_WARNINGS, percent } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
+import { StatusCard } from "../components/StatusCard";
 
 export function LocationPage({ id }: { id: number }) {
   const [state, reload] = useAsync(
@@ -96,8 +97,10 @@ export function LocationBody({ name, days, levels, series, highest, highestDate 
   if (!days.length || !levels) {
     return <p className="notice">There is no forecast for this place yet. It appears after the next check.</p>;
   }
+  const worst = days.find((d) => d.date === highestDate && d.level === highest);
   return (
     <>
+      {worst && isRiskLevel(highest) && highest !== "Low" && <StatusCard level={highest} day={worst} />}
       <SummaryCards series={series} days={days} levels={levels} />
       {isRiskLevel(highest) && (
         <p className="level-meaning">

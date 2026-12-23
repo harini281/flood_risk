@@ -6,6 +6,7 @@ import { LevelBadge } from "../components/LevelBadge";
 import { RiskStrip, Skeleton, WorldSummaryBar } from "../components/Panels";
 import { PlaceSearch } from "../components/PlaceSearch";
 import { StaleNotice } from "../components/StaleNotice";
+import { YourOverview } from "../components/YourOverview";
 import { ErrorMessage } from "../components/States";
 import { Legend } from "../Legend";
 import { COLOURS, continentsOf, dayLabel, isRiskLevel, latest, localTime, SYMBOLS, TEXT_ON, worldSummary } from "../risk";
@@ -68,6 +69,7 @@ export function MapPage() {
           <div className="map-layout">
             <PlacesMap places={shown} selected={selected} onSelect={setSelected} />
             <aside className="map-side">
+              <YourOverview />
               <PlaceSearch />
               {selected !== null && <SelectedPlace id={selected} onClose={() => setSelected(null)} />}
               <WorldSummaryBar summary={worldSummary(shown)} scope={continent === "all" ? "worldwide" : `in ${continent}`} />

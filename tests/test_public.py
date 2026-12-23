@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+import pytest_asyncio
 import respx
 from sqlalchemy import func, select
 
@@ -34,6 +35,15 @@ def fresh_rate_limit():
     public_rate_limit.reset()
 
 
+@pytest_asyncio.fixture
+async def showcase(session_factory, watched) -> int:
+    """The test place, as a showcase river: the only kind the public map shows."""
+    async with session_factory() as session:
+        (await session.get(Location, watched)).kind = "showcase"
+        await session.commit()
+    return watched
+
+
 async def _run_check(client, discharge: float) -> dict:
     with respx.mock(assert_all_called=False) as mock:
         _mock_flood(mock, discharge)
@@ -52,6 +62,7 @@ async def _add_location(session_factory, name: str, confirmed: bool) -> int:
     async with session_factory() as session:
         loc = Location(
             name=name,
+            kind="showcase",
             requested_lat=50.94,
             requested_lon=6.96,
             requested_point=geog_point(50.94, 6.96),
@@ -70,14 +81,14 @@ async def _add_location(session_factory, name: str, confirmed: bool) -> int:
 
 @pytest.mark.asyncio
 async def test_public_locations_need_no_token_and_list_only_confirmed_places(
-    client, session_factory, watched
+    client, session_factory, showcase
 ):
     await _add_location(session_factory, "Unconfirmed town", confirmed=False)
     resp = await client.get("/public/locations")  # no admin token
     assert resp.status_code == 200
     assert resp.json() == [
         {
-            "id": watched,
+            "id": showcase,
             "name": "Test town",
             "latitude": 6.91,
             "longitude": 80.08,
@@ -88,7 +99,7 @@ async def test_public_locations_need_no_token_and_list_only_confirmed_places(
             "computed_at": None,
             "stale": True,
             "strip": [],
-            "kind": "pilot",
+            "kind": "showcase",
             "river_name": None,
             "continent": "Asia",
             "timezone": None,
@@ -97,25 +108,25 @@ async def test_public_locations_need_no_token_and_list_only_confirmed_places(
 
 
 @pytest.mark.asyncio
-async def test_unconfirmed_and_unknown_locations_are_not_found(client, session_factory, watched):
+async def test_unconfirmed_and_unknown_locations_are_not_found(client, session_factory, showcase):
     unconfirmed = await _add_location(session_factory, "Unconfirmed town", confirmed=False)
     assert (await client.get(f"/public/locations/{unconfirmed}")).status_code == 404
     assert (await client.get("/public/locations/9999")).status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_public_endpoints_never_return_contacts_or_tokens(client, session_factory, watched):
-    await _subscribe(session_factory, watched, "7862654822")
+async def test_public_endpoints_never_return_contacts_or_tokens(client, session_factory, showcase):
+    await _subscribe(session_factory, showcase, "7862654822")
     await client.post(
         "/subscribers",
-        json={"location_id": watched, "channel": "email", "contact": "private@example.com"},
+        json={"location_id": showcase, "channel": "email", "contact": "private@example.com"},
     )
     await _run_check(client, 150.0)
     async with session_factory() as session:
         unsubscribe_tokens = [s.unsubscribe_token for s in (await session.execute(select(Subscriber))).scalars()]
 
     listing = await client.get("/public/locations")
-    detail = await client.get(f"/public/locations/{watched}")
+    detail = await client.get(f"/public/locations/{showcase}")
     assert set(listing.json()[0]) == SUMMARY_FIELDS
     assert set(detail.json()) == DETAIL_FIELDS
     assert all(set(day) == DAY_FIELDS for day in detail.json()["days"])
@@ -131,19 +142,19 @@ async def test_public_endpoints_never_return_contacts_or_tokens(client, session_
 
 @pytest.mark.asyncio
 async def test_alert_check_saves_a_snapshot_served_by_the_public_endpoints(
-    client, session_factory, watched
+    client, session_factory, showcase
 ):
     before = utcnow()
     summary = await _run_check(client, 400.0)  # above the 20 year level: Severe on day 2
     assert summary["locations_scored"] == 1
 
     [snap] = await _snapshots(session_factory)
-    assert snap.location_id == watched
+    assert snap.location_id == showcase
     assert (snap.highest_level, snap.highest_level_date.isoformat()) == ("Severe", "2026-12-18")
     assert (snap.level_2y, snap.level_5y, snap.level_20y) == (100.0, 200.0, 300.0)
     assert before - timedelta(seconds=1) <= snap.computed_at <= utcnow()
 
-    detail = (await client.get(f"/public/locations/{watched}")).json()
+    detail = (await client.get(f"/public/locations/{showcase}")).json()
     assert detail["stale"] is False
     assert (detail["highest_level"], detail["highest_level_date"]) == ("Severe", "2026-12-18")
     assert detail["flood_levels"] == {"level_2y": 100.0, "level_5y": 200.0, "level_20y": 300.0}
@@ -160,7 +171,7 @@ async def test_alert_check_saves_a_snapshot_served_by_the_public_endpoints(
 
 
 @pytest.mark.asyncio
-async def test_every_check_adds_a_snapshot_and_the_latest_is_shown(client, session_factory, watched):
+async def test_every_check_adds_a_snapshot_and_the_latest_is_shown(client, session_factory, showcase):
     await _run_check(client, 400.0)
     await _run_check(client, 20.0)
     assert [s.highest_level for s in await _snapshots(session_factory)] == ["Severe", "Low"]
@@ -169,24 +180,24 @@ async def test_every_check_adds_a_snapshot_and_the_latest_is_shown(client, sessi
 
 
 @pytest.mark.asyncio
-async def test_unconfirmed_locations_get_no_snapshot(client, session_factory, watched):
+async def test_unconfirmed_locations_get_no_snapshot(client, session_factory, showcase):
     await _add_location(session_factory, "Unconfirmed town", confirmed=False)
     summary = await _run_check(client, 150.0)
     assert summary["locations_scored"] == 2  # both scored, as before
-    assert [s.location_id for s in await _snapshots(session_factory)] == [watched]
+    assert [s.location_id for s in await _snapshots(session_factory)] == [showcase]
 
 
 @pytest.mark.asyncio
-async def test_failed_scoring_keeps_the_previous_snapshot(client, session_factory, watched):
+async def test_failed_scoring_keeps_the_previous_snapshot(client, session_factory, showcase):
     await _run_check(client, 150.0)
-    first = (await client.get(f"/public/locations/{watched}")).json()
+    first = (await client.get(f"/public/locations/{showcase}")).json()
     with respx.mock(assert_all_called=False) as mock:
         mock.get(url__startswith=settings.flood_api_url).respond(500, json={})
         _mock_send(mock)
         summary = (await client.post("/admin/alerts/run", headers=ADMIN)).json()
     assert summary["score_errors"] == 1
     assert len(await _snapshots(session_factory)) == 1
-    assert (await client.get(f"/public/locations/{watched}")).json() == first
+    assert (await client.get(f"/public/locations/{showcase}")).json() == first
 
 
 # --- stale flag -------------------------------------------------------------------------
@@ -201,11 +212,11 @@ def test_is_stale_after_twelve_hours():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("age_hours", "stale"), [(1, False), (11.5, False), (13, True), (48, True)])
-async def test_public_stale_flag(client, session_factory, watched, age_hours, stale):
+async def test_public_stale_flag(client, session_factory, showcase, age_hours, stale):
     async with session_factory() as session:
         session.add(
             RiskSnapshot(
-                location_id=watched,
+                location_id=showcase,
                 computed_at=utcnow() - timedelta(hours=age_hours),
                 highest_level="Watch",
                 highest_level_date=utcnow().date(),
@@ -217,7 +228,7 @@ async def test_public_stale_flag(client, session_factory, watched, age_hours, st
         )
         await session.commit()
     [row] = (await client.get("/public/locations")).json()
-    detail = (await client.get(f"/public/locations/{watched}")).json()
+    detail = (await client.get(f"/public/locations/{showcase}")).json()
     assert row["stale"] is stale and detail["stale"] is stale
     assert row["highest_level"] == "Watch"  # the last level is still shown, flagged
 
@@ -226,10 +237,10 @@ async def test_public_stale_flag(client, session_factory, watched, age_hours, st
 
 
 @pytest.mark.asyncio
-async def test_public_endpoints_are_rate_limited(client, watched):
+async def test_public_endpoints_are_rate_limited(client, showcase):
     for _ in range(public_rate_limit.limit):
         assert (await client.get("/public/locations")).status_code == 200
-    resp = await client.get(f"/public/locations/{watched}")
+    resp = await client.get(f"/public/locations/{showcase}")
     assert resp.status_code == 429
     assert int(resp.headers["retry-after"]) >= 1
 
@@ -289,15 +300,15 @@ async def test_subscriber_counts_need_the_admin_token(client):
 
 
 @pytest.mark.asyncio
-async def test_subscriber_counts_are_counts_only(client, session_factory, watched):
-    await _subscribe(session_factory, watched, "7862654822")
-    await _subscribe(session_factory, watched, "555", active=False)
-    await _subscribe(session_factory, watched, "someone@example.com", channel="email")
+async def test_subscriber_counts_are_counts_only(client, session_factory, showcase):
+    await _subscribe(session_factory, showcase, "7862654822")
+    await _subscribe(session_factory, showcase, "555", active=False)
+    await _subscribe(session_factory, showcase, "someone@example.com", channel="email")
     other = await _add_location(session_factory, "Cologne", confirmed=True)
 
     resp = await client.get("/admin/subscriber-counts", headers=ADMIN)
     assert resp.json() == [
-        {"location_id": watched, "name": "Test town", "river_confirmed": True,
+        {"location_id": showcase, "name": "Test town", "river_confirmed": True,
          "active_telegram": 1, "active_email": 1, "stopped": 1},
         {"location_id": other, "name": "Cologne", "river_confirmed": True,
          "active_telegram": 0, "active_email": 0, "stopped": 0},
@@ -317,12 +328,21 @@ def test_discharge_summary():
 
 
 @pytest.mark.asyncio
-async def test_snapshots_are_deleted_with_their_location(session_factory, watched):
+async def test_snapshots_are_deleted_with_their_location(session_factory, showcase):
     async with session_factory() as session:
-        session.add(RiskSnapshot(location_id=watched, computed_at=utcnow(), highest_level="Low",
+        session.add(RiskSnapshot(location_id=showcase, computed_at=utcnow(), highest_level="Low",
                                  highest_level_date=utcnow().date(), level_2y=1, level_5y=2,
                                  level_20y=3, days=[]))
         await session.commit()
-        await session.delete(await session.get(Location, watched))
+        await session.delete(await session.get(Location, showcase))
         await session.commit()
         assert (await session.execute(select(func.count()).select_from(RiskSnapshot))).scalar() == 0
+
+
+@pytest.mark.asyncio
+async def test_test_and_pilot_places_are_never_public(client, session_factory, watched):
+    """A confirmed place that is not a showcase river (a test or pilot place) stays private."""
+    assert (await client.get("/public/locations")).json() == []
+    assert (await client.get(f"/public/locations/{watched}")).status_code == 404
+    names = [p["name"] for p in (await client.get("/public/locations")).json()]
+    assert "Hanwella" not in names and "Cologne" not in names

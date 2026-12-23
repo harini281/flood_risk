@@ -125,7 +125,7 @@ async def test_alert_rise_repeat_and_all_clear(client, session_factory, watched)
 
     summary, sent = await _run(client, 20.0)
     assert summary["all_clears_sent"] == 1
-    assert sent[0]["text"].startswith("All clear")
+    assert sent[0]["text"].startswith("\u25cf All clear")
 
     summary, sent = await _run(client, 20.0)
     assert (summary["skipped"], sent) == (1, [])

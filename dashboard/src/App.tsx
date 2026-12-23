@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { UnitToggle } from "./units";
 import { Loading } from "./components/States";
+import { WarningBanner } from "./components/WarningBanner";
+import { ThemeToggle } from "./theme";
 import { OFFICIAL_WARNINGS } from "./risk";
 import { AuthProvider, useAuth } from "./auth";
 import { goTo, href, type Route, useRoute } from "./router";
@@ -19,6 +21,16 @@ const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ defa
 const TripsPage = lazy(() => import("./pages/TripsPage").then((m) => ({ default: m.TripsPage })));
 const ExplorePage = lazy(() => import("./pages/ExplorePage").then((m) => ({ default: m.ExplorePage })));
 const TripPage = lazy(() => import("./pages/TripPage").then((m) => ({ default: m.TripPage })));
+const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
+const PlacesPage = lazy(() => import("./pages/PlacesPage").then((m) => ({ default: m.PlacesPage })));
+const TelegramPage = lazy(() => import("./pages/TelegramPage").then((m) => ({ default: m.TelegramPage })));
+const DemoWarningsPage = lazy(() => import("./pages/DemoWarningsPage").then((m) => ({ default: m.DemoWarningsPage })));
+
+/** The first page: the landing page for visitors, the app home (the map) once signed in. */
+export function homeFor(user: unknown): "landing" | "app" | "checking" {
+  if (user === undefined) return "checking";
+  return user === null ? "landing" : "app";
+}
 
 export default function App() {
   return (
@@ -36,26 +48,17 @@ function Shell() {
         Skip to content
       </a>
       <header className="site-header">
-        <a className="brand" href={href.map}>
+        <a className="brand" href={href.home}>
           Flood risk
         </a>
-        <nav aria-label="Main">
-          <NavLink to={href.map} active={route.page === "map" || route.page === "location" || route.page === "explore"}>
-            Map
-          </NavLink>
-          <NavLink to={href.about} active={route.page === "about"}>
-            About
-          </NavLink>
-          <NavLink to={href.trips} active={route.page === "trips" || route.page === "trip"}>
-            My trips
-          </NavLink>
-          <NavLink to={href.admin} active={route.page === "admin"}>
-            Admin
-          </NavLink>
-        </nav>
-        <UnitToggle />
+        <MainNav route={route} />
+        <div className="header-tools">
+          <UnitToggle />
+          <ThemeToggle />
+        </div>
         <UserMenu route={route} />
       </header>
+      <WarningBanner />
       <main id="content">
         <Suspense fallback={<Loading what="the page" />}>
           <Page route={route} />
@@ -65,6 +68,12 @@ function Shell() {
         <p>
           <strong>{OFFICIAL_WARNINGS}.</strong> This map is a research prototype and does not replace them.
         </p>
+        <nav aria-label="Footer" className="footer-links">
+          <a href={href.welcome}>About this service</a>
+          <a href={href.about}>How it works and results</a>
+          <a href={href.demoWarnings}>What warnings look like</a>
+          <a href={href.admin}>Admin</a>
+        </nav>
       </footer>
     </>
   );
@@ -72,8 +81,18 @@ function Shell() {
 
 function Page({ route }: { route: Route }) {
   switch (route.page) {
+    case "home":
+      return <Home />;
+    case "welcome":
+      return <LandingPage />;
     case "map":
       return <MapPage />;
+    case "places":
+      return <PlacesPage />;
+    case "telegram":
+      return <TelegramPage />;
+    case "demo-warnings":
+      return <DemoWarningsPage />;
     case "location":
       return <LocationPage id={route.id} />;
     case "explore":
@@ -110,6 +129,41 @@ function Page({ route }: { route: Route }) {
   }
 }
 
+function Home() {
+  const { user } = useAuth();
+  const which = homeFor(user);
+  if (which === "checking") return <Loading what="the page" />;
+  return which === "landing" ? <LandingPage /> : <MapPage />;
+}
+
+function MainNav({ route }: { route: Route }) {
+  const { user } = useAuth();
+  const onMap = route.page === "map" || route.page === "location" || route.page === "explore" || (route.page === "home" && !!user);
+  return (
+    <nav aria-label="Main">
+      <NavLink to={href.map} active={onMap}>
+        Map
+      </NavLink>
+      {user && (
+        <>
+          <NavLink to={href.places} active={route.page === "places"}>
+            My places
+          </NavLink>
+          <NavLink to={href.trips} active={route.page === "trips" || route.page === "trip"}>
+            My trips
+          </NavLink>
+          <NavLink to={href.telegram} active={route.page === "telegram"}>
+            Alerts
+          </NavLink>
+        </>
+      )}
+      <NavLink to={href.about} active={route.page === "about"}>
+        About
+      </NavLink>
+    </nav>
+  );
+}
+
 function NavLink({ to, active, children }: { to: string; active: boolean; children: string }) {
   return (
     <a href={to} aria-current={active ? "page" : undefined} className={active ? "active" : undefined}>
@@ -142,7 +196,7 @@ function UserMenu({ route }: { route: Route }) {
       <button
         type="button"
         className="button button-secondary button-small"
-        onClick={() => void signOut().then(() => goTo(href.map))}
+        onClick={() => void signOut().then(() => goTo(href.home))}
       >
         Sign out
       </button>

@@ -8,7 +8,7 @@ gives a level (Low, Watch, Warning or Severe), and messages people when it rises
 **This system does not replace official warnings.** Always follow official warnings
 from your national disaster authority; in Sri Lanka, the Disaster Management Centre (DMC).
 
-![The dashboard's risk map, with each place labelled by its level](docs/screenshots/map.png)
+![The landing page: the promise, Check my location, and a globe of rivers labelled by their level](docs/screenshots/landing.png)
 
 ## Try it
 
@@ -23,7 +23,8 @@ docker compose up -d --build
 
 Then open these:
 
-- **Map:** http://localhost:5173. Select a place for its 7 day forecast chart.
+- **Start:** http://localhost:5173. Press **Check my location** for the river near you, or
+  open the world map (`#/map`) and select a river for its 7 day forecast chart.
 - **Sign up, then My trips:** plan a trip; each stop shows the forecast or, further
   ahead, the river's flood history for that month. Confirmation links are written to
   `docker compose logs api`.
@@ -327,13 +328,13 @@ four pages:
 Every level is shown as a word and a shape as well as a colour, so it reads without
 colour. The level colours are chosen for colour-blind readers: Low is blue, and Watch,
 Warning and Severe get darker in turn, so they differ in brightness as well as hue. The
-dashboard follows the device's light or dark setting. On a phone the hydrograph scrolls
+dashboard opens in a dark theme, with a Light / Dark switch in the header. On a phone the hydrograph scrolls
 sideways rather than squashing 37 days into the screen. If a place's latest check is more than 12 hours old, its page says the data may
 be stale. Every page works on a phone and has loading and error states.
 
 | Map | Place page | About |
 |---|---|---|
-| ![Map](docs/screenshots/map.png) | ![Hanwella](docs/screenshots/hanwella.png) | ![About](docs/screenshots/about.png) |
+| ![Map](docs/screenshots/map.png) | ![Your location](docs/screenshots/my-location.png) | ![About](docs/screenshots/about.png) |
 
 **Signing up.** The button opens `https://t.me/nexor_flood_alert_bot?start=sub_<place id>`.
 Telegram then sends the bot `/start sub_<id>`, and the bot subscribes that chat to that
@@ -345,7 +346,7 @@ region and country, from Open-Meteo's geocoding), to open the explorer for that 
 the same summary cards, hydrograph and 48 hour rain chart, a small map of the followed
 5 km cell and its 8 neighbours, and the small-stream and larger-river warnings with a
 one-click switch to the larger river. Every explored point has a shareable link, such as
-`/#/explore?lat=6.9100&lon=80.0800&name=Hanwella` (add `rlat` and `rlon` to pick a cell).
+`/#/explore?lat=6.9100&lon=80.0800&name=Kaduwela` (add `rlat` and `rlon` to pick a cell).
 Results are worked out on demand by `GET /public/explore?lat=&lon=[&river_lat=&river_lon=]`
 and `GET /public/places/search?q=`, never saved as locations, and cached per river cell
 for 3 hours, so many visitors cause one set of Open-Meteo calls. Each visitor may explore
@@ -409,6 +410,48 @@ one of them no longer appears there.
 The API only accepts browser requests from the addresses in `CORS_ORIGINS`
 (`http://localhost:5173` by default). If you serve the dashboard from another address,
 add it there and restart the API.
+
+## Landing page, your location, warnings and Telegram
+
+**Landing page.** Visitors first see the promise ("Know when the river near you may flood,
+anywhere on Earth"), a turnable globe with every showcase river marked by its level, and
+three buttons: **Check my location**, **Search a place** and **Sign up free**. Below are
+the world summary, a live hydrograph of the river with the highest level today, a real
+trip page, an example Telegram message (labelled as made up) and the data's limits.
+Signed-in users go straight to the map with a "Your places, trips and alerts" panel; the
+landing page stays one click away in the footer.
+
+**Your location.** "Check my location" first says why it wants the position, then asks
+the browser. The globe turns to you and the explorer opens for that point. If you say no,
+it suggests searching instead. Nothing is stored unless you choose **Save this place**;
+saved places (Home, Work, Parents' house…) are rounded to 2 decimals, about 1 km, and
+managed on **My places** (`#/places`), up to 10 per account.
+
+**Warnings.** When a saved place, an active trip stop or your current location is at
+Watch or above in the next 7 days, a banner at the top of every page names the level
+(icon and word, never colour alone), the place and the day, with a **What to do** button
+that opens the checklist. The checklist is still marked as a draft until someone with
+disaster-management knowledge reviews it. Warning and Severe are bolder and pulse gently,
+unless the device asks for less motion. Place pages open with a large status card, such
+as "Warning on Friday: 30% of forecasts put the river above its 5 year flood level".
+Browser notifications are optional and only asked for after **Enable browser alerts**.
+`#/demo/warnings` shows all of this with clearly labelled sample data.
+
+**Telegram alerts** (`#/account/telegram`) shows Connected or Not connected. Connecting
+uses the one-time link as a button and as a QR code for phones; once connected you can
+choose which places and trips send alerts and send a test message. Messages now start
+with the level's symbol, say what the forecast means, and have **What to do** and
+**Stop alerts** buttons (plus **Open on map** once the dashboard has a public https
+address). `/start` welcomes you with **Check a place**, **My places** and **Help**
+buttons. The BotFather steps only the bot owner can do are in
+[docs/telegram_bot_setup.md](docs/telegram_bot_setup.md).
+
+**Public map.** It shows only the showcase rivers. The Hanwella and Cologne pilot places
+were removed from the live data; their backtests and results above are unchanged.
+
+| Landing | Your location | Sample warnings | Telegram alerts |
+|---|---|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![The explorer for your location](docs/screenshots/my-location.png) | ![Warning banner and status cards with sample data](docs/screenshots/warnings-sample.png) | ![Telegram alerts page with a QR code](docs/screenshots/telegram.png) |
 
 ## Accounts and trip planner
 

@@ -3,6 +3,11 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { page: "map" }
+  | { page: "home" }
+  | { page: "welcome" }
+  | { page: "places" }
+  | { page: "telegram" }
+  | { page: "demo-warnings" }
   | { page: "location"; id: number }
   | { page: "about" }
   | { page: "admin" }
@@ -28,7 +33,12 @@ export function parseRoute(hash: string): Route {
   const path = rawPath.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(query);
   const simple: Record<string, Route> = {
-    "/": { page: "map" },
+    "/": { page: "home" },
+    "/map": { page: "map" },
+    "/welcome": { page: "welcome" },
+    "/places": { page: "places" },
+    "/account/telegram": { page: "telegram" },
+    "/demo/warnings": { page: "demo-warnings" },
     "/about": { page: "about" },
     "/admin": { page: "admin" },
     "/signin": { page: "signin" },
@@ -63,7 +73,12 @@ export function parseRoute(hash: string): Route {
 }
 
 export const href = {
-  map: "#/",
+  home: "#/",
+  map: "#/map",
+  welcome: "#/welcome",
+  places: "#/places",
+  telegram: "#/account/telegram",
+  demoWarnings: "#/demo/warnings",
   location: (id: number) => `#/locations/${id}`,
   about: "#/about",
   admin: "#/admin",

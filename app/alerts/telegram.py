@@ -6,6 +6,7 @@ Nothing raised or logged from here may include the URL or the token.
 
 import logging
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -56,6 +57,63 @@ async def _call(method: str, payload: dict[str, Any], timeout: float | None = No
     return data.get("result")
 
 
-async def send_message(chat_id: str, text: str) -> None:
-    """Send a plain text message. Raises TelegramError if it was not accepted."""
-    await _call("sendMessage", {"chat_id": chat_id, "text": text})
+Button = dict[str, str]
+
+
+async def send_message(chat_id: str, text: str, buttons: list[list[Button]] | None = None) -> None:
+    """Send a plain text message, with optional inline buttons (rows of buttons).
+
+    Raises TelegramError if it was not accepted."""
+    payload: dict[str, Any] = {"chat_id": chat_id, "text": text}
+    if buttons:
+        payload["reply_markup"] = {"inline_keyboard": buttons}
+    await _call("sendMessage", payload)
+
+
+async def answer_callback(callback_id: str) -> None:
+    """Tell Telegram a button press was handled, so the button stops showing a spinner."""
+    await _call("answerCallbackQuery", {"callback_query_id": callback_id})
+
+
+# --- Inline buttons -------------------------------------------------------------------
+# Telegram refuses link buttons to addresses it cannot open, such as localhost, and
+# then rejects the whole message. So link buttons appear only for a public https site;
+# the other buttons are handled by the bot itself and always work.
+
+
+def public_link(path: str) -> str | None:
+    """A dashboard link Telegram will accept, or None while the site is not public."""
+    base = settings.dashboard_url.strip().rstrip("/")
+    parts = urlsplit(base)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not host or host == "localhost" or host.endswith(".local") or host[0].isdigit():
+        return None
+    return f"{base}/#/{path.lstrip('/')}"
+
+
+def _row(*buttons: Button | None) -> list[Button]:
+    return [b for b in buttons if b]
+
+
+def _link(text: str, path: str) -> Button | None:
+    url = public_link(path)
+    return {"text": text, "url": url} if url else None
+
+
+def alert_buttons(level: str, *, location_id: int | None = None, explore: tuple[float, float] | None = None) -> list[list[Button]]:
+    """Open on map (when the site is public), What to do, Stop alerts."""
+    if location_id is not None:
+        path = f"locations/{location_id}"
+    elif explore is not None:
+        path = f"explore?lat={explore[0]:.4f}&lon={explore[1]:.4f}"
+    else:
+        path = ""
+    rows = [_row(_link("Open on map", path))] if path else []
+    rows.append(_row({"text": "What to do", "callback_data": f"prepare:{level}"}, {"text": "Stop alerts", "callback_data": "stop"}))
+    return [r for r in rows if r]
+
+
+def welcome_buttons() -> list[list[Button]]:
+    """Check a place, My places, Help."""
+    check = _link("Check a place", "") or {"text": "Check a place", "callback_data": "check"}
+    return [[check], [{"text": "My places", "callback_data": "status"}, {"text": "Help", "callback_data": "help"}]]

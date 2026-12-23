@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.rules import decide
-from app.alerts.telegram import TelegramError, require_token, send_message
+from app.alerts.telegram import TelegramError, require_token, send_message, alert_buttons
 from app.alerts.templates import (
     build_alert_message,
     build_all_clear_message,
@@ -24,6 +24,7 @@ from app.services import trip_data
 from app.services.risk_service import RiverPointMismatchError, compute_risk
 from app.services.series import fetch_series
 from app.services.thresholds_service import NoUsableHistoryError
+from app.services.place_service import run_place_alerts
 from app.services.trip_alert_service import run_trip_alerts
 
 FORECAST_DAYS = 7
@@ -60,8 +61,12 @@ async def _send_and_record(
     risk_date: date | None = None,
 ) -> AlertSent:
     """Send one message and save the result, whether or not it worked."""
+    buttons = alert_buttons(level or "Low", location_id=sub.location_id) if kind in ("alert", "all_clear") else None
     try:
-        await send_message(sub.contact, text)
+        if buttons:
+            await send_message(sub.contact, text, buttons=buttons)
+        else:
+            await send_message(sub.contact, text)
         error = None
     except TelegramError as exc:
         error = str(exc)
@@ -253,6 +258,7 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
     outcomes = [o for loc in locations for o in loc["subscribers"]]
 
     trips = await run_trip_alerts(session, utcnow().date())
+    places = await run_place_alerts(session)
 
     def sent(decision: str) -> int:
         return sum(o["decision"] == decision and o.get("status") == "sent" for o in outcomes)
@@ -267,5 +273,6 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         "skipped": sum(o["decision"] == "skip" for o in outcomes),
         "failed": sum(o.get("status") == "failed" for o in outcomes),
         **trips,
+        **places,
         "locations": locations,
     }

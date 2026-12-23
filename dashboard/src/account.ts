@@ -208,3 +208,60 @@ export function passwordHint(password: string): { ok: boolean; text: string } {
   if (password.length < 14) return { ok: true, text: "Long enough. A few more words make it stronger." };
   return { ok: true, text: "Strong length." };
 }
+
+// --- saved places, warnings and Telegram alerts -----------------------------------------
+
+export interface SavedPlace {
+  id: number;
+  label: string;
+  /** Rounded to about 1 km before it was stored. */
+  lat: number;
+  lon: number;
+  river_lat: number | null;
+  river_lon: number | null;
+  alerts_enabled: boolean;
+}
+
+export interface SavedPlaceOutlook extends SavedPlace {
+  level: string | null;
+  date: string | null;
+  followed_lat: number | null;
+  followed_lon: number | null;
+}
+
+export interface WarningItem {
+  source: "place" | "trip" | "location";
+  id: number | null;
+  name: string;
+  level: string;
+  date: string;
+  lat: number;
+  lon: number;
+  river_lat?: number;
+  river_lon?: number;
+}
+
+export interface Warnings {
+  items: WarningItem[];
+  unchecked: number;
+  checked_at: string;
+}
+
+export interface TelegramStatus {
+  connected: boolean;
+  first_name: string | null;
+  email_verified: boolean;
+  places: { id: number; label: string; alerts_enabled: boolean }[];
+  trips: { id: number; name: string; alerts_enabled: boolean }[];
+}
+
+export const listSavedPlaces = () => call<SavedPlace[]>("/me/places");
+export const savedPlacesOutlook = () => call<SavedPlaceOutlook[]>("/me/places/outlook");
+export const savePlace = (place: { label: string; lat: number; lon: number; river_lat?: number; river_lon?: number }) =>
+  call<SavedPlace>("/me/places", "POST", place);
+export const updateSavedPlace = (id: number, change: { label?: string; alerts_enabled?: boolean }) =>
+  call<SavedPlace>(`/me/places/${id}`, "PATCH", change);
+export const deleteSavedPlace = (id: number) => call<void>(`/me/places/${id}`, "DELETE");
+export const getWarnings = () => call<Warnings>("/me/warnings");
+export const getTelegramStatus = () => call<TelegramStatus>("/me/telegram");
+export const sendTelegramTest = () => call<{ message: string }>("/me/telegram/test", "POST");

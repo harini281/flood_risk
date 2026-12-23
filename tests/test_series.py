@@ -5,9 +5,11 @@ from datetime import date, timedelta
 
 import httpx
 import pytest
+import pytest_asyncio
 import respx
 
 from app.config import settings
+from app.db_models import Location
 from app.data_sources.openmeteo import OpenMeteoBusyError, OpenMeteoError
 from app.routes.public import public_rate_limit
 from app.services.series import build_series
@@ -16,10 +18,19 @@ from tests.test_alert_service import (  # noqa: F401  (fixtures are found by nam
     RIVER,
     _mock_send,
     tokens,
-    watched,
+    watched as confirmed_place,
 )
 
 TODAY = date(2026, 12, 23)
+
+
+@pytest_asyncio.fixture
+async def watched(session_factory, confirmed_place) -> int:
+    """The confirmed test place, shown publicly like a showcase river (only those are public)."""
+    async with session_factory() as session:
+        (await session.get(Location, confirmed_place)).kind = "showcase"
+        await session.commit()
+    return confirmed_place
 
 
 def _days(start: date, n: int) -> list[str]:

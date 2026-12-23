@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="River flood risk for any place on Earth: 7 day forecasts, rain and river flow charts, trip checks and Telegram alerts. Model estimates; follow official warnings." />
     <title>Flood risk map</title>
+    <script>
+      // Dark is the default look; set it before the page draws so it never flashes light.
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("flood-theme") === "light" ? "light" : "dark";
+      } catch {
+        document.documentElement.dataset.theme = "dark";
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

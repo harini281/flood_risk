@@ -18,7 +18,7 @@ When a language is correct, set its `"reviewed"` to `true` in `translations.json
 | 4 | Level name (`level_Watch`) | Watch | கண்காணிப்பு | නිරීක්ෂණය | |
 | 5 | Level name (`level_Warning`) | Warning | எச்சரிக்கை | අනතුරු ඇඟවීම | |
 | 6 | Level name (`level_Severe`) | Severe | கடுமையானது | දැඩි | |
-| 7 | Alert, forecast (`forecast`) | {p2} of forecasts show the river above its 2 year flood level, and {p5} above its 5 year flood level. | முன்னறிவிப்புகளில் {p2} ஆற்றின் நீர்மட்டம் 2 ஆண்டு வெள்ள மட்டத்திற்கு மேலும், {p5} 5 ஆண்டு வெள்ள மட்டத்திற்கு மேலும் இருக்கும் எனக் காட்டுகின்றன. | පුරෝකථනවලින් {p2}ක් ගඟ වසර 2 ගංවතුර මට්ටමට ඉහළින් ද, {p5}ක් වසර 5 ගංවතුර මට්ටමට ඉහළින් ද පෙන්වයි. | |
+| 7 | Alert, forecast (`forecast`) | What this means: {p2} of forecasts show the river above its 2 year flood level, and {p5} above its 5 year flood level. | முன்னறிவிப்புகளில் {p2} ஆற்றின் நீர்மட்டம் 2 ஆண்டு வெள்ள மட்டத்திற்கு மேலும், {p5} 5 ஆண்டு வெள்ள மட்டத்திற்கு மேலும் இருக்கும் எனக் காட்டுகின்றன. | පුරෝකථනවලින් {p2}ක් ගඟ වසර 2 ගංවතුර මට්ටමට ඉහළින් ද, {p5}ක් වසර 5 ගංවතුර මට්ටමට ඉහළින් ද පෙන්වයි. | |
 | 8 | Alert, forecast (second sentence) (`closest`) | The highest forecast reaches {pct}% of the 2 year level. | அதிகபட்ச முன்னறிவிப்பு 2 ஆண்டு வெள்ள மட்டத்தின் {pct}% ஐ அடைகிறது. | ඉහළම පුරෝකථනය වසර 2 ගංවතුර මට්ටමෙන් {pct}% දක්වා ළඟා වේ. | |
 | 9 | Alert, what to do (Watch) (`advice_Watch`) | What to do: check for updates and make sure you know your way to higher ground. | செய்ய வேண்டியது: புதிய தகவல்களைக் கவனியுங்கள், உயரமான இடத்திற்குச் செல்லும் வழியை அறிந்து கொள்ளுங்கள். | කළ යුතු දේ: යාවත්කාලීන තොරතුරු පරීක්ෂා කරන්න, උස් ස්ථානයකට යන මාර්ගය දැනගන්න. | |
 | 10 | Alert, what to do (Warning) (`advice_Warning`) | What to do: pack essentials, move valuables up and be ready to leave. | செய்ய வேண்டியது: அத்தியாவசியப் பொருட்களைத் தயார் செய்யுங்கள், பெறுமதியான பொருட்களை உயரத்தில் வையுங்கள், வெளியேறத் தயாராக இருங்கள். | කළ යුතු දේ: අත්‍යවශ්‍ය දෑ සූදානම් කරන්න, වටිනා දෑ ඉහළට ගෙන යන්න, පිටත්ව යාමට සූදානම් වන්න. | |
@@ -39,11 +39,11 @@ When a language is correct, set its `"reviewed"` to `true` in `translations.json
 Warning alert for a place in Sri Lanka:
 
 ```text
-Flood alert for Hanwella
+◆ Flood alert for Hanwella
 Level: Warning
 Date: 2026-12-21
 
-64% of forecasts show the river above its 2 year flood level, and 30% above its 5 year flood level. The highest forecast reaches 131% of the 2 year level.
+What this means: 64% of forecasts show the river above its 2 year flood level, and 30% above its 5 year flood level. The highest forecast reaches 131% of the 2 year level.
 What to do: pack essentials, move valuables up and be ready to leave.
 
 Follow official warnings from your national disaster authority, the Disaster Management Centre (DMC).
@@ -53,7 +53,7 @@ Send /stop to stop these alerts.
 All clear:
 
 ```text
-All clear for Hanwella
+● All clear for Hanwella
 The flood risk forecast for the next 7 days is back to Low.
 Water can stay high for a while, so take care near the river.
 
@@ -76,7 +76,7 @@ Send /stop to stop these alerts.
 Warning alert for a place in Sri Lanka:
 
 ```text
-Hanwella இற்கான வெள்ள எச்சரிக்கை
+◆ Hanwella இற்கான வெள்ள எச்சரிக்கை
 நிலை: எச்சரிக்கை
 திகதி: 2026-12-21
 
@@ -90,7 +90,7 @@ Hanwella இற்கான வெள்ள எச்சரிக்கை
 All clear:
 
 ```text
-Hanwella இற்கான வெள்ள அபாயம் நீங்கியது
+● Hanwella இற்கான வெள்ள அபாயம் நீங்கியது
 அடுத்த 7 நாட்களுக்கான வெள்ள அபாய முன்னறிவிப்பு மீண்டும் குறைந்த நிலைக்கு வந்துள்ளது.
 நீர்மட்டம் சிறிது காலம் உயர்வாக இருக்கலாம், எனவே ஆற்றின் அருகில் கவனமாக இருங்கள்.
 
@@ -113,7 +113,7 @@ Hanwella இற்கான வெள்ள எச்சரிக்கைகள
 Warning alert for a place in Sri Lanka:
 
 ```text
-Hanwella සඳහා ගංවතුර අනතුරු ඇඟවීම
+◆ Hanwella සඳහා ගංවතුර අනතුරු ඇඟවීම
 මට්ටම: අනතුරු ඇඟවීම
 දිනය: 2026-12-21
 
@@ -127,7 +127,7 @@ Hanwella සඳහා ගංවතුර අනතුරු ඇඟවීම
 All clear:
 
 ```text
-Hanwella සඳහා ගංවතුර අවදානම පහව ගොස් ඇත
+● Hanwella සඳහා ගංවතුර අවදානම පහව ගොස් ඇත
 ඉදිරි දින 7 සඳහා ගංවතුර අවදානම් පුරෝකථනය නැවතත් අඩු මට්ටමට පැමිණ ඇත.
 ජල මට්ටම ටික කලක් ඉහළින් පැවතිය හැකි බැවින් ගඟ අසල ප්‍රවේශම් වන්න.
 

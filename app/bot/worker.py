@@ -16,7 +16,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.alerts import telegram
-from app.bot.commands import SLOW_DOWN, RateLimiter, handle_message
+from app.bot.commands import SLOW_DOWN, RateLimiter, buttons_for, handle_callback, handle_message
 from app.db_models import BotState, TelegramChat, utcnow
 
 logger = logging.getLogger("bot")
@@ -27,7 +27,7 @@ OFFSET_KEY = "telegram_update_offset"
 
 async def get_updates(offset: int | None) -> list[dict[str, Any]]:
     """Wait up to LONG_POLL_SECONDS for new messages to the bot."""
-    payload: dict[str, Any] = {"timeout": LONG_POLL_SECONDS, "allowed_updates": ["message"]}
+    payload: dict[str, Any] = {"timeout": LONG_POLL_SECONDS, "allowed_updates": ["message", "callback_query"]}
     if offset is not None:
         payload["offset"] = offset
     return await telegram._call("getUpdates", payload, timeout=LONG_POLL_SECONDS + 15)
@@ -65,20 +65,42 @@ async def process_update(
     update: dict[str, Any],
     limiter: RateLimiter,
     send: Callable = telegram.send_message,
+    answer: Callable = telegram.answer_callback,
 ) -> None:
-    """Record the chat, then reply, unless the chat is over its rate limit."""
-    message = update.get("message")
+    """Record the chat, then reply, unless the chat is over its rate limit.
+
+    Handles both messages and presses on the bot's inline buttons (callback queries)."""
+    callback = update.get("callback_query")
+    if callback and callback.get("message", {}).get("chat"):
+        message = {**callback["message"], "from": callback.get("from", {}), "text": f"[button] {callback.get('data', '')}"}
+        try:
+            await answer(callback["id"])
+        except telegram.TelegramError as exc:
+            logger.warning("Answering a button press failed: %s", exc)
+    else:
+        message = update.get("message")
+        callback = None
     if not message or "chat" not in message:
         return
     chat_id = str(message["chat"]["id"])
+    buttons = None
     async with sessions() as session:
         await record_chat(session, message)
         verdict = limiter.allow(chat_id)
         if verdict == "drop":
             return
-        reply = SLOW_DOWN if verdict == "warn" else await handle_message(session, chat_id, message.get("text"))
+        if verdict == "warn":
+            reply = SLOW_DOWN
+        elif callback:
+            reply = await handle_callback(session, chat_id, callback.get("data"))
+        else:
+            reply = await handle_message(session, chat_id, message.get("text"))
+            buttons = buttons_for(message.get("text"))
     try:
-        await send(chat_id, reply)
+        if buttons:
+            await send(chat_id, reply, buttons=buttons)
+        else:
+            await send(chat_id, reply)
     except telegram.TelegramError as exc:  # never contains the token
         logger.warning("Reply to a chat failed: %s", exc)
 

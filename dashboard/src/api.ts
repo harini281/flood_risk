@@ -201,3 +201,12 @@ export const searchPlacesPublic = (query: string) =>
 export function placeLabel(p: Place): string {
   return [p.name, p.region, p.country].filter(Boolean).join(", ");
 }
+
+/** The fixed "what to do" checklist per level, and whether an expert has reviewed it. */
+export interface Checklist {
+  levels: Record<string, string[]>;
+  reviewed_by: string | null;
+  reviewed_on: string | null;
+}
+
+export const fetchChecklist = () => request<Checklist>("/public/prepare");

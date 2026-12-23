@@ -14,7 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.templates import LANGUAGES, OFFICIAL_WARNINGS, is_reviewed
 from app.accounts import tokens
-from app.db_models import Location, LocationRisk, Subscriber, Trip, User, utcnow
+from app.alerts import prepare
+from app.db_models import Location, LocationRisk, Subscriber, Trip, User, UserPlace, utcnow
 
 LANGUAGE_NAMES = {"en": "English", "ta": "Tamil", "si": "Sinhala"}
 
@@ -183,20 +184,59 @@ async def _stop(session: AsyncSession, chat_id: str) -> str:
     ).scalars().all()
     for sub in subs:
         sub.active = False
-    # Trip alerts for the account linked to this chat stop too.
+    # Trip and saved-place alerts for the account linked to this chat stop too.
+    linked_user = select(User.id).where(User.telegram_chat_id == chat_id)
     trips = (
         await session.execute(
             update(Trip)
-            .where(Trip.alerts_enabled.is_(True), Trip.user_id.in_(select(User.id).where(User.telegram_chat_id == chat_id)))
+            .where(Trip.alerts_enabled.is_(True), Trip.user_id.in_(linked_user))
+            .values(alerts_enabled=False)
+        )
+    ).rowcount or 0
+    places = (
+        await session.execute(
+            update(UserPlace)
+            .where(UserPlace.alerts_enabled.is_(True), UserPlace.user_id.in_(linked_user))
             .values(alerts_enabled=False)
         )
     ).rowcount or 0
     await session.commit()
-    if trips and not subs:
-        return f"Stopped: trip alerts are off ({trips} trip{'s' if trips != 1 else ''}). Turn them on again on the dashboard."
-    if not subs:
+    if not (subs or trips or places):
         return "You were not subscribed to any alerts. Nothing to stop."
-    return f"Stopped: you will get no more alerts in this chat ({len(subs)} place{'s' if len(subs) != 1 else ''}). Send /subscribe to start again."
+    parts = []
+    if subs:
+        parts.append(f"{len(subs)} place{'s' if len(subs) != 1 else ''} you subscribed to")
+    if places:
+        parts.append(f"{places} saved place{'s' if places != 1 else ''}")
+    if trips:
+        parts.append(f"{trips} trip{'s' if trips != 1 else ''}")
+    return (
+        f"Stopped: you will get no more alerts in this chat ({', '.join(parts)}). "
+        "Send /subscribe, or turn alerts on again on the dashboard, to start again."
+    )
+
+
+async def _saved_places(session: AsyncSession, chat_id: str) -> list[str]:
+    """One line per saved place of the account linked to this chat."""
+    from app.services.place_service import PROVIDER_ERRORS, place_highest
+
+    places = (
+        await session.execute(
+            select(UserPlace).join(User, User.id == UserPlace.user_id).where(User.telegram_chat_id == chat_id).order_by(UserPlace.id)
+        )
+    ).scalars().all()
+    lines = []
+    for place in places:
+        try:
+            best = await place_highest(session, place)
+        except PROVIDER_ERRORS:
+            lines.append(f"{place.label} (saved place): forecast unavailable right now")
+            continue
+        lines.append(
+            f"{place.label} (saved place): {best['level']} (on {best['date']})" if best
+            else f"{place.label} (saved place): no forecast yet"
+        )
+    return lines
 
 
 async def _status(session: AsyncSession, chat_id: str) -> str:
@@ -209,9 +249,11 @@ async def _status(session: AsyncSession, chat_id: str) -> str:
             .order_by(Location.id)
         )
     ).all()
-    if not rows:
-        return "You do not follow any places. Send /locations to see them."
+    saved = await _saved_places(session, chat_id)
+    if not rows and not saved:
+        return "You do not follow any places. Send /locations to see them, or save places on the dashboard."
     lines = ["Current flood risk, highest level in the next 7 days:"]
+    lines += saved
     for loc, risk in rows:
         name = " ".join(loc.name.split())
         if risk is None:
@@ -245,6 +287,51 @@ async def handle_message(session: AsyncSession, chat_id: str, text: str | None) 
     if command == "/status":
         return await _status(session, chat_id)
     return UNKNOWN
+
+
+CHECK_A_PLACE = "\n".join([
+    "To check a place: send /locations to see the places you can follow, then /subscribe <id>.",
+    "On the dashboard you can check any point on Earth, save your own places and get alerts for them here.",
+])
+
+
+def what_to_do(level: str) -> str:
+    """The fixed checklist for a level, marked as a draft until it has been reviewed."""
+    if level not in ("Low", "Watch", "Warning", "Severe"):
+        level = "Watch"
+    review = prepare.review_status()
+    lines = [f"What to do at {level}:"]
+    lines += [f"- {step}" for step in prepare.checklist(level)]
+    if not review.get("reviewed_by"):
+        lines += ["", "This checklist is a draft and has not yet been reviewed by a disaster-management expert."]
+    lines += ["", f"{OFFICIAL_WARNINGS}."]
+    return "\n".join(lines)
+
+
+async def handle_callback(session: AsyncSession, chat_id: str, data: str | None) -> str:
+    """The reply to a press on one of the bot's inline buttons."""
+    data = (data or "").strip()
+    if data.startswith("prepare:"):
+        return what_to_do(data.split(":", 1)[1])
+    if data == "stop":
+        return await _stop(session, chat_id)
+    if data == "status":
+        return await _status(session, chat_id)
+    if data == "check":
+        return CHECK_A_PLACE
+    if data == "help":
+        return HELP
+    return UNKNOWN
+
+
+def buttons_for(text: str | None) -> list | None:
+    """Inline buttons to send with the reply to a message: the welcome after a plain /start."""
+    from app.alerts.telegram import welcome_buttons
+
+    parts = (text or "").strip().split()
+    if parts and parts[0].split("@", 1)[0].lower() in ("/start", "/help") and len(parts) == 1:
+        return welcome_buttons()
+    return None
 
 
 class RateLimiter:

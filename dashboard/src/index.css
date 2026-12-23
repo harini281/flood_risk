@@ -21,37 +21,37 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #e8eaef;
-    --muted: #a5adbb;
-    --line: #2f3746;
-    --bg: #11151c;
-    --card: #1a2029;
-    --accent: #8fb8ff;
-    --on-accent: #0b1730;
-    --telegram: #3d9be0;
-    --warn-bg: #3a3014;
-    --warn-line: #d9a400;
-    --error-bg: #3b1a1d;
-    --error-line: #ff6b6b;
-    --ok-bg: #16301f;
-    --ok-line: #5cc27a;
-    --subtle: #222a36;
-    --field-line: #5b6475;
-    --skeleton: #262e3a;
-    --shadow: none;
-    color-scheme: dark;
-  }
+/* Dark is the default (set on <html> before the page draws); light is a choice. */
+:root[data-theme="dark"] {
+  --text: #e8eaef;
+  --muted: #a5adbb;
+  --line: #2f3746;
+  --bg: #11151c;
+  --card: #1a2029;
+  --accent: #8fb8ff;
+  --on-accent: #0b1730;
+  --telegram: #3d9be0;
+  --warn-bg: #3a3014;
+  --warn-line: #d9a400;
+  --error-bg: #3b1a1d;
+  --error-line: #ff6b6b;
+  --ok-bg: #16301f;
+  --ok-line: #5cc27a;
+  --subtle: #222a36;
+  --field-line: #5b6475;
+  --skeleton: #262e3a;
+  --shadow: none;
+  --leaflet-bg: #1b2230;
+  color-scheme: dark;
+}
 
-  /* Darker map tiles, so the map does not glare; markers and cells keep their colours. */
-  .leaflet-tile-pane {
-    filter: brightness(0.75) contrast(1.1) saturate(0.85);
-  }
+/* Darker map tiles, so the map does not glare; markers and cells keep their colours. */
+:root[data-theme="dark"] .leaflet-tile-pane {
+  filter: brightness(0.75) contrast(1.1) saturate(0.85);
+}
 
-  .leaflet-container {
-    background: #1b2230;
-  }
+:root[data-theme="dark"] .leaflet-container {
+  background: var(--leaflet-bg);
 }
 
 * {
@@ -1340,4 +1340,512 @@ tbody th {
   color: var(--text);
   font: inherit;
   font-size: 0.85rem;
+}
+
+/* --- UX v2: header tools, footer links ----------------------------------------- */
+.header-tools {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.theme-toggle {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin-top: 0.5rem;
+}
+
+/* --- landing page ---------------------------------------------------------------- */
+.landing {
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.hero {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  padding: 2rem 0 1rem;
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.hero h1 {
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
+  line-height: 1.1;
+  margin: 0 0 1rem;
+  text-wrap: balance;
+}
+
+.hero-lead {
+  font-size: 1.15rem;
+  color: var(--muted);
+  max-width: 34rem;
+}
+
+.hero-actions,
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.button-large {
+  font-size: 1.05rem;
+  padding: 0.8rem 1.3rem;
+  white-space: nowrap;
+}
+
+.hero-search {
+  max-width: 30rem;
+}
+
+.hero-globe {
+  display: flex;
+  justify-content: center;
+}
+
+.location-ask {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  max-width: 34rem;
+}
+
+.feature {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  padding: 2.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 900px) {
+  .feature {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .feature-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.feature h2 {
+  margin-top: 0;
+  text-wrap: balance;
+}
+
+.feature > * {
+  min-width: 0;
+}
+
+.screenshot {
+  margin: 0;
+}
+
+.screenshot img {
+  width: 100%;
+  height: auto;
+  max-height: 32rem;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: block;
+}
+
+.screenshot figcaption,
+.message-sample figcaption {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+}
+
+.my-location .notice {
+  margin-top: 0.75rem;
+}
+
+.message-sample {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 14px 14px 14px 4px;
+  padding: 1rem 1.2rem;
+  max-width: 30rem;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.message-sample pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  margin: 0;
+}
+
+.feature-how ul {
+  padding-left: 1.2rem;
+}
+
+.landing-official {
+  font-size: 1.05rem;
+  padding: 1.5rem 0 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* --- the 3D globe ------------------------------------------------------------------ */
+.globe {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+}
+
+.globe:active {
+  cursor: grabbing;
+}
+
+.globe:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.globe-sea-light {
+  stop-color: #2a5c8f;
+}
+
+.globe-sea-dark {
+  stop-color: #0d2440;
+}
+
+.globe-land {
+  fill: #3f6b4f;
+  stroke: #2b4a37;
+  stroke-width: 0.5;
+}
+
+.globe-graticule {
+  fill: none;
+  stroke: rgb(255 255 255 / 12%);
+  stroke-width: 0.6;
+}
+
+.globe-rim {
+  fill: none;
+  stroke: rgb(143 184 255 / 45%);
+  stroke-width: 1.5;
+}
+
+.globe-pin circle {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.globe-pin text {
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.globe-pin:focus-visible circle {
+  stroke: #ffd54f;
+  stroke-width: 3;
+}
+
+.globe-you circle:first-child {
+  fill: #fff;
+  stroke: #0b1730;
+  stroke-width: 2;
+}
+
+.globe-you-ring {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  opacity: 0.6;
+}
+
+/* --- warnings ----------------------------------------------------------------------- */
+.warning-banner {
+  --level-colour: #f5c342;
+  --level-text: #1a1a1a;
+  background: color-mix(in srgb, var(--level-colour) 18%, var(--card));
+  border-bottom: 3px solid var(--level-colour);
+  padding: 0.6rem 1rem;
+}
+
+.warning-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.warning-icon,
+.status-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--level-colour);
+  color: var(--level-text);
+  font-weight: 700;
+  flex: none;
+}
+
+.warning-text {
+  margin: 0;
+  flex: 1 1 16rem;
+}
+
+.warning-source {
+  color: var(--muted);
+}
+
+.warning-action {
+  white-space: nowrap;
+}
+
+.warning-more {
+  max-width: 72rem;
+  margin: 0.3rem auto 0;
+}
+
+.warning-urgent {
+  background: var(--level-colour);
+  color: var(--level-text);
+}
+
+.warning-urgent .warning-icon {
+  background: var(--level-text);
+  color: var(--level-colour);
+}
+
+.warning-urgent .warning-source,
+.warning-urgent a,
+.warning-urgent .link-button {
+  color: inherit;
+}
+
+.status-card {
+  --level-colour: #f5c342;
+  --level-text: #1a1a1a;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  border: 2px solid var(--level-colour);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--level-colour) 14%, var(--card));
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+}
+
+.status-card .status-icon {
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.4rem;
+}
+
+.status-card > div {
+  flex: 1 1 18rem;
+}
+
+.status-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+  text-wrap: balance;
+}
+
+.status-urgent {
+  border-width: 3px;
+}
+
+.sample-tag {
+  display: inline-block;
+  background: #fff;
+  color: #1a1a1a;
+  border: 1px dashed #1a1a1a;
+  border-radius: 4px;
+  padding: 0 0.35rem;
+  margin-right: 0.35rem;
+  font-weight: 700;
+}
+
+/* A gentle pulse on Warning and Severe, only for people who have not asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .warning-urgent .warning-icon,
+  .status-urgent .status-icon {
+    animation: level-pulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes level-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--level-colour) 70%, transparent);
+    }
+
+    50% {
+      box-shadow: 0 0 0 8px color-mix(in srgb, var(--level-colour) 0%, transparent);
+    }
+  }
+}
+
+/* --- the checklist dialog ------------------------------------------------------- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 55%);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 2000;
+}
+
+.dialog {
+  background: var(--card);
+  color: var(--text);
+  border-radius: var(--radius);
+  max-width: 34rem;
+  width: 100%;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+}
+
+.dialog h2:focus {
+  outline: none;
+}
+
+.official-line {
+  font-weight: 600;
+}
+
+/* --- saved places, overview and Telegram ------------------------------------------- */
+.your-overview h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.overview-list,
+.saved-places,
+.toggle-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.overview-list li,
+.saved-places li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.saved-places li {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 0.75rem 1rem;
+}
+
+.toggle {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.tag-muted {
+  background: var(--subtle);
+  color: var(--muted);
+}
+
+.connect-steps {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 700px) {
+  .connect-steps {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+}
+
+.qr {
+  margin: 0;
+  text-align: center;
+}
+
+.qr img {
+  width: 180px;
+  height: 180px;
+  background: #fff;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.empty-state {
+  border: 1px dashed var(--field-line);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  text-align: center;
+  background: var(--card);
+}
+
+.save-place {
+  margin-top: 1rem;
+}
+
+@media (max-width: 600px) {
+  .header-tools {
+    order: 3;
+  }
+
+  .hero {
+    padding-top: 1rem;
+  }
+
+  .button-large {
+    flex: 1 1 100%;
+    text-align: center;
+  }
 }

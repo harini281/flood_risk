@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     false,
+    true,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -289,6 +290,43 @@ class TripAlertSent(Base):
     level: Mapped[str] = mapped_column(String(20), nullable=False)
     risk_date: Mapped[date] = mapped_column(Date, nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False)  # "alert" or "all_clear"
+    status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
+    error: Mapped[str | None] = mapped_column(String)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class UserPlace(Base):
+    """A place a signed-in user saved ("Home", "Work"). Private to its owner.
+
+    The position is rounded to 2 decimal places (about 1 km) before it is stored, so a
+    saved place never pins down an exact address.
+    """
+
+    __tablename__ = "user_places"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    label: Mapped[str] = mapped_column(String(60), nullable=False)
+    lat: Mapped[float] = mapped_column(Float, nullable=False)
+    lon: Mapped[float] = mapped_column(Float, nullable=False)
+    # The river cell chosen in the explorer; None means the nearest cell.
+    river_lat: Mapped[float | None] = mapped_column(Float)
+    river_lon: Mapped[float | None] = mapped_column(Float)
+    # Telegram alerts for this place, if the owner has linked Telegram.
+    alerts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PlaceAlertSent(Base):
+    """One saved-place alert we tried to send, for the send rules."""
+
+    __tablename__ = "place_alerts_sent"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    place_id: Mapped[int] = mapped_column(ForeignKey("user_places.id", ondelete="CASCADE"), nullable=False, index=True)
+    level: Mapped[str] = mapped_column(String(20), nullable=False)
+    risk_date: Mapped[date] = mapped_column(Date, nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # "alert", "all_clear" or "test"
     status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
     error: Mapped[str | None] = mapped_column(String)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
