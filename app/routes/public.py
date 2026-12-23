@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.branding import brand_dict
 from app.db import get_session
 from app.db_models import AlertSent, JobRun, Location, PlaceAlertSent, RiskSnapshot, TripAlertSent, utcnow
 from app.alerts import prepare
@@ -244,6 +245,12 @@ async def _activity(session: AsyncSession, since: datetime) -> dict[str, int]:
             elif kind in counts:
                 counts[kind] += n
     return counts
+
+
+@router.get("/brand")
+async def public_brand() -> dict[str, str]:
+    """The client's branding: name, logo, primary colour and contact line. No secrets."""
+    return brand_dict()
 
 
 @router.get("/overview")

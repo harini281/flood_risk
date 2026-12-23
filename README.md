@@ -504,6 +504,53 @@ were removed from the live data; their backtests and results above are unchanged
 |---|---|---|---|
 | ![Landing page](docs/screenshots/landing.png) | ![The explorer for your location](docs/screenshots/my-location.png) | ![Warning banner and status cards with sample data](docs/screenshots/warnings-sample.png) | ![Telegram alerts page with a QR code](docs/screenshots/telegram.png) |
 
+## Branding, languages, situation reports and accessibility
+
+**Branding.** One config, `app/branding.py`, set with these lines in `.env`:
+
+```bash
+BRAND_NAME=Flood Intelligence        # organisation name
+BRAND_LOGO_URL=                      # an https:// URL, or a path such as /brand/logo.svg
+BRAND_PRIMARY_COLOUR=#1f8fb3         # #RRGGBB; colours the brand mark and report header
+BRAND_CONTACT=                       # e.g. "Duty desk: +94 11 000 0000"
+```
+
+The API serves it at `GET /public/brand`, and the dashboard header, footer, browser tab,
+situation reports, Telegram messages (a sign-off line before the official-warnings line) and
+account emails all read it from there. Restart the API after changing it; the dashboard does
+not need rebuilding. Nothing else names the organisation. Unsafe values are dropped: only
+`https://` or same-site logo paths, and only `#RRGGBB` colours.
+
+**Languages.** A switcher in the header offers English, Sinhala and Tamil for the main
+interface text (navigation, header, status line, footer, Command Centre). The text lives in
+`dashboard/src/locales/`. Sinhala and Tamil are drafts marked `"reviewed": false`, so until a
+native speaker checks them and sets `reviewed` to `true`, the interface stays in English with a
+small "translation under review" note. Nothing is machine-translated at runtime, and level
+words (Low, Watch, Warning, Severe) and warning text are never in the translation files.
+
+**Situation report.** "Download situation report (PDF)" on the Command Centre and on each
+place page opens a print-ready report (`#/report`, or `#/report/<id>` for one river) and the
+browser's print dialog, where "Save as PDF" makes the file. It has the brand and contact, when
+it was generated and the data time, the counts at each level, a top risks table, the river's
+hydrograph and daily table (for a place), the data sources, and the official-warnings line.
+Printing any page uses a white, paper-friendly layout without the app's frame.
+
+**Trust details.** Each Command Centre panel ends with its source and data time, and terms
+such as "2 year flood level" are explained in one line where they first appear.
+
+| Command Centre, light theme | Situation report |
+|---|---|
+| ![Command Centre in the light theme, with sources under each panel](docs/screenshots/command-centre-light.png) | ![Situation report for one river: brand, times, hydrograph, daily table, counts, top risks, sources](docs/screenshots/report.png) |
+
+**Accessibility (WCAG 2.1 AA).**
+- `npm test` runs axe-core on every page with sample data (names, labels, roles, headings,
+  landmarks, tables, ARIA), plus a control test that proves the check catches problems.
+- `npm run a11y` runs axe-core in a real browser, including colour contrast, on every public
+  page in both themes. It needs the app running and Chrome or Edge, and exits 1 on any serious
+  or critical problem.
+- Every level is a word and a symbol as well as a colour; focus outlines are always visible;
+  small text is at least 14px; animations stop when the device asks for less motion.
+
 ## Accounts and trip planner
 
 Signed-in users can plan a trip and see the flood risk along it. Anyone can still use the

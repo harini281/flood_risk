@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import type { FloodLevels, ForecastDay, Series } from "../api";
 import { axisTick } from "../format";
 import { heaviestHours, placeTimeToDate, summaryCards, type Trend } from "../hydro";
-import { COLOURS, dayLabel, isRiskLevel, LEVELS, SYMBOLS, TEXT_ON, type WorldSummary } from "../risk";
+import { COLOURS, dayLabel, isRiskLevel, LEVELS, localTime, SYMBOLS, TEXT_ON, type WorldSummary } from "../risk";
 import { useChartColours } from "../theme";
 import { useUnits } from "../units";
 import { LevelBadge } from "./LevelBadge";
@@ -172,5 +172,19 @@ export function WorldSummaryBar({ summary, scope }: { summary: WorldSummary; sco
         measured river levels.
       </p>
     </section>
+  );
+}
+
+/** One quiet line saying where a panel's numbers come from and how old they are. */
+export function PanelSource({ source, time }: { source: string; time?: string | null }) {
+  return (
+    <p className="panel-source">
+      Source: {source}
+      {time ? (
+        <>
+          {" · "}Data time: <time dateTime={time}>{localTime(time)}</time>
+        </>
+      ) : null}
+    </p>
   );
 }

@@ -46,6 +46,7 @@ Date: 2026-12-21
 What this means: 64% of forecasts show the river above its 2 year flood level, and 30% above its 5 year flood level. The highest forecast reaches 131% of the 2 year level.
 What to do: pack essentials, move valuables up and be ready to leave.
 
+Flood Intelligence
 Follow official warnings from your national disaster authority, the Disaster Management Centre (DMC).
 Send /stop to stop these alerts.
 ```
@@ -57,6 +58,7 @@ All clear:
 The flood risk forecast for the next 7 days is back to Low.
 Water can stay high for a while, so take care near the river.
 
+Flood Intelligence
 Follow official warnings from your national disaster authority, the Disaster Management Centre (DMC).
 Send /stop to stop these alerts.
 ```
@@ -67,6 +69,7 @@ Test message:
 TEST, not a real warning
 Flood alerts for Hanwella will arrive in this chat.
 
+Flood Intelligence
 Follow official warnings from your national disaster authority, the Disaster Management Centre (DMC).
 Send /stop to stop these alerts.
 ```
@@ -83,6 +86,7 @@ Warning alert for a place in Sri Lanka:
 முன்னறிவிப்புகளில் 64% ஆற்றின் நீர்மட்டம் 2 ஆண்டு வெள்ள மட்டத்திற்கு மேலும், 30% 5 ஆண்டு வெள்ள மட்டத்திற்கு மேலும் இருக்கும் எனக் காட்டுகின்றன. அதிகபட்ச முன்னறிவிப்பு 2 ஆண்டு வெள்ள மட்டத்தின் 131% ஐ அடைகிறது.
 செய்ய வேண்டியது: அத்தியாவசியப் பொருட்களைத் தயார் செய்யுங்கள், பெறுமதியான பொருட்களை உயரத்தில் வையுங்கள், வெளியேறத் தயாராக இருங்கள்.
 
+Flood Intelligence
 உங்கள் நாட்டின் தேசிய அனர்த்த முகாமைத்துவ அதிகாரசபையான அனர்த்த முகாமைத்துவ நிலையத்தின் (DMC) உத்தியோகபூர்வ எச்சரிக்கைகளைப் பின்பற்றுங்கள்.
 இந்த எச்சரிக்கைகளை நிறுத்த /stop என அனுப்புங்கள்.
 ```
@@ -94,6 +98,7 @@ All clear:
 அடுத்த 7 நாட்களுக்கான வெள்ள அபாய முன்னறிவிப்பு மீண்டும் குறைந்த நிலைக்கு வந்துள்ளது.
 நீர்மட்டம் சிறிது காலம் உயர்வாக இருக்கலாம், எனவே ஆற்றின் அருகில் கவனமாக இருங்கள்.
 
+Flood Intelligence
 உங்கள் நாட்டின் தேசிய அனர்த்த முகாமைத்துவ அதிகாரசபையான அனர்த்த முகாமைத்துவ நிலையத்தின் (DMC) உத்தியோகபூர்வ எச்சரிக்கைகளைப் பின்பற்றுங்கள்.
 இந்த எச்சரிக்கைகளை நிறுத்த /stop என அனுப்புங்கள்.
 ```
@@ -104,6 +109,7 @@ Test message:
 TEST, not a real warning (சோதனை, இது உண்மையான எச்சரிக்கை அல்ல)
 Hanwella இற்கான வெள்ள எச்சரிக்கைகள் இந்த உரையாடலில் வந்து சேரும்.
 
+Flood Intelligence
 உங்கள் நாட்டின் தேசிய அனர்த்த முகாமைத்துவ அதிகாரசபையான அனர்த்த முகாமைத்துவ நிலையத்தின் (DMC) உத்தியோகபூர்வ எச்சரிக்கைகளைப் பின்பற்றுங்கள்.
 இந்த எச்சரிக்கைகளை நிறுத்த /stop என அனுப்புங்கள்.
 ```
@@ -120,6 +126,7 @@ Warning alert for a place in Sri Lanka:
 පුරෝකථනවලින් 64%ක් ගඟ වසර 2 ගංවතුර මට්ටමට ඉහළින් ද, 30%ක් වසර 5 ගංවතුර මට්ටමට ඉහළින් ද පෙන්වයි. ඉහළම පුරෝකථනය වසර 2 ගංවතුර මට්ටමෙන් 131% දක්වා ළඟා වේ.
 කළ යුතු දේ: අත්‍යවශ්‍ය දෑ සූදානම් කරන්න, වටිනා දෑ ඉහළට ගෙන යන්න, පිටත්ව යාමට සූදානම් වන්න.
 
+Flood Intelligence
 ඔබේ රටේ ජාතික ආපදා කළමනාකරණ අධිකාරිය වන ආපදා කළමනාකරණ මධ්‍යස්ථානයේ (DMC) නිල අනතුරු ඇඟවීම් අනුගමනය කරන්න.
 මෙම අනතුරු ඇඟවීම් නැවැත්වීමට /stop යවන්න.
 ```
@@ -131,6 +138,7 @@ All clear:
 ඉදිරි දින 7 සඳහා ගංවතුර අවදානම් පුරෝකථනය නැවතත් අඩු මට්ටමට පැමිණ ඇත.
 ජල මට්ටම ටික කලක් ඉහළින් පැවතිය හැකි බැවින් ගඟ අසල ප්‍රවේශම් වන්න.
 
+Flood Intelligence
 ඔබේ රටේ ජාතික ආපදා කළමනාකරණ අධිකාරිය වන ආපදා කළමනාකරණ මධ්‍යස්ථානයේ (DMC) නිල අනතුරු ඇඟවීම් අනුගමනය කරන්න.
 මෙම අනතුරු ඇඟවීම් නැවැත්වීමට /stop යවන්න.
 ```
@@ -141,6 +149,7 @@ Test message:
 TEST, not a real warning (පරීක්ෂණයකි, සැබෑ අනතුරු ඇඟවීමක් නොවේ)
 Hanwella සඳහා ගංවතුර අනතුරු ඇඟවීම් මෙම කතාබහට ලැබෙනු ඇත.
 
+Flood Intelligence
 ඔබේ රටේ ජාතික ආපදා කළමනාකරණ අධිකාරිය වන ආපදා කළමනාකරණ මධ්‍යස්ථානයේ (DMC) නිල අනතුරු ඇඟවීම් අනුගමනය කරන්න.
 මෙම අනතුරු ඇඟවීම් නැවැත්වීමට /stop යවන්න.
 ```

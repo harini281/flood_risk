@@ -62,6 +62,12 @@ export function detectDevice(): DeviceInfo {
   };
 }
 
+/** Which columns get a name label: rivers at Watch or above, and the selected one. Labelling
+ *  every river crowds the world view until names overlap and get cut off. */
+export function labelled<T extends { id: number; level: string | null }>(columns: T[], selected?: number | null): T[] {
+  return columns.filter((c) => c.id === selected || (c.level !== null && c.level !== "Low"));
+}
+
 /** Column height in metres for a % of the 2 year level: 100% is 600 km tall on the world view. */
 export const METRES_PER_PCT = 6000;
 export function columnHeight(pct: number | null | undefined, scale = 1): number {

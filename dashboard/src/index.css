@@ -1333,7 +1333,8 @@ tbody th {
   margin-left: auto;
 }
 
-.unit-toggle select {
+.unit-toggle select,
+.header-tools .tool-select select {
   padding: 0.2rem 0.3rem;
   border: 1px solid var(--field-line);
   border-radius: var(--radius);
@@ -2471,4 +2472,338 @@ nav a:active {
   .replay-label strong {
     font-size: 1.1rem;
   }
+}
+
+/* --- institutional style (client polish) -------------------------------------------
+   Calmer and more official: no glows, flatter panels, higher text contrast, larger small
+   text, one button hierarchy, and the client's brand colour on the brand mark only. */
+:root {
+  --brand: #1f8fb3;
+  --muted: #3f4a5a;
+  --glow: none;
+}
+
+:root[data-theme="dark"] {
+  --muted: #c3cedd;
+  --line: #2a3a58;
+  --glow: none;
+  --panel-bg: #0d182c;
+  --accent: #5cc8e6;
+}
+
+html,
+body {
+  font-size: 17px;
+}
+
+.brand-mark {
+  background: var(--brand);
+  box-shadow: none;
+  border-radius: 4px;
+}
+
+.brand-logo {
+  height: 1.8rem;
+  width: auto;
+  max-width: 10rem;
+  object-fit: contain;
+}
+
+.status-dot,
+.status-dot-warn {
+  box-shadow: none;
+}
+
+/* Small text never below 14px. */
+.status-line,
+.kpi-label,
+.kpi-note,
+.panel-source,
+.legend,
+.footer-links,
+.tool-label,
+small {
+  font-size: max(0.85rem, 14px);
+}
+
+/* Cards: one neutral frame; the level is shown by its symbol and word, not a coloured bar. */
+.kpi {
+  border-top: 1px solid var(--line);
+  border-left: 4px solid var(--kpi-colour);
+  box-shadow: none;
+}
+
+.panel,
+.card {
+  box-shadow: none;
+}
+
+/* Button hierarchy: primary (filled), secondary (outlined), link. The header's Sign up is
+   a primary button like every other main action. */
+.user-menu .button:not(.button-secondary) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.button:hover {
+  filter: none;
+  text-decoration: underline;
+}
+
+/* Header tools: visible labels above each control. */
+.header-tools {
+  align-items: flex-end;
+}
+
+.tool-select {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.tool-label {
+  color: var(--muted);
+  line-height: 1.1;
+}
+
+.unit-toggle {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.theme-toggle {
+  white-space: nowrap;
+}
+
+.translation-note {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  background: var(--subtle);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.footer-brand {
+  margin: 0.25rem 0;
+  color: var(--muted);
+}
+
+/* Each panel's data time and source, in one quiet line. */
+.panel-source {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+
+/* A one-line explanation of a technical term. */
+.glossary {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+/* Strong, consistent keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Phone: the header becomes two tidy rows, and KPI cards sit two to a row, small. */
+@media (max-width: 640px) {
+  .header-tools {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .tool-label {
+    font-size: 12px;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi-value {
+    font-size: 1.6rem;
+  }
+}
+
+/* --- situation report ---------------------------------------------------------------- */
+.page-head-row,
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.header-actions {
+  justify-content: flex-end;
+}
+
+.report {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.report-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.report-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.report-mark {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 4px;
+  background: var(--brand);
+}
+
+.report-logo {
+  height: 2.2rem;
+  width: auto;
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  margin: 0.5rem 0;
+}
+
+.report-meta div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.report-meta dt {
+  font-weight: 600;
+}
+
+.report-meta dd {
+  margin: 0;
+}
+
+.report-warning {
+  border: 2px solid var(--text);
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.5rem 0 1rem;
+}
+
+.report-table th,
+.report-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.report-table thead th {
+  border-bottom: 2px solid var(--text);
+}
+
+.report-chart {
+  break-inside: avoid;
+  margin: 0.5rem 0 1rem;
+}
+
+.report-foot {
+  margin-top: 1.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+
+/* Printing: paper-white, no app frame, nothing that only works on screen. */
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    --text: #000;
+    --muted: #333;
+    --line: #999;
+    --bg: #fff;
+    --card: #fff;
+    --panel-bg: #fff;
+    --subtle: #f2f2f2;
+    color-scheme: light;
+  }
+
+  .topbar,
+  .sidebar,
+  .site-footer,
+  .warning-banner,
+  .translation-note,
+  .skip-link,
+  .no-print,
+  .menu-button,
+  .leaflet-control-container,
+  .maplibregl-ctrl {
+    display: none !important;
+  }
+
+  body,
+  main,
+  .app-body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  a {
+    color: #000;
+  }
+
+  section,
+  table,
+  .panel,
+  .card {
+    break-inside: avoid;
+  }
+
+  .report {
+    padding: 0;
+  }
+}
+
+/* Map attribution links are underlined, so they don't rely on colour alone (WCAG 1.4.1). */
+.maplibregl-ctrl.maplibregl-ctrl-attrib a,
+.leaflet-container .leaflet-control-attribution a {
+  text-decoration: underline;
+}
+
+/* The header is navy in both themes, so its secondary text uses a light grey in both. */
+.topbar {
+  --muted: #c9d6ea;
 }

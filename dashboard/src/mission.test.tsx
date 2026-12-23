@@ -42,8 +42,11 @@ describe("KPI cards", () => {
 
   it("shows each count with its level name and share", () => {
     render(<KpiCards kpi={kpis(places)} caption="test" />);
-    expect(screen.getByText("Monitored places").nextSibling?.textContent).toBe("5");
-    expect(screen.getByText("Warning").closest(".kpi")?.textContent).toContain("20% of places");
+    expect(screen.getByText("Monitored rivers").nextSibling?.textContent).toBe("5");
+    const warning = screen.getAllByText("Warning").find((el) => el.closest(".kpi"));
+    expect(warning?.closest(".kpi")?.textContent).toContain("20% of rivers");
+    // The levels are explained next to the counts.
+    expect(screen.getByText(/highest level forecast in the next 7 days/)).toBeTruthy();
     expect(screen.getByText("No recent data")).toBeTruthy();
   });
 });
@@ -124,5 +127,19 @@ describe("replay units", () => {
     expect(panel.textContent).toMatch(/in\./);
     const levels = screen.getByRole("heading", { name: "Flood levels for this river" }).closest("section")!;
     expect(levels.textContent).toContain("ft³/s");
+  });
+});
+
+describe("3D map labels", () => {
+  it("names only rivers at Watch or above, plus the selected one", async () => {
+    const { labelled } = await import("./mission");
+    const cols = [
+      { id: 1, level: "Low" },
+      { id: 2, level: "Warning" },
+      { id: 3, level: null },
+      { id: 4, level: "Low" },
+    ];
+    expect(labelled(cols, 4).map((c) => c.id)).toEqual([2, 4]);
+    expect(labelled(cols, null).map((c) => c.id)).toEqual([2]);
   });
 });

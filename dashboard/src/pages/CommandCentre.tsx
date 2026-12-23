@@ -9,10 +9,11 @@ import { AlertDonut } from "../components/mission/AlertDonut";
 import { HighRiskList } from "../components/mission/HighRisk";
 import { KpiCards } from "../components/mission/KpiCards";
 import { RainDays } from "../components/mission/RainDays";
-import { RiskStrip, Skeleton } from "../components/Panels";
+import { PanelSource, RiskStrip, Skeleton } from "../components/Panels";
+import { useI18n } from "../i18n";
 import { ErrorMessage } from "../components/States";
 import { kpis } from "../mission";
-import { LEVELS } from "../risk";
+import { latest, LEVELS } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { PlacesMap } from "./MapPage";
@@ -46,21 +47,29 @@ export function CommandCentre() {
   const places = state.status === "ready" ? state.data : [];
   const columns = useMemo(() => toColumns(places), [places]);
   const selectedId = picked ?? firstPick(places)?.id ?? null;
+  const dataTime = overview.status === "ready" ? overview.data.last_updated : latest(places.map((p) => p.computed_at));
+  const { t } = useI18n();
 
   return (
     <div className="page page-wide command">
       <div className="page-head">
-        <h1>Command Centre</h1>
-        <p className="muted">
-          Live river flood risk for the next 7 days at every monitored river. Forecasts and model estimates from GloFAS, not
-          gauge readings.
-        </p>
+        <div className="page-head-row">
+          <h1>{t("command.title")}</h1>
+          {state.status === "ready" && (
+            <a className="button button-secondary" href={href.report()}>
+              {t("report.download")}
+            </a>
+          )}
+        </div>
+        <p className="muted">{t("command.intro")}</p>
+        <p className="glossary">{t("glossary.2y")}</p>
       </div>
       {state.status === "loading" && <Skeleton what="the command centre" blocks={["cards", "map"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
       {state.status === "ready" && (
         <>
-          <KpiCards kpi={kpis(places)} caption="Rivers checked several times a day" />
+          <KpiCards kpi={kpis(places)} />
+          <PanelSource source="GloFAS river forecasts (Open-Meteo), scored by this service" time={dataTime} />
           <div className="command-grid">
             <div className="command-map">
               <MapView
@@ -72,7 +81,7 @@ export function CommandCentre() {
               />
             </div>
             <aside className="command-side">
-              <HighRiskList places={places} />
+              <HighRiskList places={places} time={dataTime} />
               {overview.status === "ready" && <AlertDonut activity={overview.data.activity} days={overview.data.activity_days} />}
               {overview.status === "error" && <p className="hint">Alert activity could not be loaded.</p>}
             </aside>
@@ -110,6 +119,7 @@ function SelectedPanels({ id }: { id: number }) {
         ) : (
           <p>No flood levels yet for this river.</p>
         )}
+        <PanelSource source="GloFAS river model and forecasts, Open-Meteo rain; model estimates, not gauge readings" time={d.computed_at} />
       </section>
       <RainDays
         title="Rainfall forecast"
@@ -119,6 +129,7 @@ function SelectedPanels({ id }: { id: number }) {
       <section className="panel" aria-label="7 day risk">
         <h2>7 day risk</h2>
         <RiskStrip name={d.name} strip={d.strip} />
+        <PanelSource source="GloFAS 50-member forecast, scored by this service" time={d.computed_at} />
       </section>
     </div>
   );

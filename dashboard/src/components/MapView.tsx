@@ -85,7 +85,8 @@ export function MapLegend({ heightNote, threeD }: { heightNote?: string; threeD:
         {threeD
           ? (heightNote ?? "Column height: the highest forecast mean flow in the next 7 days, as % of the river's 2 year flood level.")
           : "Switch to 3D to see column heights."}{" "}
-        Relief is for orientation only.
+        Names are shown for rivers at Watch or above and the selected river; select a column to name it. Relief is for
+        orientation only.
       </p>
     </div>
   );

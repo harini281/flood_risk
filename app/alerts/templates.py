@@ -10,6 +10,7 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 
+from app.branding import sign_off
 from app.risk.levels import SEVERE, WARNING, WATCH
 
 logger = logging.getLogger(__name__)
@@ -90,6 +91,7 @@ def render_alert(
         forecast,
         _t(language, f"advice_{level}"),
         "",
+        sign_off(),
         _official_line(language, country_hint),
         _t(language, "stop"),
     ])
@@ -101,6 +103,7 @@ def render_all_clear(language: str, location_name: str, country_hint: str | None
         _t(language, "all_clear_1"),
         _t(language, "all_clear_2"),
         "",
+        sign_off(),
         _official_line(language, country_hint),
         _t(language, "stop"),
     ])
@@ -111,6 +114,7 @@ def render_test(language: str, location_name: str, country_hint: str | None) -> 
         _t(language, "test_prefix"),
         _t(language, "test_body", name=_one_line(location_name)),
         "",
+        sign_off(),
         _official_line(language, country_hint),
         _t(language, "stop"),
     ])

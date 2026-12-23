@@ -1,3 +1,4 @@
+import { PanelSource } from "../Panels";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { shortDay } from "../../format";
 import { useChartColours } from "../../theme";
@@ -27,6 +28,7 @@ export function RainDays({ days, title, kind }: { days: { date: string; mm: numb
           </ResponsiveContainer>
         </div>
       )}
+      <PanelSource source="Open-Meteo weather forecast" />
     </section>
   );
 }

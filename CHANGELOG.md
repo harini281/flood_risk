@@ -4,6 +4,29 @@ All notable changes to this project. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-23
+
+Client-grade polish for a company or government client. No features, data or honesty
+rules changed.
+
+### Added
+- Client branding from one config (`BRAND_NAME`, `BRAND_LOGO_URL`, `BRAND_PRIMARY_COLOUR`,
+  `BRAND_CONTACT`), served at `GET /public/brand` and used in the dashboard, situation
+  reports, Telegram messages and emails. The default is a neutral "Flood Intelligence".
+- Language switcher for English, Sinhala and Tamil, from translation files. Unreviewed
+  languages fall back to English with a "translation under review" note.
+- Situation report, printable or saved as PDF, for all rivers or one river.
+- Source and data time on every Command Centre panel; one-line explanations of the flood
+  levels and risk levels.
+- Accessibility checks: axe-core on every page in `npm test`, and `npm run a11y` in a real
+  browser with colour contrast, in both themes.
+
+### Changed
+- Calmer, more official style: no glows, flatter panels, higher text contrast, larger small
+  text, one button hierarchy, visible labels on the header controls.
+- Consistent dates and wording ("rivers", not "places", in the counts).
+- Map attribution links are underlined, so they don't rely on colour alone.
+
 ## [1.0.0] - 2026-12-23
 
 The first complete version: a flood risk service that runs on one computer or one small
@@ -77,4 +100,5 @@ does not replace official warnings.
 - No forecast lead time has been measured, because there are no archived forecasts for
   past floods.
 
+[1.1.0]: https://github.com/harini281/flood_risk/releases/tag/v1.1.0
 [1.0.0]: https://github.com/harini281/flood_risk/releases/tag/v1.0.0

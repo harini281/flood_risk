@@ -11,7 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // so hand it the worker file that Vite copies into the build.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useRef } from "react";
-import { columnHeight } from "../mission";
+import { columnHeight, labelled } from "../mission";
 import { COLOURS, isRiskLevel } from "../risk";
 
 export interface MapColumn {
@@ -169,7 +169,7 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
         }),
         new TextLayer<MapColumn>({
           id: "labels",
-          data: columns,
+          data: labelled(columns, selected),
           characterSet: "auto",
           getPosition: (c) => [c.lon, c.lat, threeD ? columnHeight(c.pct, scale) * 1.05 : 0],
           getText: (c) => `${c.name}: ${isRiskLevel(c.level) ? c.level : "no data"}`,

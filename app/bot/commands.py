@@ -48,7 +48,7 @@ SIGN_UP_PAYLOAD = re.compile(r"^sub_(\d{1,9})$")
 # /start link_<code>, from the dashboard's account page.
 LINK_PAYLOAD = re.compile(r"^link_([A-Za-z0-9_-]{16,60})$")
 LINKED = (
-    "This chat is now linked to your Flood Alert account. "
+    "This chat is now linked to your account. "
     "Turn on alerts for a trip on the dashboard to get them here."
 )
 BAD_ACCOUNT_LINK = (

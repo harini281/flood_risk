@@ -1,0 +1,148 @@
+// @vitest-environment jsdom
+// Automated accessibility check (axe-core) on every page, signed out, with sample API
+// answers. jsdom has no layout, so colour contrast is checked in a real browser instead
+// (scripts/a11y-browser.mjs); everything else axe checks here: names, labels, roles,
+// headings, landmarks, lists, tables and ARIA.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import axe from "axe-core";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+import { memoryStorage } from "./testStorage";
+
+const today = new Date();
+const iso = (offset: number) => {
+  const d = new Date(today);
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().slice(0, 10);
+};
+const days = [0, 1, 2, 3, 4, 5, 6].map((i) => ({
+  date: iso(i),
+  p2: i === 2 ? 0.7 : 0.1,
+  p5: i === 2 ? 0.2 : 0,
+  p20: 0,
+  level: i === 2 ? "Warning" : "Low",
+  closest_approach_pct: 90,
+  discharge: { mean: 400 + i * 10, max: 600, p25: 350, p75: 450 },
+}));
+const place = (id: number, name: string, level: string) => ({
+  id,
+  name,
+  latitude: 6.9,
+  longitude: 80.0,
+  river_latitude: 6.925,
+  river_longitude: 80.025,
+  highest_level: level,
+  highest_level_date: iso(2),
+  computed_at: new Date().toISOString(),
+  stale: false,
+  strip: days.map((d) => ({ date: d.date, level: d.level })),
+  kind: "showcase",
+  river_name: name,
+  continent: "Asia",
+  timezone: "Asia/Colombo",
+  peak_pct_2y: 104,
+});
+const detail = {
+  ...place(1, "Kelani Ganga at Kaduwela", "Warning"),
+  flood_levels: { level_2y: 475, level_5y: 607, level_20y: 777 },
+  days,
+  series: {
+    timezone: "Asia/Colombo",
+    utc_offset_seconds: 19800,
+    past_discharge: [-3, -2, -1].map((i) => ({ date: iso(i), m3s: 300 })),
+    past_rain: [-3, -2, -1].map((i) => ({ date: iso(i), mm: 5 })),
+    forecast_rain: days.map((d) => ({ date: d.date, mm: 12 })),
+    rain_last_24h_mm: 4,
+    hourly_rain: [0, 1, 2].map((h) => ({ time: `${iso(0)}T0${h}:00`, mm: 1 })),
+  },
+  candidates: [],
+};
+const replay = JSON.parse(readFileSync(join(__dirname, "..", "public", "replay", "may2016_kelani.json"), "utf8"));
+
+const ROUTES: Record<string, unknown> = {
+  "/auth/me": { user: null },
+  "/auth/config": { telegram_login: false, telegram_bot: null },
+  "/public/brand": { name: "Flood Intelligence", logo_url: "", primary_colour: "#1f8fb3", contact: "" },
+  "/public/locations": [place(1, "Kelani Ganga at Kaduwela", "Warning"), place(2, "Rhine at Dusseldorf", "Low")],
+  "/public/locations/1": detail,
+  "/public/overview": {
+    last_updated: new Date().toISOString(),
+    stale: false,
+    latest_check: { status: "success", started_at: new Date().toISOString(), finished_at: new Date().toISOString() },
+    activity_days: 7,
+    activity: { alert: 1, all_clear: 0, test: 2, failed: 0 },
+  },
+  "/public/prepare": { levels: {}, reviewed: false },
+};
+
+beforeEach(() => {
+  vi.stubGlobal("localStorage", memoryStorage());
+  vi.stubGlobal("sessionStorage", memoryStorage());
+  vi.stubGlobal("print", () => undefined);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const path = new URL(url, "http://localhost").pathname;
+      if (path.endsWith("/replay/may2016_kelani.json")) return new Response(JSON.stringify(replay));
+      const body = ROUTES[path];
+      return new Response(JSON.stringify(body ?? { detail: "not found" }), { status: body === undefined ? 404 : 200 });
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const PAGES: [string, string][] = [
+  ["#/", "Know when the river near you may flood"],
+  ["#/command", "Command Centre"],
+  ["#/map", "Flood risk map"],
+  ["#/locations/1", "Kelani Ganga at Kaduwela"],
+  ["#/report/1", "Flood situation report"],
+  ["#/report", "Flood situation report"],
+  ["#/replay", "Historical replay"],
+  ["#/transparency", "Model Transparency"],
+  ["#/about", "About"],
+  ["#/signin", "Sign in"],
+  ["#/signup", "Create an account"],
+  ["#/forgot", "Reset your password"],
+  ["#/demo/warnings", "What warnings look like"],
+  ["#/admin", "Admin"],
+  ["#/nope", "Page not found"],
+];
+
+describe("accessibility (axe-core)", () => {
+  it("catches real problems (control: an image without alt text and an unnamed button)", async () => {
+    render(
+      <main>
+        <h1>Control</h1>
+        <img src="x.png" />
+        <button type="button"></button>
+      </main>,
+    );
+    const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+    const ids = result.violations.map((v) => v.id);
+    expect(ids).toContain("image-alt");
+    expect(ids).toContain("button-name");
+  });
+
+  it.each(PAGES)("%s has no serious or critical problems", async (hash, heading) => {
+    window.location.hash = hash;
+    render(<App />);
+    await screen.findByRole("heading", { level: 1, name: new RegExp(heading) }, { timeout: 8000 });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    const result = await axe.run(document.body, {
+      rules: { "color-contrast": { enabled: false } },
+      resultTypes: ["violations"],
+    });
+    const serious = result.violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")})`);
+    expect(serious).toEqual([]);
+  }, 20000);
+});

@@ -8,6 +8,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Flood Alert System"
+    # The client's branding (see app/branding.py): shown in the dashboard, reports,
+    # Telegram messages and emails. Colour is #RRGGBB; the logo an https:// URL or a path.
+    brand_name: str = "Flood Intelligence"
+    brand_logo_url: str = ""
+    brand_primary_colour: str = "#1f8fb3"
+    brand_contact: str = ""
     database_url: str = "postgresql+asyncpg://flood:flood@db:5432/flood"
     flood_api_url: str = "https://flood-api.open-meteo.com/v1/flood"
     weather_api_url: str = "https://api.open-meteo.com/v1/forecast"

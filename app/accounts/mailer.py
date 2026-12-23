@@ -9,6 +9,7 @@ import logging
 import smtplib
 from email.message import EmailMessage
 
+from app.branding import get_brand
 from app.accounts.security import mask_email
 from app.config import settings
 
@@ -49,7 +50,7 @@ async def send_verify_email(to: str, link: str) -> None:
     minutes = int(settings.email_link_minutes)
     await send_email(
         to,
-        "Confirm your email for Flood Alert",
+        f"Confirm your email for {get_brand().name}",
         f"Open this link to confirm your email address. It works once, for {minutes} minutes:\n\n{link}{_footer()}",
         link,
     )
@@ -59,7 +60,7 @@ async def send_reset_email(to: str, link: str) -> None:
     minutes = int(settings.email_link_minutes)
     await send_email(
         to,
-        "Reset your Flood Alert password",
+        f"Reset your {get_brand().name} password",
         f"Open this link to choose a new password. It works once, for {minutes} minutes:\n\n{link}{_footer()}",
         link,
     )
@@ -68,7 +69,7 @@ async def send_reset_email(to: str, link: str) -> None:
 async def send_already_registered_email(to: str) -> None:
     await send_email(
         to,
-        "You already have a Flood Alert account",
+        f"You already have a {get_brand().name} account",
         "Someone tried to sign up with this email address, which already has an account. "
         "If it was you, sign in, or use 'Forgot password' to choose a new password." + _footer(),
     )

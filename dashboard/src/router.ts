@@ -24,6 +24,7 @@ export type Route =
   | { page: "trips" }
   | { page: "trip"; id: number }
   | { page: "explore"; lat: number; lon: number; riverLat?: number; riverLon?: number; name?: string }
+  | { page: "report"; id?: number; print: boolean }
   | { page: "not-found" };
 
 const num = (value: string | null, min: number, max: number): number | undefined => {
@@ -73,6 +74,9 @@ export function parseRoute(hash: string): Route {
       ...(name ? { name } : {}),
     };
   }
+  if (path === "/report") return { page: "report", print: params.get("print") === "1" };
+  const report = /^\/report\/(\d{1,9})$/.exec(path);
+  if (report) return { page: "report", id: Number(report[1]), print: params.get("print") === "1" };
   const location = /^\/locations\/(\d{1,9})$/.exec(path);
   if (location) return { page: "location", id: Number(location[1]) };
   const trip = /^\/trips\/(\d{1,9})$/.exec(path);
@@ -92,6 +96,8 @@ export const href = {
   telegram: "#/account/telegram",
   demoWarnings: "#/demo/warnings",
   location: (id: number) => `#/locations/${id}`,
+  /** The printable situation report, for every river or one; print opens the save-as-PDF dialog. */
+  report: (id?: number, print = true) => `#/report${id === undefined ? "" : `/${id}`}${print ? "?print=1" : ""}`,
   about: "#/about",
   admin: "#/admin",
   signin: "#/signin",

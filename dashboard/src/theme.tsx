@@ -49,7 +49,7 @@ export function ThemeToggle() {
   const next: Scheme = scheme === "dark" ? "light" : "dark";
   return (
     <button type="button" className="theme-toggle" onClick={() => applyScheme(next)} aria-label={`Switch to ${next} theme`}>
-      {scheme === "dark" ? "Light" : "Dark"}
+      <span aria-hidden="true">{scheme === "dark" ? "☀" : "☾"}</span> {scheme === "dark" ? "Light theme" : "Dark theme"}
     </button>
   );
 }

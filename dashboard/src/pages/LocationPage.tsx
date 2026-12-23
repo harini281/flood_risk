@@ -43,22 +43,32 @@ function LocationDetail({ loc }: { loc: PublicLocationDetail }) {
         <div>
           <h1>{loc.name}</h1>
           <p className="muted">
-            Following the 5 km river cell at {loc.river_latitude.toFixed(3)}, {loc.river_longitude.toFixed(3)}.{" "}
+            Following the flood model's river cell (a square about 5 km across) at {loc.river_latitude.toFixed(3)},{" "}
+            {loc.river_longitude.toFixed(3)}.{" "}
             <span className="small">
               Last updated:{" "}
               {loc.computed_at ? <time dateTime={loc.computed_at}>{localTime(loc.computed_at)}</time> : "not yet checked"}
             </span>
           </p>
         </div>
-        <a className="button button-telegram" href={telegramSignUpUrl(loc.id)} target="_blank" rel="noopener noreferrer">
-          Get Telegram alerts
-        </a>
+        <div className="header-actions">
+          <a className="button button-telegram" href={telegramSignUpUrl(loc.id)} target="_blank" rel="noopener noreferrer">
+            Get Telegram alerts
+          </a>
+          <a className="button button-secondary" href={href.report(loc.id)}>
+            Download situation report (PDF)
+          </a>
+        </div>
       </header>
 
       <p className="official-banner">
         <strong>{OFFICIAL_WARNINGS}.</strong> These are model estimates and forecasts, not measured river levels.
       </p>
       <StaleNotice computedAt={loc.computed_at} />
+      <p className="glossary">
+        The <strong>2 year flood level</strong> is a river flow reached on average once every 2 years; above it, rivers
+        often leave their banks. The 5 and 20 year levels are rarer, larger floods.
+      </p>
 
       <LocationBody
         name={loc.name}

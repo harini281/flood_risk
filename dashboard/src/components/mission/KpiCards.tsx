@@ -1,14 +1,17 @@
 import type { Kpi } from "../../mission";
+import { useI18n } from "../../i18n";
 import { COLOURS, LEVELS, SYMBOLS, TEXT_ON } from "../../risk";
 
 /** Monitored places, then the count and share at each level. */
-export function KpiCards({ kpi, caption }: { kpi: Kpi; caption: string }) {
+export function KpiCards({ kpi, caption }: { kpi: Kpi; caption?: string }) {
+  const { t } = useI18n();
   return (
-    <section className="kpis" aria-label="Places by risk level">
+    <>
+    <section className="kpis" aria-label="Rivers by risk level">
       <div className="kpi kpi-total">
-        <p className="kpi-label">Monitored places</p>
+        <p className="kpi-label">{t("kpi.monitored")}</p>
         <p className="kpi-value">{kpi.total}</p>
-        <p className="kpi-note">{caption}</p>
+        <p className="kpi-note">{caption ?? t("kpi.monitored_note")}</p>
       </div>
       {LEVELS.map((level) => (
         <div key={level} className="kpi" style={{ ["--kpi-colour" as string]: COLOURS[level] }}>
@@ -19,7 +22,7 @@ export function KpiCards({ kpi, caption }: { kpi: Kpi; caption: string }) {
             {level}
           </p>
           <p className="kpi-value">{kpi.counts[level]}</p>
-          <p className="kpi-note">{kpi.total ? `${Math.round(kpi.shares[level] * 100)}% of places` : "No places yet"}</p>
+          <p className="kpi-note">{kpi.total ? `${Math.round(kpi.shares[level] * 100)}% ${t("kpi.of_rivers")}` : "No rivers yet"}</p>
         </div>
       ))}
       {kpi.counts.unknown > 0 && (
@@ -30,5 +33,11 @@ export function KpiCards({ kpi, caption }: { kpi: Kpi; caption: string }) {
         </div>
       )}
     </section>
+    <p className="glossary">
+      Each river gets the highest level forecast in the next 7 days. <strong>Watch</strong>: some forecasts put the river
+      above its 2 year flood level. <strong>Warning</strong>: most do, or some reach the 5 year level.{" "}
+      <strong>Severe</strong>: some reach the 20 year level.
+    </p>
+    </>
   );
 }

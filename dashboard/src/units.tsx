@@ -105,16 +105,16 @@ export function UnitToggle() {
   const { units, setFlow, setRain } = useContext(UnitsContext);
   return (
     <div className="unit-toggle" role="group" aria-label="Units">
-      <label>
-        <span className="visually-hidden">River flow unit</span>
-        <select value={units.flowUnit} onChange={(e) => setFlow(e.target.value as FlowUnit)} title="River flow unit">
+      <label className="tool-select">
+        <span className="tool-label">Flow</span>
+        <select value={units.flowUnit} onChange={(e) => setFlow(e.target.value as FlowUnit)} aria-label="River flow unit">
           <option value="m3s">m³/s</option>
           <option value="cfs">ft³/s (cfs)</option>
         </select>
       </label>
-      <label>
-        <span className="visually-hidden">Rain unit</span>
-        <select value={units.rainUnit} onChange={(e) => setRain(e.target.value as RainUnit)} title="Rain unit">
+      <label className="tool-select">
+        <span className="tool-label">Rain</span>
+        <select value={units.rainUnit} onChange={(e) => setRain(e.target.value as RainUnit)} aria-label="Rain unit">
           <option value="mm">mm</option>
           <option value="in">inches</option>
         </select>

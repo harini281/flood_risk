@@ -1,3 +1,4 @@
+import { PanelSource } from "../Panels";
 import { type Activity, donutSlices } from "../../mission";
 
 const COLOURS: Record<keyof Activity, string> = {
@@ -52,6 +53,7 @@ export function AlertDonut({ activity, days }: { activity: Activity; days: numbe
         </ul>
       </div>
       {total === 0 && <p className="hint">No alert messages were needed or sent in this period.</p>}
+      <PanelSource source="this service's alert log (Telegram messages tried)" />
     </section>
   );
 }
