@@ -6,3 +6,5 @@ prompts/
 dashboard/node_modules/
 dashboard/dist/
 **/__pycache__/
+.env.prod
+*.dump

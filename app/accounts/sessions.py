@@ -35,7 +35,8 @@ class Current:
 
 
 def _secure(request: Request) -> bool:
-    return (request.url.hostname or "") not in LOCAL_HOSTS
+    """Secure cookies always in production; in development, except on localhost."""
+    return settings.is_production or (request.url.hostname or "") not in LOCAL_HOSTS
 
 
 def check_origin(request: Request) -> None:

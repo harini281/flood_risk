@@ -1,4 +1,7 @@
 .env
+.env.prod
+*.dump
+backups/
 prompts/
 node_modules/
 __pycache__/

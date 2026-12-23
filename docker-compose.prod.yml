@@ -1,0 +1,143 @@
+# Production: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# See docs/deploy.md. Every value marked "required" must be set in .env.prod; the API
+# and bot refuse to start with a clear message if one is missing or too weak.
+#
+#   web     Caddy: HTTPS for DOMAIN (automatic certificates), the dashboard, and /api
+#   api     FastAPI and the alert check scheduler (exactly one)
+#   bot     Telegram worker (exactly one: only one process may read the bot's updates)
+#   db      PostgreSQL with PostGIS; not published to the internet
+#   backup  nightly pg_dump into the "backups" volume, keeping 7 days
+
+x-app-env: &app-env
+  ENVIRONMENT: production
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-flood}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-flood}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}
+  TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-nexor_flood_alert_bot}
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flood}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-flood}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    image: flood-alert-api:prod
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips", "*"]
+    environment:
+      <<: *app-env
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN is required}
+      CORS_ORIGINS: https://${DOMAIN:?DOMAIN is required}
+      DASHBOARD_URL: https://${DOMAIN:?DOMAIN is required}
+      API_DOCS: ${API_DOCS:-false}
+      # Only for a local test with DOMAIN=localhost (see docs/deploy.md); never on a server.
+      LOCAL_TEST: ${LOCAL_TEST:-false}
+      SCHEDULER_ENABLED: "true"
+      ALERT_CHECK_INTERVAL_HOURS: ${ALERT_CHECK_INTERVAL_HOURS:-6}
+      RUN_CHECK_ON_STARTUP: ${RUN_CHECK_ON_STARTUP:-true}
+      TELEGRAM_LOGIN_DOMAIN: ${TELEGRAM_LOGIN_DOMAIN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+    # Not published: only Caddy reaches it, on the internal network.
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if b'\"ok\"' in urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).read() else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  bot:
+    image: flood-alert-api:prod
+    command: ["python", "-m", "app.bot.worker"]
+    environment:
+      <<: *app-env
+      SCHEDULER_ENABLED: "false"
+    healthcheck:
+      # The worker touches this file on every loop; stale for 7 minutes means stuck.
+      test: ["CMD", "python", "-c", "import os,time,sys; sys.exit(0 if time.time() - os.path.getmtime('/tmp/bot-heartbeat') < 420 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+      args:
+        VITE_TELEGRAM_BOT: ${TELEGRAM_BOT_USERNAME:-nexor_flood_alert_bot}
+    image: flood-alert-web:prod
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is required}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backup:
+    image: postgis/postgis:16-3.4
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flood}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-flood}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - backups:/backups
+    healthcheck:
+      # backup.sh touches this file every 5 minutes.
+      test: ["CMD", "sh", "-c", "find /tmp/backup-heartbeat -mmin -15 | grep -q ."]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  backups:
+  caddy_data:
+  caddy_config:

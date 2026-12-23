@@ -10,6 +10,7 @@ and keeps the next update offset in bot_state, so a restart never answers a mess
 import asyncio
 import logging
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -97,11 +98,25 @@ async def poll_once(sessions: async_sessionmaker[AsyncSession], limiter: RateLim
     return len(updates)
 
 
+HEARTBEAT = Path("/tmp/bot-heartbeat")
+
+
+def beat() -> None:
+    """Touch a file each loop, so the container health check can see the loop is alive."""
+    try:
+        HEARTBEAT.touch()
+    except OSError:
+        pass
+
+
 async def run_forever() -> None:
     from app.db import SessionLocal, engine
 
+    from app import production
+    from app.config import settings
     from app.schema import migrate
 
+    production.check(settings, "bot")
     await migrate(engine)  # the API does this too; a lock makes one of them wait
 
     limiter = RateLimiter()
@@ -109,6 +124,7 @@ async def run_forever() -> None:
     told_missing = False
     logger.info("Bot worker started")
     while True:
+        beat()
         try:
             handled = await poll_once(SessionLocal, limiter)
             if handled:

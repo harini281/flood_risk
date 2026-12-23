@@ -22,6 +22,15 @@ class Settings(BaseSettings):
     run_check_on_startup: bool = False
     # Browser origins allowed to call the API, comma separated: the dashboard dev server.
     cors_origins: str = "http://localhost:5173"
+    # "production" turns on the startup checks in app/production.py, always-Secure cookies
+    # and hides the API docs. Anything else is development.
+    environment: str = "development"
+    # The interactive API docs (/docs, /redoc, /openapi.json). Default: on in
+    # development, off in production.
+    api_docs: bool | None = None
+    # Only for trying docker-compose.prod.yml on your own computer: lets DOMAIN=localhost
+    # pass the production checks. Never set it on a real server.
+    local_test: bool = False
     # Where the dashboard runs, for links in emails (verify address, reset password).
     dashboard_url: str = "http://localhost:5173"
     # The bot's @username, for t.me links that open it.
@@ -38,6 +47,14 @@ class Settings(BaseSettings):
     smtp_password: SecretStr = SecretStr("")
     smtp_from: str = ""
     smtp_starttls: bool = True
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() == "production"
+
+    @property
+    def docs_enabled(self) -> bool:
+        return (not self.is_production) if self.api_docs is None else self.api_docs
 
     @property
     def allowed_origins(self) -> list[str]:

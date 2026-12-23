@@ -6,6 +6,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal, engine
+from app import production
 from app.schema import migrate
 from app.scheduler import create_scheduler, stop_scheduler
 from app.services.job_service import mark_interrupted_runs
@@ -14,6 +15,7 @@ from app.routes import accounts, admin, forecast, locations, public, risk, river
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    production.check(settings, "api")  # stops with a clear message if a secret is missing
     # Alembic migrations; never drops data (app/schema.py).
     await migrate(engine)
     async with SessionLocal() as session:
@@ -30,7 +32,15 @@ async def lifespan(app: FastAPI):
         await engine.dispose()
 
 
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
+# Production hides the interactive docs unless API_DOCS=true.
+_docs = settings.docs_enabled
+app = FastAPI(
+    title=settings.app_name,
+    lifespan=lifespan,
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,

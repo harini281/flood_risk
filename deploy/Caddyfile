@@ -1,0 +1,28 @@
+# Caddy: automatic HTTPS for {$DOMAIN}, the dashboard's static files, and the API at /api.
+# For a local test, DOMAIN=localhost makes Caddy use its own local certificate authority.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# The API, with the /api prefix removed (its routes start at /).
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	# The dashboard: static files, one index.html for every #/ route.
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+}
