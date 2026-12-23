@@ -1,0 +1,80 @@
+# Tests and image builds on every push and pull request. Needs no secrets: the tests
+# mock Telegram and Open-Meteo and use a throwaway PostGIS database.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: flood
+          POSTGRES_PASSWORD: flood
+          POSTGRES_DB: flood
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U flood -d flood"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+asyncpg://flood:flood@localhost:5432/flood
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Test
+        run: python -m pytest -q
+
+  dashboard:
+    name: Dashboard tests and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  images:
+    name: Build images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: API image
+        run: docker build -t flood-alert-api:ci .
+      - name: Web image (Caddy and the dashboard)
+        run: docker build -f deploy/web.Dockerfile -t flood-alert-web:ci .
+      - name: Production compose file is valid
+        env:
+          DOMAIN: ci.example.org
+          POSTGRES_PASSWORD: not-a-real-password-for-ci-only
+          ADMIN_TOKEN: not-a-real-admin-token-for-ci-only-0000000000
+          TELEGRAM_BOT_TOKEN: "123:not-a-real-token"
+        run: docker compose -f docker-compose.prod.yml config --quiet
