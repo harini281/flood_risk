@@ -9,6 +9,7 @@ import { KpiCards } from "./components/mission/KpiCards";
 import { MapView } from "./components/MapView";
 import { columnHeight, donutSlices, kpis, type Replay, replayFrame, startMode } from "./mission";
 import { ReplayView } from "./pages/ReplayPage";
+import { UnitsProvider } from "./units";
 import { memoryStorage } from "./testStorage";
 
 const replay = replayFile as Replay;
@@ -104,5 +105,24 @@ describe("historical replay", () => {
     fireEvent.change(screen.getByRole("slider"), { target: { value: "14" } });
     expect(screen.getByRole("status").textContent).toContain("2016-05-15");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("replay units", () => {
+  it("shows flow, rain and flood levels in the chosen units", () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    localStorage.setItem("flood-units", JSON.stringify({ flow: "cfs", rain: "in" }));
+    render(
+      <UnitsProvider>
+        <ReplayView replay={replay} />
+      </UnitsProvider>,
+    );
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "14" } });
+    const panel = screen.getByRole("heading", { name: "On 2016-05-15" }).closest("section")!;
+    expect(panel.textContent).toContain("ft³/s");
+    expect(panel.textContent).not.toContain("m³/s");
+    expect(panel.textContent).toMatch(/in\./);
+    const levels = screen.getByRole("heading", { name: "Flood levels for this river" }).closest("section")!;
+    expect(levels.textContent).toContain("ft³/s");
   });
 });

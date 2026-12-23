@@ -1913,6 +1913,13 @@ h1 {
   white-space: nowrap;
 }
 
+/* Long action buttons inside a notice (e.g. "Follow the larger river (…)") must wrap on phones. */
+.notice .button {
+  white-space: normal;
+  max-width: 100%;
+  text-align: left;
+}
+
 .button:active,
 .chip:active,
 .link-button:active,

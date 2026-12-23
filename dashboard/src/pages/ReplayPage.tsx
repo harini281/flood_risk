@@ -32,6 +32,7 @@ export function ReplayView({ replay }: { replay: Replay }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const frame = replayFrame(replay, index);
+  const u = useUnits();
   const last = replay.days.length - 1;
 
   useEffect(() => {
@@ -108,17 +109,17 @@ export function ReplayView({ replay }: { replay: Replay }) {
             </p>
             <p>
               Reconstructed flow{" "}
-              <strong>{day.discharge == null ? "no data" : `${Math.round(day.discharge)} m³/s`}</strong>
+              <strong>{day.discharge == null ? "no data" : u.fmt.flow(day.discharge)}</strong>
               {day.pct_2y != null && <>, {Math.round(day.pct_2y)}% of the 2 year flood level</>}. Rain that day:{" "}
-              {day.rain_mm == null ? "no data" : `${day.rain_mm} mm`}.
+              {day.rain_mm == null ? "no data" : u.fmt.rain(day.rain_mm)}.
             </p>
             <p className="muted small">Highest level so far in the replay: {frame.highestSoFar ?? "none"}.</p>
           </section>
           <section className="panel">
             <h2>Flood levels for this river</h2>
             <p className="small">
-              2 year {Math.round(replay.flood_levels.level_2y)}, 5 year {Math.round(replay.flood_levels.level_5y)}, 20 year{" "}
-              {Math.round(replay.flood_levels.level_20y)} m³/s, from {replay.years_used} years of the same model's history.
+              2 year {u.fmt.flow(replay.flood_levels.level_2y)}, 5 year {u.fmt.flow(replay.flood_levels.level_5y)}, 20 year{" "}
+              {u.fmt.flow(replay.flood_levels.level_20y)}, from {replay.years_used} years of the same model's history.
             </p>
           </section>
         </aside>
@@ -134,7 +135,7 @@ function ReplayChart({ replay, upTo }: { replay: Replay; upTo: number }) {
   const rows = replay.days.map((d, i) => ({
     day: shortDay(d.date),
     flow: i <= upTo && d.discharge != null ? Math.round(u.toFlow(d.discharge)) : null,
-    rain: i <= upTo ? d.rain_mm : null,
+    rain: i <= upTo && d.rain_mm != null ? Math.round(u.toRain(d.rain_mm) * 100) / 100 : null,
   }));
   const L = replay.flood_levels;
   return (
@@ -150,9 +151,9 @@ function ReplayChart({ replay, upTo }: { replay: Replay; upTo: number }) {
             <CartesianGrid stroke={c.grid} vertical={false} />
             <XAxis dataKey="day" stroke={c.muted} tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={28} />
             <YAxis yAxisId="flow" stroke={c.muted} tick={{ fontSize: 11 }} width={56} label={{ value: u.flowLabel, angle: -90, position: "insideLeft", fill: c.muted, fontSize: 11 }} />
-            <YAxis yAxisId="rain" orientation="right" stroke={c.muted} tick={{ fontSize: 11 }} width={40} label={{ value: "mm", angle: 90, position: "insideRight", fill: c.muted, fontSize: 11 }} />
+            <YAxis yAxisId="rain" orientation="right" stroke={c.muted} tick={{ fontSize: 11 }} width={40} label={{ value: u.rainLabel, angle: 90, position: "insideRight", fill: c.muted, fontSize: 11 }} />
             <Tooltip contentStyle={{ background: "var(--card)", border: "1px solid var(--line)", color: "var(--text)" }} />
-            <Bar yAxisId="rain" dataKey="rain" name="Rain (mm)" fill={c.rain} opacity={0.6} />
+            <Bar yAxisId="rain" dataKey="rain" name={`Rain (${u.rainLabel})`} fill={c.rain} opacity={0.6} />
             <Line yAxisId="flow" dataKey="flow" name={`Flow (${u.flowLabel})`} stroke={c.flow} strokeWidth={2.5} dot={false} isAnimationActive={false} connectNulls={false} />
             {(
               [
