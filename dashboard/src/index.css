@@ -1159,3 +1159,95 @@ tbody th {
     animation: none;
   }
 }
+
+/* --- Explorer ---------------------------------------------------------------------- */
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.place-search {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.place-search h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.search-row,
+.share-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.search-row input,
+.share-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.place-search p {
+  margin: 0.4rem 0 0;
+}
+
+.search-results {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.search-results a {
+  display: block;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  background: var(--subtle);
+}
+
+.share {
+  display: grid;
+  gap: 0.25rem;
+  min-width: min(100%, 22rem);
+}
+
+.map-small {
+  height: 300px;
+  min-height: 240px;
+}
+
+.explore-river-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+.explore-river-layout p:first-child {
+  margin-top: 0;
+}
+
+.small-stream p {
+  margin: 0 0 0.5rem;
+}
+
+@media (min-width: 900px) {
+  .explore-river-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}

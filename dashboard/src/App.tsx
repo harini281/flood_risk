@@ -16,6 +16,7 @@ const ResetPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default:
 const VerifyPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.VerifyPage })));
 const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ default: m.AccountPage })));
 const TripsPage = lazy(() => import("./pages/TripsPage").then((m) => ({ default: m.TripsPage })));
+const ExplorePage = lazy(() => import("./pages/ExplorePage").then((m) => ({ default: m.ExplorePage })));
 const TripPage = lazy(() => import("./pages/TripPage").then((m) => ({ default: m.TripPage })));
 
 export default function App() {
@@ -38,7 +39,7 @@ function Shell() {
           Flood risk
         </a>
         <nav aria-label="Main">
-          <NavLink to={href.map} active={route.page === "map" || route.page === "location"}>
+          <NavLink to={href.map} active={route.page === "map" || route.page === "location" || route.page === "explore"}>
             Map
           </NavLink>
           <NavLink to={href.about} active={route.page === "about"}>
@@ -73,6 +74,8 @@ function Page({ route }: { route: Route }) {
       return <MapPage />;
     case "location":
       return <LocationPage id={route.id} />;
+    case "explore":
+      return <ExplorePage key={`${route.lat},${route.lon},${route.riverLat},${route.riverLon}`} route={route} />;
     case "about":
       return <AboutPage />;
     case "admin":

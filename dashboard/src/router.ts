@@ -14,7 +14,14 @@ export type Route =
   | { page: "account" }
   | { page: "trips" }
   | { page: "trip"; id: number }
+  | { page: "explore"; lat: number; lon: number; riverLat?: number; riverLon?: number; name?: string }
   | { page: "not-found" };
+
+const num = (value: string | null, min: number, max: number): number | undefined => {
+  if (value === null || value.trim() === "") return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= min && n <= max ? n : undefined;
+};
 
 export function parseRoute(hash: string): Route {
   const [rawPath, query = ""] = hash.replace(/^#/, "").split("?", 2);
@@ -33,6 +40,21 @@ export function parseRoute(hash: string): Route {
   if (simple[path]) return simple[path];
   if (path === "/reset") return { page: "reset", token: params.get("token") ?? "" };
   if (path === "/verify") return { page: "verify", token: params.get("token") ?? "" };
+  if (path === "/explore") {
+    const lat = num(params.get("lat"), -90, 90);
+    const lon = num(params.get("lon"), -180, 180);
+    if (lat === undefined || lon === undefined) return { page: "not-found" };
+    const riverLat = num(params.get("rlat"), -90, 90);
+    const riverLon = num(params.get("rlon"), -180, 180);
+    const name = params.get("name")?.slice(0, 100) || undefined;
+    return {
+      page: "explore",
+      lat,
+      lon,
+      ...(riverLat !== undefined && riverLon !== undefined ? { riverLat, riverLon } : {}),
+      ...(name ? { name } : {}),
+    };
+  }
   const location = /^\/locations\/(\d{1,9})$/.exec(path);
   if (location) return { page: "location", id: Number(location[1]) };
   const trip = /^\/trips\/(\d{1,9})$/.exec(path);
@@ -51,6 +73,16 @@ export const href = {
   account: "#/account",
   trips: "#/trips",
   trip: (id: number) => `#/trips/${id}`,
+  /** A shareable link to any explored point, optionally on a chosen river cell. */
+  explore: (lat: number, lon: number, opts: { riverLat?: number; riverLon?: number; name?: string } = {}) => {
+    const q = new URLSearchParams({ lat: lat.toFixed(4), lon: lon.toFixed(4) });
+    if (opts.riverLat !== undefined && opts.riverLon !== undefined) {
+      q.set("rlat", opts.riverLat.toFixed(3));
+      q.set("rlon", opts.riverLon.toFixed(3));
+    }
+    if (opts.name) q.set("name", opts.name);
+    return `#/explore?${q.toString()}`;
+  },
 };
 
 export function useRoute(): Route {

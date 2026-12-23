@@ -1,9 +1,10 @@
 import L from "leaflet";
 import { useEffect, useState } from "react";
-import { MapContainer, Marker, Rectangle, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Marker, Rectangle, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { fetchLocation, fetchLocations, type PublicLocation, type PublicLocationDetail } from "../api";
 import { LevelBadge } from "../components/LevelBadge";
 import { RiskStrip, Skeleton } from "../components/Panels";
+import { PlaceSearch } from "../components/PlaceSearch";
 import { StaleNotice } from "../components/StaleNotice";
 import { ErrorMessage } from "../components/States";
 import { tidy } from "../format";
@@ -50,7 +51,7 @@ export function MapPage() {
         <h1>Flood risk map</h1>
         <p>
           The highest river flood risk in the next 7 days for each place we watch. Select a place to see the river it
-          follows, then open its forecast.
+          follows, then open its forecast. Click anywhere else on the map, or search, to explore any point on Earth.
         </p>
         {state.status === "ready" && <UpdatedLine times={state.data.map((l) => l.computed_at)} />}
       </div>
@@ -64,6 +65,7 @@ export function MapPage() {
           <div className="map-layout">
             <PlacesMap places={state.data} selected={selected} onSelect={setSelected} />
             <aside className="map-side">
+              <PlaceSearch />
               {selected !== null && <SelectedPlace id={selected} onClose={() => setSelected(null)} />}
               <section aria-labelledby="places-heading">
                 <h2 id="places-heading">Next 7 days</h2>
@@ -103,12 +105,15 @@ function PlacesMap({ places, selected, onSelect }: { places: PublicLocation[]; s
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <KeepSizeInSync />
+      <ExploreOnClick />
       <FitToPlaces places={places} selected={selected} />
       {places.map((loc) => (
         <Rectangle
           key={`cell-${loc.id}`}
           bounds={cellBounds(loc.river_latitude, loc.river_longitude)}
           pathOptions={{ color: "#16407f", weight: 2, fillOpacity: 0.12 }}
+          bubblingMouseEvents={false}
+          eventHandlers={{ click: () => onSelect(loc.id) }}
         >
           <Tooltip>{loc.name}: the 5 km river cell it follows</Tooltip>
         </Rectangle>
@@ -125,6 +130,17 @@ function PlacesMap({ places, selected, onSelect }: { places: PublicLocation[]; s
       ))}
     </MapContainer>
   );
+}
+
+/** Clicking empty map opens the explorer for that point. */
+function ExploreOnClick() {
+  useMapEvents({
+    click(e) {
+      const lon = ((((e.latlng.lng + 180) % 360) + 360) % 360) - 180; // the map repeats sideways
+      window.location.hash = href.explore(e.latlng.lat, lon);
+    },
+  });
+  return null;
 }
 
 /** Leaflet only notices window resizes; tell it when its own box changes size. */
@@ -187,9 +203,19 @@ function NearbyCells({ id }: { id: number }) {
             key={`${c.river_lat},${c.river_lon}`}
             bounds={cellBounds(c.river_lat, c.river_lon)}
             pathOptions={{ color: "#5b6270", weight: 1, dashArray: "4 4", fillOpacity: 0.04 }}
+            bubblingMouseEvents={false}
+            eventHandlers={{
+              click: () =>
+                (window.location.hash = href.explore(loc.latitude, loc.longitude, {
+                  riverLat: c.river_lat,
+                  riverLon: c.river_lon,
+                  name: loc.name,
+                })),
+            }}
           >
             <Tooltip>
-              Nearby cell: {tidy(c.mean_discharge_m3s)} m³/s recent mean, {c.distance_km} km away
+              Nearby cell: {tidy(c.mean_discharge_m3s)} m³/s recent mean, {c.distance_km} km away. Select to explore{" "}
+              {loc.name} on this cell.
             </Tooltip>
           </Rectangle>
         ))}

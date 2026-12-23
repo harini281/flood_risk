@@ -125,9 +125,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       404: "That place was not found.",
       409: "Another alert check is already running. Try again in a minute.",
       429: "Too many requests. Please wait a minute and try again.",
+      503: "The forecast service is busy right now. Please try again in a minute.",
     };
+    // The explorer's own words ("no river data near this point") are clearer than ours.
+    const own = [404, 422, 502].includes(response.status) && typeof detail === "string" && detail.length > 20;
     throw new ApiError(
-      messages[response.status] ?? `The service returned an error (${response.status})${detail ? `: ${detail}` : ""}.`,
+      (own ? detail : messages[response.status]) ?? `The service returned an error (${response.status})${detail ? `: ${detail}` : ""}.`,
       response.status,
     );
   }
@@ -147,3 +150,48 @@ export const fetchJobs = (token: string) => request<JobsResponse>("/admin/jobs",
 
 export const runAlertCheck = (token: string) =>
   request<Record<string, unknown>>("/admin/alerts/run", { method: "POST", ...admin(token) });
+
+/** A point explored on demand: never saved as a location. */
+export interface ExploreResult {
+  requested_latitude: number;
+  requested_longitude: number;
+  river_latitude: number;
+  river_longitude: number;
+  candidates: Cell[];
+  small_stream: { message: string; larger: Cell | null } | null;
+  warning: string | null;
+  highest_level: string | null;
+  highest_level_date: string | null;
+  computed_at: string;
+  flood_levels: FloodLevels;
+  days: ForecastDay[];
+  strip: { date: string; level: string }[];
+  series: Series | null;
+}
+
+export interface Place {
+  name: string | null;
+  region: string | null;
+  subregion: string | null;
+  country: string | null;
+  country_code: string | null;
+  lat: number;
+  lon: number;
+}
+
+export function exploreAt(lat: number, lon: number, river?: { lat: number; lon: number }) {
+  const q = new URLSearchParams({ lat: String(lat), lon: String(lon) });
+  if (river) {
+    q.set("river_lat", String(river.lat));
+    q.set("river_lon", String(river.lon));
+  }
+  return request<ExploreResult>(`/public/explore?${q.toString()}`);
+}
+
+export const searchPlacesPublic = (query: string) =>
+  request<Place[]>(`/public/places/search?q=${encodeURIComponent(query)}`);
+
+/** "Hanwella, Western, Sri Lanka": enough to pick the right one of several. */
+export function placeLabel(p: Place): string {
+  return [p.name, p.region, p.country].filter(Boolean).join(", ");
+}

@@ -340,6 +340,18 @@ Telegram then sends the bot `/start sub_<id>`, and the bot subscribes that chat 
 place in English and confirms. Unknown or unconfirmed ids are refused, an existing
 subscription keeps its language, and plain `/start` still just welcomes.
 
+**Explore any place.** Click anywhere on the home map, or search a town by name (with its
+region and country, from Open-Meteo's geocoding), to open the explorer for that point:
+the same summary cards, hydrograph and 48 hour rain chart, a small map of the followed
+5 km cell and its 8 neighbours, and the small-stream and larger-river warnings with a
+one-click switch to the larger river. Every explored point has a shareable link, such as
+`/#/explore?lat=6.9100&lon=80.0800&name=Hanwella` (add `rlat` and `rlon` to pick a cell).
+Results are worked out on demand by `GET /public/explore?lat=&lon=[&river_lat=&river_lon=]`
+and `GET /public/places/search?q=`, never saved as locations, and cached per river cell
+for 3 hours, so many visitors cause one set of Open-Meteo calls. Each visitor may explore
+8 points and search 20 times a minute; if Open-Meteo itself is busy (429), the answer is
+a 503 asking to try again in a minute, which the page shows as a calm notice.
+
 **Where the chart data comes from.** Every alert check saves, with each confirmed
 place's snapshot, the last 30 days of river discharge (the flood API's past days), the
 last 30 days and next 7 days of daily rain, and the next 48 hours of hourly rain (the

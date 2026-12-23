@@ -8,10 +8,11 @@ import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.data_sources.openmeteo import OpenMeteoError, fetch_discharge_history, fetch_weather
+from app.data_sources.openmeteo import OpenMeteoBusyError, OpenMeteoError, fetch_discharge_history, fetch_weather
 from app.services.cache import cached
 from app.services.risk_service import compute_risk
 from app.services.river_candidates import find_river_candidates
+from app.services.series import fetch_series
 from app.services.thresholds_service import get_or_compute_thresholds
 
 GEOCODE_MAX_AGE = timedelta(days=30)
@@ -34,6 +35,9 @@ async def _geocode(query: str) -> list[dict[str, Any]]:
             response = await client.get(settings.geocoding_api_url, params=params)
             response.raise_for_status()
             data = response.json()
+    except httpx.HTTPStatusError as exc:
+        error = OpenMeteoBusyError if exc.response.status_code == 429 else OpenMeteoError
+        raise error(f"Place search failed: {exc.response.status_code}") from exc
     except (httpx.HTTPError, ValueError) as exc:
         raise OpenMeteoError(f"Place search failed: {type(exc).__name__}") from exc
     places = []
@@ -67,6 +71,13 @@ async def cell_risk(db: AsyncSession, river_lat: float, river_lon: float) -> dic
     """The 7 day forecast risk for a river cell, at most 3 hours old."""
     return await cached(
         db, f"risk:{_cell(river_lat, river_lon)}", RISK_MAX_AGE, lambda: compute_risk(db, river_lat, river_lon)
+    )
+
+
+async def cell_series(db: AsyncSession, river_lat: float, river_lon: float) -> dict[str, Any]:
+    """Past and forecast rain and river flow for a river cell, at most 3 hours old."""
+    return await cached(
+        db, f"series:{_cell(river_lat, river_lon)}", RISK_MAX_AGE, lambda: fetch_series(river_lat, river_lon)
     )
 
 
