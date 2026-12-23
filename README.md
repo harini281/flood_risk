@@ -1,14 +1,61 @@
 # Flood Alert System
 
-Daily flood risk for river points anywhere in the world, with Telegram alerts and a
-risk map, piloted in Sri Lanka. For each watched place it compares a 7 day river
-forecast with that river's own flood levels, gives a risk level (Low, Watch, Warning
-or Severe), and messages subscribers when the risk rises.
+Flood risk for the next 7 days at river points anywhere in the world, with a public
+risk map, a trip planner and Telegram alerts, piloted in Sri Lanka. It compares each
+river's 50-member GloFAS forecast with that river's own 2, 5 and 20 year flood levels,
+gives a level (Low, Watch, Warning or Severe), and messages people when it rises.
 
 **This system does not replace official warnings.** Always follow official warnings
 from your national disaster authority; in Sri Lanka, the Disaster Management Centre (DMC).
 
 ![The dashboard's risk map, with each place labelled by its level](docs/screenshots/map.png)
+
+## Try it
+
+It isn't online yet. [docs/deploy.md](docs/deploy.md) shows how to put it on a server.
+To run it on your own computer you need Docker:
+
+```bash
+git clone https://github.com/harini281/flood_risk.git && cd flood_risk
+cp .env.example .env     # set ADMIN_TOKEN; add TELEGRAM_BOT_TOKEN for alerts
+docker compose up -d --build
+```
+
+Then open these:
+
+- **Map:** http://localhost:5173. Select a place for its 7 day forecast chart.
+- **Sign up, then My trips:** plan a trip; each stop shows the forecast or, further
+  ahead, the river's flood history for that month. Confirmation links are written to
+  `docker compose logs api`.
+- **Admin:** enter `ADMIN_TOKEN` to see counts, recent checks and a "Run the alert check now" button.
+- **Telegram:** with your bot token set, press "Get Telegram alerts" on a place, or
+  send `/start` to the bot.
+
+[docs/demo_script.md](docs/demo_script.md) is a 2 minute walk-through.
+
+## Architecture
+
+```text
+ Browser ── HTTPS ──> Caddy ──┬── /       dashboard (React, Leaflet, Recharts; static files)
+                              └── /api/*  API (FastAPI) ──── PostgreSQL + PostGIS
+                                           │  scheduler: alert check every 6 h
+ Telegram <── bot worker (one copy) ──────┤  (risk snapshots, alerts, trip alerts)
+                                           └── Open-Meteo: GloFAS flood forecasts,
+                                               reanalysis, rainfall, place search
+ backup: nightly pg_dump, 7 days kept
+```
+
+- **API** (`app/`): risk rules, accounts, trips and the admin and public endpoints. It
+  also runs the scheduled alert check under a database lock, so only one copy sends alerts.
+- **Bot worker** (`app/bot/`): the only process that reads Telegram updates.
+- **Database:** schema changes go through Alembic migrations, which run at startup.
+- **Public pages** read saved risk snapshots, so page views never call Open-Meteo.
+  Trip lookups are cached per river cell.
+- **`ml/`**: the backtests and the Layer 2 model. They are offline research and are not
+  part of the live alerts.
+- **Production** (`docker-compose.prod.yml`): Caddy with automatic HTTPS in front of
+  everything, health checks, restart policies and nightly backups.
+- **CI** (`.github/workflows/ci.yml`): runs every test and builds the images on each push.
 
 ## How it works
 
@@ -44,7 +91,11 @@ call the forecast API. Every message tells people to follow official warnings,
 and names the DMC for places in Sri Lanka. Messages are in English for now; Tamil and
 Sinhala wait for a native speaker's check.
 
-## Backtest: would it have flagged the May 2017 floods?
+## Results
+
+Every number below comes from the replays and evaluations in `ml/`. None is typed in by hand.
+
+### Backtest: would it have flagged the May 2017 floods?
 
 No. We replayed 10 May to 10 June 2017 on four river points hit by the floods of
 25 and 26 May (the Kalu Ganga at Ratnapura and near Kalutara, the Gin Ganga and the
@@ -54,9 +105,9 @@ even on the larger Kalu Ganga near Kalutara. The gridded rainfall did not show t
 downpour either, about 9 to 31 mm a day on 25 and 26 May, so the coarse river model
 and rain grid both smooth out short, intense rain on these small, steep rivers.
 
-The discharge-only baseline therefore would not have warned of May 2017. The ML model
-planned for Week 3 adds rainfall features to fix this; the backtest shows those
-features need rainfall finer than this grid to see a storm like this one.
+The discharge-only baseline therefore would not have warned of May 2017. Adding rainfall
+features was the planned fix (Layer 2, below); this backtest shows they would need
+rainfall finer than this grid to see a storm like this one.
 
 **Limits.** Open-Meteo has no archived forecasts for 2017, so the backtest uses the
 reanalysis (the model's estimate of what happened) instead of the forecasts the system
@@ -67,7 +118,7 @@ June monsoon, another sign the model misses south-west monsoon rain here.
 
 ![Discharge against the flood levels, with rainfall, May to June 2017](docs/backtest_may2017.png)
 
-### What the backtests show
+### Other backtests: what they show
 
 We also replayed four other events, listed in
 [ml/backtest/events.json](ml/backtest/events.json), with the same rules:
@@ -97,7 +148,7 @@ reanalysis, so none of them measures how many days ahead a forecast would have w
 
 Full tables and one chart per event: [docs/results.md](docs/results.md).
 
-## Layer 2 results
+### Layer 2: does machine learning on gauge data do better?
 
 Can a machine learning model trained on real gauge observations detect floods better than
 the current rule (GloFAS discharge above its own 2 year level)? Sri Lankan daily gauge
@@ -116,6 +167,25 @@ grid. Results are from reanalysis, not archived forecasts, and from US rivers on
 Tables, per gauge results and plots: [docs/layer2_results.md](docs/layer2_results.md).
 What the model is and where not to trust it: [docs/model_card.md](docs/model_card.md).
 Notes on why some gauges did better than others, as hypotheses: [docs/layer2_notes.md](docs/layer2_notes.md).
+
+## Limits
+
+- **The river model is coarse.** GloFAS cells are about 5 km. They can miss short,
+  intense storms on small, steep rivers, as in May 2017, and the nearest cell can be a
+  side stream. The app warns about side streams and lets you choose the river, but it
+  cannot know which river affects a place.
+- **No forecast lead time has been measured.** Open-Meteo has no archived forecasts for
+  past floods, so every backtest replays the reanalysis.
+- **Few real floods tested.** Two Sri Lankan events and three Rhine high waters; one
+  dry month as a control.
+- **Layer 2 is not used for alerts.** On 28 US gauges it did no better than the simple
+  rule, and it has not been tested on Sri Lankan gauges, whose daily data is not open.
+- **Hanwella's river cell is provisional** until the gauge comparison.
+- **Translations and checklist are drafts.** Tamil and Sinhala messages wait for a
+  native speaker, and the trip "what to prepare" checklist waits for review by someone
+  with disaster-management knowledge.
+- **Not yet tested from a real phone.** Telegram account linking and trip alerts are
+  only covered by automated tests so far.
 
 ## Running it
 
