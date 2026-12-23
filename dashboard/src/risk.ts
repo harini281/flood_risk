@@ -72,7 +72,9 @@ export function ageLabel(computedAt: string, now: Date = new Date()): string {
 
 /** A date and time in the viewer's own time zone. */
 export function localTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const d = new Date(iso);
+  const zone = d.toLocaleTimeString(undefined, { timeZoneName: "short" }).split(" ").pop();
+  return `${d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} ${zone ?? ""}`.trim();
 }
 
 /** A forecast date (YYYY-MM-DD) without shifting it across time zones. */
@@ -90,4 +92,26 @@ export function latest(times: (string | null)[]): string | null {
 
 export function percent(share: number): string {
   return `${Math.round(share * 100)}%`;
+}
+
+export interface WorldSummary {
+  total: number;
+  counts: Record<RiskLevel | "unknown", number>;
+}
+
+/** How many places are at each level today (the first forecast day), stale ones as unknown. */
+export function worldSummary(places: { strip: { level: string }[]; stale: boolean }[]): WorldSummary {
+  const counts: Record<RiskLevel | "unknown", number> = { Low: 0, Watch: 0, Warning: 0, Severe: 0, unknown: 0 };
+  for (const p of places) {
+    const today = p.strip[0]?.level;
+    counts[!p.stale && isRiskLevel(today) ? today : "unknown"] += 1;
+  }
+  return { total: places.length, counts };
+}
+
+/** The continents present, in a fixed order, for the filter. */
+export function continentsOf(places: { continent: string }[]): string[] {
+  const order = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania", "Antarctica"];
+  const present = new Set(places.map((p) => p.continent));
+  return order.filter((c) => present.has(c));
 }

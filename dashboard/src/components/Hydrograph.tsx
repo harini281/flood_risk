@@ -13,10 +13,11 @@ import {
   YAxis,
 } from "recharts";
 import type { FloodLevels, ForecastDay, Series } from "../api";
-import { axisTick, flowUnit, formatters, niceCeil, rainUnit, shortDay, tidy } from "../format";
+import { axisTick, niceCeil, shortDay, tidy } from "../format";
 import { buildHydroRows, type HydroRow } from "../hydro";
 import { COLOURS, dayLabel, SYMBOLS } from "../risk";
 import { useChartColours } from "../theme";
+import { useUnits, type Units } from "../units";
 
 interface Props {
   name: string;
@@ -34,15 +35,18 @@ interface Props {
  * (left axis, m³/s), dashed where it is a forecast, with the middle half of the 50
  * forecasts as a band. Forecast days are shaded by their risk level, with the word too.
  */
-export function Hydrograph({ name, series, days, levels, width, height = 380 }: Props) {
+export function Hydrograph({ name, series, days, levels: siLevels, width, height = 380 }: Props) {
   const c = useChartColours();
-  const rows = buildHydroRows(series, days, levels);
+  const u = useUnits();
+  // Data stays in m³/s and mm; the chart plots it in the chosen units.
+  const rows = buildHydroRows(series, days, siLevels).map((r) => inUnits(r, u));
+  const levels = { level_2y: u.toFlow(siLevels.level_2y), level_5y: u.toFlow(siLevels.level_5y), level_20y: u.toFlow(siLevels.level_20y) };
   const today = rows.find((r) => r.forecast)?.date;
   const flows = rows.flatMap((r) => [r.flow, r.forecastFlow, r.band?.[1] ?? null]).filter((v): v is number => v !== null);
   // Room above the 20 year line, and above the rain that hangs from the top.
   const flowTop = niceCeil(Math.max(levels.level_20y, ...flows) * 1.6);
   const maxRain = Math.max(0, ...rows.map((r) => r.rain ?? 0));
-  const rainTop = niceCeil(Math.max(maxRain, 10) * 2.6);
+  const rainTop = niceCeil(Math.max(maxRain, u.toRain(10)) * 2.6);
   const levelLines: [number, string][] = [
     [levels.level_2y, "2 year flood level"],
     [levels.level_5y, "5 year"],
@@ -79,7 +83,7 @@ export function Hydrograph({ name, series, days, levels, width, height = 380 }: 
         tick={{ fontSize: 11, fill: c.muted }}
         width={58}
         stroke={c.grid}
-        label={{ value: `River flow (${flowUnit})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 11, fill: c.text, style: { textAnchor: "middle" } }}
+        label={{ value: `River flow (${u.flowLabel})`, angle: -90, position: "insideLeft", offset: 6, fontSize: 11, fill: c.text, style: { textAnchor: "middle" } }}
       />
       <YAxis
         yAxisId="rain"
@@ -90,7 +94,7 @@ export function Hydrograph({ name, series, days, levels, width, height = 380 }: 
         tick={{ fontSize: 11, fill: c.muted }}
         width={50}
         stroke={c.grid}
-        label={{ value: `Rain (${rainUnit} per day)`, angle: 90, position: "insideRight", offset: 6, fontSize: 11, fill: c.text, style: { textAnchor: "middle" } }}
+        label={{ value: `Rain (${u.rainLabel} per day)`, angle: 90, position: "insideRight", offset: 6, fontSize: 11, fill: c.text, style: { textAnchor: "middle" } }}
       />
       <Bar yAxisId="rain" dataKey="rain" name="Rain" isAnimationActive={false} className="hydro-rain">
         {rows.map((r) => (
@@ -123,7 +127,7 @@ export function Hydrograph({ name, series, days, levels, width, height = 380 }: 
           className="hydro-today"
         />
       )}
-      <Tooltip content={<HydroTooltip levels={levels} timezone={series?.timezone} />} />
+      <Tooltip content={<HydroTooltip levels={levels} timezone={series?.timezone} units={u} />} />
     </ComposedChart>
   );
 
@@ -159,9 +163,22 @@ interface TooltipProps {
   payload?: { payload: HydroRow }[];
   levels: FloodLevels;
   timezone?: string;
+  units: Units;
 }
 
-function HydroTooltip({ active, payload, timezone }: TooltipProps) {
+/** A chart row with flow and rain in the chosen units; the percentage stays as it is. */
+function inUnits(r: HydroRow, u: Units): HydroRow {
+  const f = (v: number | null) => (v === null ? null : u.toFlow(v));
+  return {
+    ...r,
+    rain: r.rain === null ? null : u.toRain(r.rain),
+    flow: f(r.flow),
+    forecastFlow: f(r.forecastFlow),
+    band: r.band ? [u.toFlow(r.band[0]), u.toFlow(r.band[1])] : r.band,
+  };
+}
+
+function HydroTooltip({ active, payload, timezone, units }: TooltipProps) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
   const flow = row.forecast ? row.forecastFlow : row.flow;
@@ -173,10 +190,10 @@ function HydroTooltip({ active, payload, timezone }: TooltipProps) {
       {timezone && <p className="muted small">A day in {timezone} time</p>}
       <dl>
         <dt>Rain</dt>
-        <dd>{row.rain === null ? "no data" : formatters.rain(row.rain)}</dd>
+        <dd>{row.rain === null ? "no data" : units.showRain(row.rain)}</dd>
         <dt>River flow</dt>
         <dd>
-          {flow === null ? "no data" : formatters.flow(flow)}
+          {flow === null ? "no data" : units.showFlow(flow)}
           {row.band && ` (middle half ${tidy(row.band[0])} to ${tidy(row.band[1])})`}
         </dd>
         <dt>Of the 2 year level</dt>

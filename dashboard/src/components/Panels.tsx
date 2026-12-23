@@ -1,9 +1,10 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { FloodLevels, ForecastDay, Series } from "../api";
-import { axisTick, formatters, rainUnit } from "../format";
+import { axisTick } from "../format";
 import { heaviestHours, placeTimeToDate, summaryCards, type Trend } from "../hydro";
-import { COLOURS, dayLabel, isRiskLevel, SYMBOLS, TEXT_ON } from "../risk";
+import { COLOURS, dayLabel, isRiskLevel, LEVELS, SYMBOLS, TEXT_ON, type WorldSummary } from "../risk";
 import { useChartColours } from "../theme";
+import { useUnits } from "../units";
 import { LevelBadge } from "./LevelBadge";
 
 const ARROWS: Record<Trend, { symbol: string; words: string }> = {
@@ -14,7 +15,7 @@ const ARROWS: Record<Trend, { symbol: string; words: string }> = {
 
 /** Four cards: flow today, rain so far, rain to come and the highest risk, each in words. */
 export function SummaryCards({ series, days, levels }: { series: Series | null; days: ForecastDay[]; levels: FloodLevels | null }) {
-  const cards = summaryCards(series, days, levels, formatters);
+  const cards = summaryCards(series, days, levels, useUnits().fmt);
   return (
     <ul className="summary-cards" aria-label="Summary">
       {cards.map((card) => {
@@ -45,12 +46,13 @@ export function SummaryCards({ series, days, levels }: { series: Series | null; 
 /** The next 48 hours of rain per hour, heaviest hours highlighted and named. */
 export function HourlyRain({ series, width }: { series: Series; width?: number }) {
   const c = useChartColours();
+  const u = useUnits();
   const heavy = heaviestHours(series.hourly_rain);
   const rows = series.hourly_rain.map((h, i) => {
     const when = placeTimeToDate(h.time, series.utc_offset_seconds);
     return {
       i,
-      mm: h.mm ?? 0,
+      mm: u.toRain(h.mm ?? 0),
       label: when.toLocaleTimeString(undefined, { hour: "numeric" }),
       full: when.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }),
       place: h.time.replace("T", " "),
@@ -64,7 +66,7 @@ export function HourlyRain({ series, width }: { series: Series; width?: number }
       <CartesianGrid stroke={c.grid} vertical={false} />
       <XAxis dataKey="label" interval={5} tick={{ fontSize: 10, fill: c.muted }} stroke={c.grid} />
       <YAxis tickFormatter={axisTick} tick={{ fontSize: 10, fill: c.muted }} width={40} stroke={c.grid}
-        label={{ value: `${rainUnit}/h`, angle: -90, position: "insideLeft", fontSize: 10, fill: c.text }} />
+        label={{ value: `${u.rainLabel}/h`, angle: -90, position: "insideLeft", fontSize: 10, fill: c.text }} />
       <Tooltip
         content={({ active, payload }) => {
           const r = payload?.[0]?.payload as (typeof rows)[number] | undefined;
@@ -75,7 +77,7 @@ export function HourlyRain({ series, width }: { series: Series; width?: number }
               <p className="muted small">
                 {r.place} in {series.timezone}
               </p>
-              <p>{formatters.rain(r.mm)} in this hour{r.heavy ? ", one of the heaviest" : ""}</p>
+              <p>{u.showRain(r.mm)} in this hour{r.heavy ? ", one of the heaviest" : ""}</p>
             </div>
           );
         }}
@@ -91,10 +93,10 @@ export function HourlyRain({ series, width }: { series: Series; width?: number }
     <figure className="hourly-rain" aria-label="Rain forecast for the next 48 hours, per hour">
       {width ? chart : <ResponsiveContainer width="100%" height={170}>{chart}</ResponsiveContainer>}
       <figcaption className="small">
-        {total < 0.1
+        {total < u.toRain(0.1)
           ? "No rain expected in the next 48 hours."
-          : `${formatters.rain(total)} expected in total. Heaviest: ${top
-              .map((r) => `${r.full} (${formatters.rain(r.mm)})`)
+          : `${u.showRain(total)} expected in total. Heaviest: ${top
+              .map((r) => `${r.full} (${u.showRain(r.mm)})`)
               .join(", ")}.`}{" "}
         <span className="muted">Times are yours; the tooltip shows the time at the place. Forecast, not measured.</span>
       </figcaption>
@@ -145,5 +147,30 @@ export function Skeleton({ what, blocks = ["title", "cards", "chart"] }: { what:
         </div>
       ))}
     </div>
+  );
+}
+
+/** Counts of places at each level today. Colour is always paired with the level's name and symbol. */
+export function WorldSummaryBar({ summary, scope }: { summary: WorldSummary; scope: string }) {
+  const parts = [...LEVELS, "unknown" as const];
+  return (
+    <section className="world-summary" aria-labelledby="world-heading">
+      <h2 id="world-heading">Today, {scope}</h2>
+      <ul className="world-counts">
+        {parts.map((level) => (
+          <li key={level} style={{ borderColor: COLOURS[level] }}>
+            <span className="world-symbol" aria-hidden="true" style={{ background: COLOURS[level], color: TEXT_ON[level] }}>
+              {SYMBOLS[level]}
+            </span>
+            <span className="world-count">{summary.counts[level]}</span>
+            <span className="world-label">{level === "unknown" ? "No data" : level}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="hint">
+        {summary.total} {summary.total === 1 ? "place" : "places"}, by the level forecast for today. Model estimates, not
+        measured river levels.
+      </p>
+    </section>
   );
 }

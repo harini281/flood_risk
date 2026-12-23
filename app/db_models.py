@@ -66,6 +66,11 @@ class Location(Base):
     river_confirmed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    # "pilot" for places people asked to watch; "showcase" for well known rivers shown
+    # on the public map (app/showcase.py). Showcase places get no special alert rules.
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="pilot", server_default="pilot")
+    river_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    continent: Mapped[str | None] = mapped_column(String(30), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 

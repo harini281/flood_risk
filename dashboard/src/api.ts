@@ -23,6 +23,12 @@ export interface PublicLocation {
   stale: boolean;
   /** The level on each forecast day, for the 7 day strip. */
   strip: { date: string; level: string }[];
+  /** "pilot", or "showcase" for a well known river on the world map. */
+  kind: string;
+  river_name: string | null;
+  continent: string;
+  /** The place's own time zone, for tooltips. */
+  timezone: string | null;
 }
 
 /** Model estimates and forecasts for the hydrograph. None of it is a measurement. */

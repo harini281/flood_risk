@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.db_models import Location, RiskSnapshot, utcnow
 from app.ratelimit import RateLimit
+from app.services.continents import continent_for
 
 STALE_AFTER = timedelta(hours=12)
 
@@ -106,6 +107,10 @@ class PublicLocation(BaseModel):
     computed_at: datetime | None
     stale: bool  # no snapshot, or the latest is over 12 hours old
     strip: list[StripDay]  # the level on each forecast day, for the 7 day strip
+    kind: str  # "pilot" or "showcase" (a well known river on the world map)
+    river_name: str | None
+    continent: str  # stored for showcase rivers, otherwise a rough guess from the position
+    timezone: str | None  # the place's time zone, from its latest snapshot
 
 
 class PublicLocationDetail(PublicLocation):
@@ -132,6 +137,10 @@ def _summary(loc: Location, snap: RiskSnapshot | None) -> dict:
         "computed_at": snap.computed_at if snap else None,
         "stale": is_stale(snap.computed_at if snap else None),
         "strip": [{"date": d["date"], "level": d["level"]} for d in snap.days] if snap else [],
+        "kind": loc.kind,
+        "river_name": loc.river_name,
+        "continent": loc.continent or continent_for(loc.requested_lat, loc.requested_lon),
+        "timezone": (snap.series or {}).get("timezone") if snap else None,
     }
 
 

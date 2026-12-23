@@ -3,12 +3,12 @@ import { CircleMarker, MapContainer, Rectangle, TileLayer, Tooltip } from "react
 import { type Cell, exploreAt, type ExploreResult } from "../api";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
-import { tidy } from "../format";
 import { OFFICIAL_WARNINGS } from "../risk";
 import { href, type Route } from "../router";
 import { useAsync } from "../useAsync";
 import { LocationBody } from "./LocationPage";
 import { cellBounds, KeepSizeInSync } from "./MapPage";
+import { Flow } from "../units";
 
 type ExploreRoute = Extract<Route, { page: "explore" }>;
 
@@ -74,7 +74,7 @@ function ExploreBody({ route, data }: { route: ExploreRoute; data: ExploreResult
           <div>
             <p>
               Following the 5 km river cell at {data.river_latitude.toFixed(3)}, {data.river_longitude.toFixed(3)}
-              {followed && <> (recent mean flow {tidy(followed.mean_discharge_m3s)} m³/s, {followed.distance_km} km away)</>}.
+              {followed && <> (recent mean flow <Flow m3s={followed.mean_discharge_m3s} />, {followed.distance_km} km away)</>}.
               Select a dashed square on the map to follow a nearby cell instead.
             </p>
             {data.small_stream && (
@@ -82,7 +82,7 @@ function ExploreBody({ route, data }: { route: ExploreRoute; data: ExploreResult
                 <p>{data.small_stream.message}</p>
                 {data.small_stream.larger && (
                   <button type="button" className="button" onClick={() => goToCell(data.small_stream!.larger!)}>
-                    Follow the larger river ({tidy(data.small_stream.larger.mean_discharge_m3s)} m³/s,{" "}
+                    Follow the larger river (<Flow m3s={data.small_stream.larger.mean_discharge_m3s} />,{" "}
                     {data.small_stream.larger.distance_km} km away)
                   </button>
                 )}
@@ -128,7 +128,7 @@ function ExploreMap({ data, onPick }: { data: ExploreResult; onPick: (c: Cell) =
             eventHandlers={isFollowed ? undefined : { click: () => onPick(c) }}
           >
             <Tooltip>
-              {isFollowed ? "Followed cell" : "Nearby cell, select to follow"}: {tidy(c.mean_discharge_m3s)} m³/s recent mean,{" "}
+              {isFollowed ? "Followed cell" : "Nearby cell, select to follow"}: <Flow m3s={c.mean_discharge_m3s} /> recent mean,{" "}
               {c.distance_km} km away
             </Tooltip>
           </Rectangle>

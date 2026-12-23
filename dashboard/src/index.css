@@ -5,6 +5,7 @@
   --bg: #f6f7f9;
   --card: #fff;
   --accent: #1f4e9c;
+  --on-accent: #fff;
   --telegram: #1d7fbf;
   --warn-bg: #fff4d6;
   --warn-line: #d9a400;
@@ -28,6 +29,7 @@
     --bg: #11151c;
     --card: #1a2029;
     --accent: #8fb8ff;
+    --on-accent: #0b1730;
     --telegram: #3d9be0;
     --warn-bg: #3a3014;
     --warn-line: #d9a400;
@@ -285,7 +287,7 @@ h2 {
   font: inherit;
   font-weight: 600;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   text-decoration: none;
   cursor: pointer;
   min-height: 44px;
@@ -1250,4 +1252,92 @@ tbody th {
   .explore-river-layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
+}
+
+/* --- world summary and continent filter --------------------------------------- */
+.world-summary h2 {
+  margin-bottom: 0.4rem;
+}
+
+.world-counts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.world-counts li {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.4rem 0.2rem;
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.world-symbol {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+
+.world-count {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.world-label {
+  font-size: 0.78rem;
+}
+
+.places-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.continent-filter {
+  font-size: 0.9rem;
+}
+
+.continent-filter select {
+  margin-left: 0.25rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+}
+
+.river-tag {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* --- unit toggle ---------------------------------------------------------------- */
+.unit-toggle {
+  display: flex;
+  gap: 0.3rem;
+  margin-left: auto;
+}
+
+.unit-toggle select {
+  padding: 0.2rem 0.3rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
 }

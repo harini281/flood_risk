@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ForecastDay } from "../api";
 import { sampleSeries } from "../hydro.test";
+import { memoryStorage } from "../testStorage";
 import { Hydrograph } from "./Hydrograph";
 import { HourlyRain, RiskStrip, SummaryCards } from "./Panels";
 
@@ -81,5 +82,23 @@ describe("HourlyRain", () => {
     const { container } = render(<HourlyRain series={sampleSeries()} width={600} />);
     expect(container.querySelectorAll(".rain-heavy").length).toBe(3);
     expect(screen.getByText(/expected in total\. Heaviest:/)).toBeTruthy();
+  });
+});
+
+describe("hydrograph units", () => {
+  it("labels the axes in the chosen units", async () => {
+    const { UnitsProvider } = await import("../units");
+    const storage = memoryStorage();
+    storage.setItem("flood-units", JSON.stringify({ flow: "cfs", rain: "in" }));
+    vi.stubGlobal("localStorage", storage);
+    const { container } = render(
+      <UnitsProvider>
+        <Hydrograph name="Test" series={sampleSeries()} days={days} levels={levels} width={900} />
+      </UnitsProvider>,
+    );
+    const text = container.textContent ?? "";
+    expect(text).toContain("River flow (ft³/s)");
+    expect(text).toContain("Rain (in per day)");
+    vi.unstubAllGlobals();
   });
 });

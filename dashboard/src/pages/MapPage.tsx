@@ -3,15 +3,15 @@ import { useEffect, useState } from "react";
 import { MapContainer, Marker, Rectangle, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import { fetchLocation, fetchLocations, type PublicLocation, type PublicLocationDetail } from "../api";
 import { LevelBadge } from "../components/LevelBadge";
-import { RiskStrip, Skeleton } from "../components/Panels";
+import { RiskStrip, Skeleton, WorldSummaryBar } from "../components/Panels";
 import { PlaceSearch } from "../components/PlaceSearch";
 import { StaleNotice } from "../components/StaleNotice";
 import { ErrorMessage } from "../components/States";
-import { tidy } from "../format";
 import { Legend } from "../Legend";
-import { COLOURS, dayLabel, isRiskLevel, latest, localTime, SYMBOLS, TEXT_ON } from "../risk";
+import { COLOURS, continentsOf, dayLabel, isRiskLevel, latest, localTime, SYMBOLS, TEXT_ON, worldSummary } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
+import { Flow } from "../units";
 
 const WORLD: [number, number] = [20, 30];
 /** Half of a 0.05 degree (about 5 km) flood-model cell. */
@@ -44,6 +44,9 @@ export function pinIcon(loc: Pick<PublicLocation, "name" | "highest_level">, sel
 export function MapPage() {
   const [state, reload] = useAsync(fetchLocations, []);
   const [selected, setSelected] = useState<number | null>(null);
+  const [continent, setContinent] = useState("all");
+  const all = state.status === "ready" ? state.data : [];
+  const shown = continent === "all" ? all : all.filter((p) => p.continent === continent);
 
   return (
     <div className="page page-map">
@@ -63,23 +66,46 @@ export function MapPage() {
         <>
           <StaleNotice computedAt={latest(state.data.map((l) => l.computed_at))} />
           <div className="map-layout">
-            <PlacesMap places={state.data} selected={selected} onSelect={setSelected} />
+            <PlacesMap places={shown} selected={selected} onSelect={setSelected} />
             <aside className="map-side">
               <PlaceSearch />
               {selected !== null && <SelectedPlace id={selected} onClose={() => setSelected(null)} />}
+              <WorldSummaryBar summary={worldSummary(shown)} scope={continent === "all" ? "worldwide" : `in ${continent}`} />
               <section aria-labelledby="places-heading">
-                <h2 id="places-heading">Next 7 days</h2>
-                {state.data.length === 0 ? (
-                  <p>No places are being watched yet.</p>
+                <div className="places-head">
+                  <h2 id="places-heading">Next 7 days</h2>
+                  {all.length > 0 && (
+                    <label className="continent-filter">
+                      Continent{" "}
+                      <select
+                        value={continent}
+                        onChange={(e) => {
+                          setContinent(e.target.value);
+                          setSelected(null);
+                        }}
+                      >
+                        <option value="all">All continents</option>
+                        {continentsOf(all).map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                {shown.length === 0 ? (
+                  <p>No places are being watched {continent === "all" ? "yet" : `in ${continent}`}.</p>
                 ) : (
                   <ul className="place-list">
-                    {state.data.map((loc) => (
+                    {shown.map((loc) => (
                       <li key={loc.id} className={loc.id === selected ? "place-selected" : undefined}>
                         <div className="place-row">
                           <button type="button" className="place-name link-button" onClick={() => setSelected(loc.id)}>
                             {loc.name}
                           </button>
                           <LevelBadge level={loc.highest_level} />
+                          {loc.river_name && !loc.name.includes(loc.river_name) && <span className="river-tag">{loc.river_name}</span>}
                           {loc.stale && <span className="stale-tag">may be stale</span>}
                         </div>
                         <RiskStrip name={loc.name} strip={loc.strip} />
@@ -214,7 +240,7 @@ function NearbyCells({ id }: { id: number }) {
             }}
           >
             <Tooltip>
-              Nearby cell: {tidy(c.mean_discharge_m3s)} m³/s recent mean, {c.distance_km} km away. Select to explore{" "}
+              Nearby cell: <Flow m3s={c.mean_discharge_m3s} /> recent mean, {c.distance_km} km away. Select to explore{" "}
               {loc.name} on this cell.
             </Tooltip>
           </Rectangle>
@@ -242,7 +268,7 @@ function SelectedPlace({ id, onClose }: { id: number; onClose: () => void }) {
       </p>
       <p className="small">
         Follows the river cell outlined in blue
-        {followed ? ` (recent mean flow ${tidy(followed.mean_discharge_m3s)} m³/s)` : ""}. Dashed squares are nearby cells
+        {followed && <> (recent mean flow <Flow m3s={followed.mean_discharge_m3s} />)</>}. Dashed squares are nearby cells
         on the same 5 km grid.
       </p>
       <a className="button" href={href.location(loc.id)}>

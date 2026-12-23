@@ -352,6 +352,24 @@ for 3 hours, so many visitors cause one set of Open-Meteo calls. Each visitor ma
 8 points and search 20 times a minute; if Open-Meteo itself is busy (429), the answer is
 a 503 asking to try again in a minute, which the page shows as a calm notice.
 
+**Rivers around the world.** The map also shows 22 well known rivers, at least one on
+every inhabited continent: the Mekong, Ganges, Brahmaputra, Indus, Yangtze, Kelani and
+Kalu in Asia; the Niger, Nile, Zambezi and Congo in Africa; the Amazon, Parana and
+Orinoco in South America; the Mississippi and Columbia in North America; the Danube,
+Rhine, Thames and Volga in Europe; and the Murray and Waikato in Oceania.
+`python -m app.showcase` places each one: it takes the 9 river cells around a point on
+the main channel, keeps the one carrying the most water, and saves it only if that flow
+is plausibly the big river (a minimum set well below the river's usual flow). Rivers
+that fail are listed, not guessed; the Mississippi failed at Vicksburg (largest nearby
+cell 268 m³/s) and was placed at Memphis instead. The scheduled checks keep them fresh
+like any other place, and the home page shows how many places are at each level today,
+with a continent filter.
+
+**Units and time.** A switch in the header shows river flow in m³/s or cubic feet per
+second and rain in millimetres or inches; the choice is remembered in the browser. Data
+is stored in m³/s and mm either way. Times are shown in your own time zone, and chart
+tooltips name the place's time zone.
+
 **Where the chart data comes from.** Every alert check saves, with each confirmed
 place's snapshot, the last 30 days of river discharge (the flood API's past days), the
 last 30 days and next 7 days of daily rain, and the next 48 hours of hourly rain (the

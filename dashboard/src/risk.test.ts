@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { telegramSignUpUrl } from "./api";
 import { niceCeil } from "./format";
-import { ageLabel, COLOURS, isRiskLevel, isStale, latest, LEVELS, SYMBOLS, TEXT_ON } from "./risk";
+import { ageLabel, COLOURS, isRiskLevel, isStale, latest, LEVELS, SYMBOLS, TEXT_ON, continentsOf, worldSummary } from "./risk";
 import { parseRoute } from "./router";
 
 const NOW = new Date("2026-12-21T12:00:00Z");
@@ -79,5 +79,32 @@ describe("parseRoute", () => {
 describe("niceCeil", () => {
   it.each([[816, 1000], [777, 1000], [450, 500], [1200, 2000], [2100, 2500], [7.3, 10], [0, 1]])("%s -> %s", (n, top) => {
     expect(niceCeil(n)).toBe(top);
+  });
+});
+
+describe("world summary and continents", () => {
+  const place = (level: string | null, stale = false, continent = "Asia") => ({
+    strip: level ? [{ date: "2026-12-23", level }, { date: "2026-12-24", level: "Severe" }] : [],
+    stale,
+    continent,
+  });
+
+  it("counts today's level, not the week's highest", () => {
+    const s = worldSummary([place("Low"), place("Low"), place("Watch"), place("Warning")]);
+    expect(s.total).toBe(4);
+    expect(s.counts).toEqual({ Low: 2, Watch: 1, Warning: 1, Severe: 0, unknown: 0 });
+  });
+
+  it("counts stale or unscored places as no data", () => {
+    const s = worldSummary([place("Severe", true), place(null)]);
+    expect(s.counts.unknown).toBe(2);
+    expect(s.counts.Severe).toBe(0);
+  });
+
+  it("lists continents present, in a fixed order", () => {
+    expect(continentsOf([place("Low", false, "Oceania"), place("Low", false, "Africa"), place("Low", false, "Africa")])).toEqual([
+      "Africa",
+      "Oceania",
+    ]);
   });
 });

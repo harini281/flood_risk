@@ -18,6 +18,7 @@ import { ErrorMessage, Loading } from "../components/States";
 import { COLOURS, dayLabel, isRiskLevel, percent } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
+import { Flow, Rain } from "../units";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -350,7 +351,7 @@ function River({ stop, onSwitch }: { stop: StopOutlook; onSwitch: (lat: number, 
         {stop.river.mean_discharge_m3s !== null && (
           <>
             {" "}
-            (recent mean flow {stop.river.mean_discharge_m3s} m³/s, {stop.river.distance_km} km away)
+            (recent mean flow <Flow m3s={stop.river.mean_discharge_m3s} />, {stop.river.distance_km} km away)
           </>
         )}
         .
@@ -369,7 +370,7 @@ function River({ stop, onSwitch }: { stop: StopOutlook; onSwitch: (lat: number, 
           >
             {stop.river_candidates.map((c) => (
               <option key={key(c.river_lat, c.river_lon)} value={key(c.river_lat, c.river_lon)}>
-                {c.mean_discharge_m3s} m³/s, {c.distance_km} km away{c.is_nearest ? " (nearest)" : ""}
+                <Flow m3s={c.mean_discharge_m3s} />, {c.distance_km} km away{c.is_nearest ? " (nearest)" : ""}
               </option>
             ))}
           </select>
@@ -395,7 +396,7 @@ export function SmallStream({ stop, onSwitch }: { stop: Pick<StopOutlook, "small
       <p>{hint.message}</p>
       {larger && (
         <button type="button" className="button button-secondary" onClick={() => onSwitch(larger.river_lat, larger.river_lon)}>
-          Follow the larger river ({larger.mean_discharge_m3s} m³/s, {larger.distance_km} km away)
+          Follow the larger river (<Flow m3s={larger.mean_discharge_m3s} />, {larger.distance_km} km away)
         </button>
       )}
     </div>
@@ -432,7 +433,7 @@ function ForecastTable({ days }: { days: NonNullable<StopOutlook["days"]> }) {
                   <LevelBadge level={d.level} />
                 </td>
                 <td>{d.p2 !== undefined ? percent(d.p2) : "–"}</td>
-                <td>{d.rain_mm === null || d.rain_mm === undefined ? "–" : `${d.rain_mm} mm`}</td>
+                <td>{d.rain_mm === null || d.rain_mm === undefined ? "–" : <Rain mm={d.rain_mm} />}</td>
                 <td>{d.closest_approach_pct === null || d.closest_approach_pct === undefined ? "–" : `${Math.round(d.closest_approach_pct)}% of 2-year level`}</td>
               </tr>
             ),

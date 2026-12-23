@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { UnitToggle } from "./units";
 import { Loading } from "./components/States";
 import { OFFICIAL_WARNINGS } from "./risk";
 import { AuthProvider, useAuth } from "./auth";
@@ -52,6 +53,7 @@ function Shell() {
             Admin
           </NavLink>
         </nav>
+        <UnitToggle />
         <UserMenu route={route} />
       </header>
       <main id="content">
