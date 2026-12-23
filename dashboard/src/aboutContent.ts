@@ -40,3 +40,29 @@ export const dataSources: { name: string; url: string; use: string }[] = [
     use: "The map tiles.",
   },
 ];
+
+/** Layer 2 overall results, test years 2018 to 2022, copied from docs/layer2_results.md. */
+export const layer2Table: {
+  test: string;
+  task: string;
+  floodDays: number;
+  baselineCsi: string;
+  modelCsi: string;
+  modelBrier: string;
+  referenceBrier: string;
+}[] = [
+  { test: "Standard (time split)", task: "Detection, same day", floodDays: 557, baselineCsi: "0.34", modelCsi: "0.33", modelBrier: "0.008", referenceBrier: "0.011" },
+  { test: "Leave gauges out", task: "Detection, same day", floodDays: 186, baselineCsi: "0.47", modelCsi: "0.45", modelBrier: "0.014", referenceBrier: "0.020" },
+  { test: "Standard (time split)", task: "3 days ahead", floodDays: 808, baselineCsi: "0.27", modelCsi: "0.29", modelBrier: "0.012", referenceBrier: "0.016" },
+  { test: "Leave gauges out", task: "3 days ahead", floodDays: 261, baselineCsi: "0.38", modelCsi: "0.39", modelBrier: "0.021", referenceBrier: "0.028" },
+];
+
+/** Backtest events, copied from docs/results.md. */
+export const backtestTable: { event: string; peak: string; highest: string; verdict: string }[] = [
+  { event: "Kelani Ganga at Hanwella, May 2016 (Cyclone Roanu)", peak: "215.5% and 210.9%", highest: "Severe on 15 May", verdict: "Caught" },
+  { event: "Kalu, Gin and Nilwala rivers, May 2017", peak: "30 to 47%", highest: "Low throughout", verdict: "Missed: the river model's flow barely rose" },
+  { event: "Rhine at Cologne, January 2003", peak: "121.1%", highest: "Watch", verdict: "Caught" },
+  { event: "Rhine at Cologne, January 2011", peak: "172.2%", highest: "Severe", verdict: "Caught" },
+  { event: "Rhine at Cologne, January 2018", peak: "136.5%", highest: "Warning", verdict: "Caught" },
+  { event: "Rhine at Cologne, November 2011 (dry control)", peak: "15.1%", highest: "Low", verdict: "Correctly stayed Low" },
+];

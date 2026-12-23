@@ -8,7 +8,9 @@ import pytest
 from app.risk.thresholds import InsufficientDataError, annual_maxima, gumbel_return_levels
 from ml.pipeline.backtest import (
     EventsFileError,
+    DayResult,
     Event,
+    EventResult,
     backtest_event,
     level_for,
     load_events,
@@ -309,3 +311,22 @@ def test_chart_with_rain_is_saved_as_png(tmp_path):
     path = tmp_path / "chart.png"
     plot([_rain_result(), _results()[1]], path)
     assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_replay_export_rows_follow_the_backtest_levels():
+    from ml.pipeline.replay_export import LABEL, replay_payload
+
+    event = Event(
+        id="t", name="Test flood", river="Test river", place="Test town", lat=1.0, lon=2.0,
+        start=date(2020, 5, 1), end=date(2020, 5, 3), flood_periods=((date(2020, 5, 2), date(2020, 5, 2)),),
+    )
+    levels = {2: 100.0, 5: 200.0, 20: 300.0}
+    days = [DayResult(date(2020, 5, 1), 50.0, "Low"), DayResult(date(2020, 5, 2), 250.0, "Warning"), DayResult(date(2020, 5, 3), None, None)]
+    r = EventResult(event, 1.0, 2.0, levels, 26, days, {date(2020, 5, 2): 80.0})
+    p = replay_payload(r)
+    assert p["label"] == LABEL == "REPLAY: historical model data"
+    assert [d["level"] for d in p["days"]] == ["Low", "Warning", None]
+    assert p["days"][1] == {"date": "2020-05-02", "discharge": 250.0, "pct_2y": 250.0, "level": "Warning", "rain_mm": 80.0}
+    assert p["days"][2]["pct_2y"] is None
+    assert p["known_flood_periods"] == [["2020-05-02", "2020-05-02"]]
+    assert "not gauge readings" in p["source"]

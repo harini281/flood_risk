@@ -125,7 +125,7 @@ export function MapPage() {
   );
 }
 
-function PlacesMap({ places, selected, onSelect }: { places: PublicLocation[]; selected: number | null; onSelect: (id: number) => void }) {
+export function PlacesMap({ places, selected, onSelect }: { places: PublicLocation[]; selected: number | null; onSelect: (id: number) => void }) {
   return (
     <MapContainer center={WORLD} zoom={2} minZoom={1} worldCopyJump className="map" aria-label="World map of watched places">
       <TileLayer

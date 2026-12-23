@@ -10,11 +10,11 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
-from app.db_models import Location, RiskSnapshot, utcnow
+from app.db_models import AlertSent, JobRun, Location, PlaceAlertSent, RiskSnapshot, TripAlertSent, utcnow
 from app.alerts import prepare
 from app.ratelimit import RateLimit
 from app.services.continents import continent_for
@@ -112,6 +112,9 @@ class PublicLocation(BaseModel):
     river_name: str | None
     continent: str  # stored for showcase rivers, otherwise a rough guess from the position
     timezone: str | None  # the place's time zone, from its latest snapshot
+    # The highest forecast mean flow in the next 7 days, as % of the 2 year flood level
+    # (None without a snapshot or flows). Drives the height of the map's columns.
+    peak_pct_2y: float | None
 
 
 class PublicLocationDetail(PublicLocation):
@@ -128,6 +131,14 @@ PUBLIC_KIND = "showcase"
 
 def is_stale(computed_at: datetime | None, now: datetime | None = None) -> bool:
     return computed_at is None or (now or utcnow()) - computed_at > STALE_AFTER
+
+
+def peak_pct_2y(snap: RiskSnapshot | None) -> float | None:
+    """The highest forecast mean flow of the 7 days as a percentage of the 2 year level."""
+    if snap is None or not snap.level_2y:
+        return None
+    means = [d["discharge"]["mean"] for d in snap.days if d.get("discharge") and d["discharge"].get("mean") is not None]
+    return round(max(means) / snap.level_2y * 100, 1) if means else None
 
 
 def _summary(loc: Location, snap: RiskSnapshot | None) -> dict:
@@ -147,6 +158,7 @@ def _summary(loc: Location, snap: RiskSnapshot | None) -> dict:
         "river_name": loc.river_name,
         "continent": loc.continent or continent_for(loc.requested_lat, loc.requested_lon),
         "timezone": (snap.series or {}).get("timezone") if snap else None,
+        "peak_pct_2y": peak_pct_2y(snap),
     }
 
 
@@ -211,4 +223,53 @@ async def what_to_prepare() -> dict:
         "levels": {level: list(steps) for level, steps in data["levels"].items()},
         "reviewed_by": data.get("reviewed_by"),
         "reviewed_on": data.get("reviewed_on"),
+    }
+
+
+ACTIVITY_DAYS = 7
+
+
+async def _activity(session: AsyncSession, since: datetime) -> dict[str, int]:
+    """Counts of messages tried since a time, across river, trip and saved-place alerts."""
+    counts = {"alert": 0, "all_clear": 0, "test": 0, "failed": 0}
+    for table in (AlertSent, TripAlertSent, PlaceAlertSent):
+        rows = await session.execute(
+            select(table.kind, table.status, func.count())
+            .where(table.sent_at >= since)
+            .group_by(table.kind, table.status)
+        )
+        for kind, status, n in rows:
+            if status == "failed":
+                counts["failed"] += n
+            elif kind in counts:
+                counts[kind] += n
+    return counts
+
+
+@router.get("/overview")
+async def overview(session: AsyncSession = Depends(get_session)) -> dict:
+    """Facts for the command centre: when the data was last updated, how the latest
+    alert check went, and how many alert messages were tried in the last 7 days.
+    Counts only: no places, people or chats."""
+    last_updated = (
+        await session.execute(
+            select(func.max(RiskSnapshot.computed_at))
+            .join(Location, Location.id == RiskSnapshot.location_id)
+            .where(Location.kind == PUBLIC_KIND)
+        )
+    ).scalar()
+    job = (
+        await session.execute(
+            select(JobRun).where(JobRun.job_name.in_(("scheduled_alert_check", "manual_alert_check"))).order_by(JobRun.started_at.desc()).limit(1)
+        )
+    ).scalar()
+    since = utcnow() - timedelta(days=ACTIVITY_DAYS)
+    return {
+        "last_updated": last_updated,
+        "stale": is_stale(last_updated),
+        "latest_check": (
+            {"status": job.status, "started_at": job.started_at, "finished_at": job.finished_at} if job else None
+        ),
+        "activity_days": ACTIVITY_DAYS,
+        "activity": await _activity(session, since),
     }

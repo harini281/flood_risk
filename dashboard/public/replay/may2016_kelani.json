@@ -1,0 +1,313 @@
+{
+ "id": "may2016_kelani_hanwella_6925_80025",
+ "label": "REPLAY: historical model data",
+ "name": "May 2016 Cyclone Roanu floods",
+ "river": "Kelani Ganga",
+ "place": "Hanwella, cell 6.925, 80.025",
+ "cell": {
+  "lat": 6.925003,
+  "lon": 80.025024
+ },
+ "flood_levels": {
+  "level_2y": 475.4,
+  "level_5y": 606.7,
+  "level_20y": 777.0
+ },
+ "years_used": 26,
+ "known_flood_periods": [
+  [
+   "2016-05-14",
+   "2016-05-25"
+  ]
+ ],
+ "source": "GloFAS v4 river discharge reanalysis and Open-Meteo historical weather (daily rain), through Open-Meteo. Model estimates of the past, not gauge readings and not the forecasts issued at the time. Levels use the backtest's single-value rule.",
+ "days": [
+  {
+   "date": "2016-05-01",
+   "discharge": 74.0,
+   "pct_2y": 15.6,
+   "level": "Low",
+   "rain_mm": 11.4
+  },
+  {
+   "date": "2016-05-02",
+   "discharge": 82.8,
+   "pct_2y": 17.4,
+   "level": "Low",
+   "rain_mm": 5.0
+  },
+  {
+   "date": "2016-05-03",
+   "discharge": 88.1,
+   "pct_2y": 18.5,
+   "level": "Low",
+   "rain_mm": 4.4
+  },
+  {
+   "date": "2016-05-04",
+   "discharge": 87.1,
+   "pct_2y": 18.3,
+   "level": "Low",
+   "rain_mm": 3.0
+  },
+  {
+   "date": "2016-05-05",
+   "discharge": 85.5,
+   "pct_2y": 18.0,
+   "level": "Low",
+   "rain_mm": 3.1
+  },
+  {
+   "date": "2016-05-06",
+   "discharge": 95.2,
+   "pct_2y": 20.0,
+   "level": "Low",
+   "rain_mm": 7.7
+  },
+  {
+   "date": "2016-05-07",
+   "discharge": 104.2,
+   "pct_2y": 21.9,
+   "level": "Low",
+   "rain_mm": 1.8
+  },
+  {
+   "date": "2016-05-08",
+   "discharge": 105.2,
+   "pct_2y": 22.1,
+   "level": "Low",
+   "rain_mm": 10.7
+  },
+  {
+   "date": "2016-05-09",
+   "discharge": 118.4,
+   "pct_2y": 24.9,
+   "level": "Low",
+   "rain_mm": 8.8
+  },
+  {
+   "date": "2016-05-10",
+   "discharge": 150.0,
+   "pct_2y": 31.6,
+   "level": "Low",
+   "rain_mm": 25.9
+  },
+  {
+   "date": "2016-05-11",
+   "discharge": 176.0,
+   "pct_2y": 37.0,
+   "level": "Low",
+   "rain_mm": 13.0
+  },
+  {
+   "date": "2016-05-12",
+   "discharge": 187.4,
+   "pct_2y": 39.4,
+   "level": "Low",
+   "rain_mm": 27.3
+  },
+  {
+   "date": "2016-05-13",
+   "discharge": 313.1,
+   "pct_2y": 65.9,
+   "level": "Low",
+   "rain_mm": 20.7
+  },
+  {
+   "date": "2016-05-14",
+   "discharge": 430.5,
+   "pct_2y": 90.6,
+   "level": "Low",
+   "rain_mm": 59.3
+  },
+  {
+   "date": "2016-05-15",
+   "discharge": 1024.7,
+   "pct_2y": 215.5,
+   "level": "Severe",
+   "rain_mm": 231.4
+  },
+  {
+   "date": "2016-05-16",
+   "discharge": 1001.3,
+   "pct_2y": 210.6,
+   "level": "Severe",
+   "rain_mm": 88.0
+  },
+  {
+   "date": "2016-05-17",
+   "discharge": 911.0,
+   "pct_2y": 191.6,
+   "level": "Severe",
+   "rain_mm": 54.6
+  },
+  {
+   "date": "2016-05-18",
+   "discharge": 780.6,
+   "pct_2y": 164.2,
+   "level": "Severe",
+   "rain_mm": 10.0
+  },
+  {
+   "date": "2016-05-19",
+   "discharge": 705.3,
+   "pct_2y": 148.4,
+   "level": "Warning",
+   "rain_mm": 23.8
+  },
+  {
+   "date": "2016-05-20",
+   "discharge": 644.6,
+   "pct_2y": 135.6,
+   "level": "Warning",
+   "rain_mm": 18.6
+  },
+  {
+   "date": "2016-05-21",
+   "discharge": 590.6,
+   "pct_2y": 124.2,
+   "level": "Watch",
+   "rain_mm": 10.5
+  },
+  {
+   "date": "2016-05-22",
+   "discharge": 547.3,
+   "pct_2y": 115.1,
+   "level": "Watch",
+   "rain_mm": 14.0
+  },
+  {
+   "date": "2016-05-23",
+   "discharge": 513.0,
+   "pct_2y": 107.9,
+   "level": "Watch",
+   "rain_mm": 8.1
+  },
+  {
+   "date": "2016-05-24",
+   "discharge": 484.3,
+   "pct_2y": 101.9,
+   "level": "Watch",
+   "rain_mm": 15.0
+  },
+  {
+   "date": "2016-05-25",
+   "discharge": 461.4,
+   "pct_2y": 97.1,
+   "level": "Low",
+   "rain_mm": 4.3
+  },
+  {
+   "date": "2016-05-26",
+   "discharge": 437.5,
+   "pct_2y": 92.0,
+   "level": "Low",
+   "rain_mm": 5.0
+  },
+  {
+   "date": "2016-05-27",
+   "discharge": 421.7,
+   "pct_2y": 88.7,
+   "level": "Low",
+   "rain_mm": 21.9
+  },
+  {
+   "date": "2016-05-28",
+   "discharge": 412.1,
+   "pct_2y": 86.7,
+   "level": "Low",
+   "rain_mm": 18.7
+  },
+  {
+   "date": "2016-05-29",
+   "discharge": 396.2,
+   "pct_2y": 83.3,
+   "level": "Low",
+   "rain_mm": 12.5
+  },
+  {
+   "date": "2016-05-30",
+   "discharge": 380.1,
+   "pct_2y": 79.9,
+   "level": "Low",
+   "rain_mm": 19.9
+  },
+  {
+   "date": "2016-05-31",
+   "discharge": 368.0,
+   "pct_2y": 77.4,
+   "level": "Low",
+   "rain_mm": 14.0
+  },
+  {
+   "date": "2016-06-01",
+   "discharge": 353.0,
+   "pct_2y": 74.3,
+   "level": "Low",
+   "rain_mm": 9.4
+  },
+  {
+   "date": "2016-06-02",
+   "discharge": 336.3,
+   "pct_2y": 70.7,
+   "level": "Low",
+   "rain_mm": 7.5
+  },
+  {
+   "date": "2016-06-03",
+   "discharge": 321.9,
+   "pct_2y": 67.7,
+   "level": "Low",
+   "rain_mm": 7.4
+  },
+  {
+   "date": "2016-06-04",
+   "discharge": 308.0,
+   "pct_2y": 64.8,
+   "level": "Low",
+   "rain_mm": 6.5
+  },
+  {
+   "date": "2016-06-05",
+   "discharge": 294.8,
+   "pct_2y": 62.0,
+   "level": "Low",
+   "rain_mm": 4.3
+  },
+  {
+   "date": "2016-06-06",
+   "discharge": 280.8,
+   "pct_2y": 59.1,
+   "level": "Low",
+   "rain_mm": 4.2
+  },
+  {
+   "date": "2016-06-07",
+   "discharge": 267.5,
+   "pct_2y": 56.3,
+   "level": "Low",
+   "rain_mm": 5.7
+  },
+  {
+   "date": "2016-06-08",
+   "discharge": 258.4,
+   "pct_2y": 54.4,
+   "level": "Low",
+   "rain_mm": 20.2
+  },
+  {
+   "date": "2016-06-09",
+   "discharge": 250.8,
+   "pct_2y": 52.8,
+   "level": "Low",
+   "rain_mm": 8.7
+  },
+  {
+   "date": "2016-06-10",
+   "discharge": 241.1,
+   "pct_2y": 50.7,
+   "level": "Low",
+   "rain_mm": 4.1
+  }
+ ]
+}

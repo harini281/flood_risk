@@ -8,7 +8,7 @@ gives a level (Low, Watch, Warning or Severe), and messages people when it rises
 **This system does not replace official warnings.** Always follow official warnings
 from your national disaster authority; in Sri Lanka, the Disaster Management Centre (DMC).
 
-![The landing page: the promise, Check my location, and a globe of rivers labelled by their level](docs/screenshots/landing.png)
+![The Command Centre: live counts by level, a 3D map of rivers as columns, high risk places, alert activity and the selected river's forecast](docs/screenshots/command-centre.png)
 
 ## Try it
 
@@ -23,8 +23,9 @@ docker compose up -d --build
 
 Then open these:
 
-- **Start:** http://localhost:5173. Press **Check my location** for the river near you, or
-  open the world map (`#/map`) and select a river for its 7 day forecast chart.
+- **Start:** http://localhost:5173. Press **Check my location** for the river near you,
+  open the **Command Centre** (`#/command`) or the **3D Map Explorer** (`#/map3d`), or
+  replay the May 2016 Kelani floods day by day (`#/replay`).
 - **Sign up, then My trips:** plan a trip; each stop shows the forecast or, further
   ahead, the river's flood history for that month. Confirmation links are written to
   `docker compose logs api`.
@@ -410,6 +411,48 @@ one of them no longer appears there.
 The API only accepts browser requests from the addresses in `CORS_ORIGINS`
 (`http://localhost:5173` by default). If you serve the dashboard from another address,
 add it there and restart the API.
+
+## Command Centre, 3D map, replay and Model Transparency
+
+The app now has a dark command-centre layout: a sidebar (Command Centre, 3D Map Explorer,
+Forecasts, Alerts, Trips, Historical Replay, Model Transparency, Settings, Help; a menu on
+phones) and a top bar with the real time of the last update and how the latest alert
+check went. Headings use Montserrat and text uses Inter, both served from the app itself.
+The risk colours are the same colour-blind safe set, always with a word and a symbol.
+Signed-in users land on the Command Centre; visitors still see the landing page first.
+
+- **Command Centre** (`#/command`): cards with the number of monitored rivers and the
+  count and share at each level; the 3D map; a list of rivers at Watch or above; a donut
+  of alert messages tried in the last 7 days (alerts, all clears, tests, failures, from
+  the alert logs); and, for the riskiest river, its hydrograph, a daily rain forecast and
+  the 7 day strip. `GET /public/overview` gives the last update time, the latest check's
+  status and those message counts, and nothing about people, chats or places.
+- **3D Map Explorer** (`#/map3d`): MapLibre GL with OpenStreetMap tiles and hillshade
+  relief from [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), which is
+  only there for orientation and is never used in any calculation. Each river is a
+  deck.gl column: its colour and label give the highest level in the next 7 days, its
+  height the highest forecast mean flow as a % of the 2 year flood level
+  (`peak_pct_2y` in `/public/locations`). Level filters, search, a 3D/2D switch and a
+  full-screen button. Without WebGL it shows the Leaflet map instead; on slow devices,
+  with data saver, or when the device asks for less motion, it starts flat and does not
+  animate. MapLibre and deck.gl load only on map pages.
+- **Historical Replay** (`#/replay`): the May 2016 Kelani Ganga backtest, day by day,
+  with play, pause and a timeline driving the cards, the map column and a chart of flow
+  and rain. A large "REPLAY: historical model data" label stays on screen. The replay
+  reads only `dashboard/public/replay/may2016_kelani.json`, made by
+  `python -m ml.pipeline.replay_export` from GloFAS reanalysis and Open-Meteo historical
+  rain. It never calls the live API, and the live warning banner is hidden there.
+- **Model Transparency** (`#/transparency`): how a level is made, the backtest table
+  (Kelani 2016 caught, May 2017 missed and why), the Layer 2 table (the model did not beat
+  the rule), the data sources and the limits. A test checks that every number on the
+  page appears in the docs.
+
+| Command Centre | 3D Map Explorer | Replay | Model Transparency |
+|---|---|---|---|
+| ![Command Centre](docs/screenshots/command-centre.png) | ![3D Map Explorer](docs/screenshots/map3d.png) | ![Replay of May 2016](docs/screenshots/replay.png) | ![Model Transparency](docs/screenshots/transparency.png) |
+
+The rest of the plan, and what is left for later, is in
+[docs/roadmap_v2.md](docs/roadmap_v2.md).
 
 ## Landing page, your location, warnings and Telegram
 

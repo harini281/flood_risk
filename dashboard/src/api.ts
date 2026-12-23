@@ -29,6 +29,8 @@ export interface PublicLocation {
   continent: string;
   /** The place's own time zone, for tooltips. */
   timezone: string | null;
+  /** Highest forecast mean flow in the next 7 days, as % of the 2 year flood level. */
+  peak_pct_2y: number | null;
 }
 
 /** Model estimates and forecasts for the hydrograph. None of it is a measurement. */
@@ -210,3 +212,20 @@ export interface Checklist {
 }
 
 export const fetchChecklist = () => request<Checklist>("/public/prepare");
+
+export interface Overview {
+  last_updated: string | null;
+  stale: boolean;
+  latest_check: { status: string; started_at: string; finished_at: string | null } | null;
+  activity_days: number;
+  activity: { alert: number; all_clear: number; test: number; failed: number };
+}
+
+export const fetchOverview = () => request<Overview>("/public/overview");
+
+/** The exported May 2016 backtest replay (a static file built by ml/pipeline/replay_export.py). */
+export async function fetchReplay(): Promise<import("./mission").Replay> {
+  const response = await fetch(`${import.meta.env.BASE_URL}replay/may2016_kelani.json`);
+  if (!response.ok) throw new Error("The replay data could not be loaded.");
+  return response.json();
+}

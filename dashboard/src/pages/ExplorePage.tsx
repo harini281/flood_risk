@@ -33,7 +33,6 @@ export function ExplorePage({ route }: { route: ExploreRoute }) {
       </p>
       <header className="location-header">
         <div>
-          <p className="eyebrow">Explore</p>
           <h1>{title}</h1>
           <p className="muted small">
             Worked out on demand for this point. Nothing is stored unless you choose Save this place.

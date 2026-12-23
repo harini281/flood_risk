@@ -1,5 +1,6 @@
 # Build the dashboard, then serve the static files with nginx.
-FROM node:22-alpine AS build
+# Debian (glibc), not Alpine: the TypeScript compiler ships glibc-only Linux binaries.
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci

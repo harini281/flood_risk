@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { page: "map" }
+  | { page: "command" }
+  | { page: "map3d" }
+  | { page: "replay" }
+  | { page: "transparency" }
   | { page: "home" }
   | { page: "welcome" }
   | { page: "places" }
@@ -35,6 +39,10 @@ export function parseRoute(hash: string): Route {
   const simple: Record<string, Route> = {
     "/": { page: "home" },
     "/map": { page: "map" },
+    "/command": { page: "command" },
+    "/map3d": { page: "map3d" },
+    "/replay": { page: "replay" },
+    "/transparency": { page: "transparency" },
     "/welcome": { page: "welcome" },
     "/places": { page: "places" },
     "/account/telegram": { page: "telegram" },
@@ -75,6 +83,10 @@ export function parseRoute(hash: string): Route {
 export const href = {
   home: "#/",
   map: "#/map",
+  command: "#/command",
+  map3d: "#/map3d",
+  replay: "#/replay",
+  transparency: "#/transparency",
   welcome: "#/welcome",
   places: "#/places",
   telegram: "#/account/telegram",

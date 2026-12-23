@@ -22,7 +22,7 @@ from tests.test_alert_service import (  # noqa: F401  (fixtures are found by nam
 SUMMARY_FIELDS = {
     "id", "name", "latitude", "longitude", "river_latitude", "river_longitude",
     "highest_level", "highest_level_date", "computed_at", "stale", "strip",
-    "kind", "river_name", "continent", "timezone",
+    "kind", "river_name", "continent", "timezone", "peak_pct_2y",
 }
 DETAIL_FIELDS = SUMMARY_FIELDS | {"flood_levels", "days", "series", "candidates"}
 DAY_FIELDS = {"date", "p2", "p5", "p20", "level", "closest_approach_pct", "discharge"}
@@ -103,6 +103,7 @@ async def test_public_locations_need_no_token_and_list_only_confirmed_places(
             "river_name": None,
             "continent": "Asia",
             "timezone": None,
+            "peak_pct_2y": None,
         }
     ]
 
@@ -346,3 +347,36 @@ async def test_test_and_pilot_places_are_never_public(client, session_factory, w
     assert (await client.get(f"/public/locations/{watched}")).status_code == 404
     names = [p["name"] for p in (await client.get("/public/locations")).json()]
     assert "Hanwella" not in names and "Cologne" not in names
+
+
+async def test_overview_gives_counts_and_check_status_only(client, session_factory):
+    from datetime import timedelta
+
+    from app.db_models import JobRun, Subscriber, AlertSent, Location, utcnow
+
+    async with session_factory() as session:
+        loc = Location(name="Overview river", requested_lat=1.0, requested_lon=2.0, river_lat=1.0, river_lon=2.0,
+                       river_confirmed=True, kind="showcase")
+        session.add(loc)
+        await session.flush()
+        sub = Subscriber(location_id=loc.id, channel="telegram", contact="555000111", language="en",
+                         active=True, unsubscribe_token="tok-overview")
+        session.add(sub)
+        await session.flush()
+        now = utcnow()
+        session.add_all([
+            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Watch", kind="alert", status="sent", sent_at=now),
+            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Low", kind="all_clear", status="sent", sent_at=now),
+            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Watch", kind="alert", status="failed", sent_at=now),
+            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Watch", kind="alert", status="sent",
+                      sent_at=now - timedelta(days=9)),
+            JobRun(job_name="scheduled_alert_check", status="success", started_at=now, finished_at=now),
+        ])
+        await session.commit()
+
+    body = (await client.get("/public/overview")).json()
+    assert body["activity"] == {"alert": 1, "all_clear": 1, "test": 0, "failed": 1}
+    assert body["activity_days"] == 7
+    assert body["latest_check"]["status"] == "success"
+    text = str(body)
+    assert "555000111" not in text and "tok-overview" not in text and "Overview river" not in text
