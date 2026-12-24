@@ -1,17 +1,21 @@
-// Light and dark mode for the parts CSS cannot reach: chart colours are SVG attributes,
-// so they come from here instead of CSS variables.
+// Civic light (the default) and Calm navy (the dark option). Every colour lives in theme.css;
+// the few that JavaScript needs (chart and map SVG attributes cannot read CSS variables) are
+// copied here, and theme.test.ts checks each copy matches theme.css.
 import { useEffect, useState } from "react";
 
 export type Scheme = "light" | "dark";
 
+/** The names people see in Settings. */
+export const THEME_NAMES: Record<Scheme, string> = { light: "Civic light", dark: "Calm navy" };
+
 const STORAGE_KEY = "flood-theme";
 
-/** The saved choice, or dark: the app's default look. */
+/** The saved choice, or Civic light: the app's default look. */
 export function savedScheme(): Scheme {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
+    return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 
@@ -29,10 +33,10 @@ export function applyScheme(scheme: Scheme, remember = true): void {
 }
 
 function current(): Scheme {
-  return typeof document !== "undefined" && document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  return typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
-/** The page's light or dark scheme, updated when it changes. */
+/** The page's theme, updated when it changes. */
 export function useColorScheme(): Scheme {
   const [scheme, setScheme] = useState<Scheme>(current);
   useEffect(() => {
@@ -43,14 +47,17 @@ export function useColorScheme(): Scheme {
   return scheme;
 }
 
-/** A small switch for the header. */
+/** The theme choice in Settings. */
 export function ThemeToggle() {
   const scheme = useColorScheme();
-  const next: Scheme = scheme === "dark" ? "light" : "dark";
   return (
-    <button type="button" className="theme-toggle" onClick={() => applyScheme(next)} aria-label={`Switch to ${next} theme`}>
-      <span aria-hidden="true">{scheme === "dark" ? "☀" : "☾"}</span> {scheme === "dark" ? "Light theme" : "Dark theme"}
-    </button>
+    <label className="tool-select theme-select">
+      <span className="tool-label">Theme</span>
+      <select value={scheme} onChange={(e) => applyScheme(e.target.value as Scheme)} aria-label="Theme">
+        <option value="light">{THEME_NAMES.light}</option>
+        <option value="dark">{THEME_NAMES.dark}</option>
+      </select>
+    </label>
   );
 }
 
@@ -72,27 +79,69 @@ export interface ChartColours {
 
 export const CHART: Record<Scheme, ChartColours> = {
   light: {
-    text: "#1a1a1a",
-    muted: "#5b6270",
-    grid: "#e3e6eb",
-    flow: "#16407f",
-    band: "#3b7dd8",
-    rain: "#5aa9d6",
+    text: "#0e1a2b",
+    muted: "#5a6b82",
+    grid: "#dde3ea",
+    flow: "#12315c",
+    band: "#6b9be0",
+    rain: "#6fa8cf",
     rainHeavy: "#0b5d8f",
-    today: "#1a1a1a",
-    levels: ["#b8860b", "#c4561a", "#a50f2d"],
+    today: "#0e1a2b",
+    levels: ["#8a6500", "#b04a12", "#a1121e"],
   },
   dark: {
-    text: "#e8eaef",
-    muted: "#a5adbb",
-    grid: "#2c3340",
-    flow: "#8fb8ff",
-    band: "#5b8fe0",
-    rain: "#4f9fcf",
+    text: "#e8edf4",
+    muted: "#8da2c0",
+    grid: "#243149",
+    flow: "#a9c3f5",
+    band: "#5b7fb8",
+    rain: "#4f8fbf",
     rainHeavy: "#9fd4f5",
-    today: "#e8eaef",
+    today: "#e8edf4",
     levels: ["#f5c342", "#f0955a", "#ff6b81"],
   },
+};
+
+/** Lines and points drawn on the Leaflet maps (copies of the --map-* variables). */
+export interface MapColours {
+  route: string;
+  cell: string;
+  cellFaint: string;
+  pointLine: string;
+  pointFill: string;
+  explorePoint: string;
+  background3d: string;
+}
+
+export const MAP: Record<Scheme, MapColours> = {
+  light: {
+    route: "#12315c",
+    cell: "#12315c",
+    cellFaint: "#5a6b82",
+    pointLine: "#0e1a2b",
+    pointFill: "#ffffff",
+    explorePoint: "#b45309",
+    background3d: "#e9eef3",
+  },
+  dark: {
+    route: "#a9c3f5",
+    cell: "#a9c3f5",
+    cellFaint: "#8da2c0",
+    pointLine: "#101826",
+    pointFill: "#e8edf4",
+    explorePoint: "#ffd166",
+    background3d: "#101826",
+  },
+};
+
+export function useMapColours(): MapColours {
+  return MAP[useColorScheme()];
+}
+
+/** The alert activity donut's non-risk slices (copies of the --donut-* variables). */
+export const DONUT: Record<Scheme, { alert: string; all_clear: string; test: string; failed: string }> = {
+  light: { alert: "#12315c", all_clear: "#2f8f6b", test: "#7a889b", failed: "#c2414b" },
+  dark: { alert: "#a9c3f5", all_clear: "#6fcf97", test: "#8da2c0", failed: "#ff8a8a" },
 };
 
 export function useChartColours(): ChartColours {

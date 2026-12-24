@@ -4,6 +4,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/montserrat";
 import "leaflet/dist/leaflet.css";
 import "./index.css";
+import "./theme.css";
 import App from "./App";
 import { UnitsProvider } from "./units";
 

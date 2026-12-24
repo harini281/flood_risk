@@ -13,6 +13,7 @@ import { COLOURS, continentsOf, dayLabel, isRiskLevel, latest, localTime, SYMBOL
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { Flow } from "../units";
+import { useMapColours } from "../theme";
 
 const WORLD: [number, number] = [20, 30];
 /** Half of a 0.05 degree (about 5 km) flood-model cell. */
@@ -126,6 +127,7 @@ export function MapPage() {
 }
 
 export function PlacesMap({ places, selected, onSelect }: { places: PublicLocation[]; selected: number | null; onSelect: (id: number) => void }) {
+  const mc = useMapColours();
   return (
     <MapContainer center={WORLD} zoom={2} minZoom={1} worldCopyJump className="map" aria-label="World map of watched places">
       <TileLayer
@@ -139,7 +141,7 @@ export function PlacesMap({ places, selected, onSelect }: { places: PublicLocati
         <Rectangle
           key={`cell-${loc.id}`}
           bounds={cellBounds(loc.river_latitude, loc.river_longitude)}
-          pathOptions={{ color: "#16407f", weight: 2, fillOpacity: 0.12 }}
+          pathOptions={{ color: mc.cell, weight: 2, fillOpacity: 0.12 }}
           bubblingMouseEvents={false}
           eventHandlers={{ click: () => onSelect(loc.id) }}
         >
@@ -219,6 +221,7 @@ const sameCell = (aLat: number, aLon: number, bLat: number, bLon: number) =>
 
 /** The selected place's nearby river cells, drawn faintly, with their flow. */
 function NearbyCells({ id }: { id: number }) {
+  const mc = useMapColours();
   const [state] = useAsync(() => fetchLocation(id), [id]);
   if (state.status !== "ready") return null;
   const loc = state.data;
@@ -230,7 +233,7 @@ function NearbyCells({ id }: { id: number }) {
           <Rectangle
             key={`${c.river_lat},${c.river_lon}`}
             bounds={cellBounds(c.river_lat, c.river_lon)}
-            pathOptions={{ color: "#5b6270", weight: 1, dashArray: "4 4", fillOpacity: 0.04 }}
+            pathOptions={{ color: mc.cellFaint, weight: 1, dashArray: "4 4", fillOpacity: 0.04 }}
             bubblingMouseEvents={false}
             eventHandlers={{
               click: () =>

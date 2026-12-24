@@ -1,5 +1,5 @@
 // Accessibility check in a real browser, including colour contrast, on every public page in
-// the dark and light themes. Needs the app running (docker compose up) and Chrome or Edge.
+// the Civic light and Calm navy themes. Needs the app running (docker compose up) and Chrome or Edge.
 //
 //   node scripts/a11y-browser.mjs [base URL]        (default http://localhost:5173/)
 //   BROWSER=/path/to/chrome node scripts/a11y-browser.mjs
@@ -30,6 +30,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.mi
 const PAGES = [
   "#/", "#/command", "#/map", "#/map3d", "#/replay", "#/transparency", "#/about", "#/signin", "#/signup",
   "#/forgot", "#/demo/warnings", "#/admin", "#/report", "#/explore?lat=6.9271&lon=79.8612&name=Colombo",
+  "#/trips", "#/welcome", "#/places", "#/privacy",
 ];
 
 const PORT = 9300 + Math.floor(Math.random() * 400);
@@ -84,7 +85,7 @@ const ev = async (expression) =>
 
 await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 let problems = 0;
-for (const theme of ["dark", "light"]) {
+for (const theme of ["light", "dark"]) {
   await send("Page.navigate", { url: BASE });
   await sleep(1500);
   await ev(`localStorage.setItem("flood-theme", ${JSON.stringify(theme)})`);

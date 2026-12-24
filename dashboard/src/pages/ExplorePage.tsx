@@ -12,6 +12,7 @@ import { Flow } from "../units";
 import { savePlace } from "../account";
 import { useAuth } from "../auth";
 import { writeCurrent } from "../warnings";
+import { useMapColours } from "../theme";
 
 /** The name the "Check my location" button gives the explorer. */
 export const YOUR_LOCATION = "Your location";
@@ -120,6 +121,7 @@ function ExploreBody({ route, data }: { route: ExploreRoute; data: ExploreResult
 }
 
 function ExploreMap({ data, onPick }: { data: ExploreResult; onPick: (c: Cell) => void }) {
+  const mc = useMapColours();
   const center: [number, number] = [data.river_latitude, data.river_longitude];
   return (
     <MapContainer center={center} zoom={12} className="map map-small" aria-label="Map of the river cells near this point">
@@ -136,8 +138,8 @@ function ExploreMap({ data, onPick }: { data: ExploreResult; onPick: (c: Cell) =
             bounds={cellBounds(c.river_lat, c.river_lon)}
             pathOptions={
               isFollowed
-                ? { color: "#16407f", weight: 3, fillOpacity: 0.18 }
-                : { color: "#5b6270", weight: 1, dashArray: "4 4", fillOpacity: 0.05 }
+                ? { color: mc.cell, weight: 3, fillOpacity: 0.18 }
+                : { color: mc.cellFaint, weight: 1, dashArray: "4 4", fillOpacity: 0.05 }
             }
             eventHandlers={isFollowed ? undefined : { click: () => onPick(c) }}
           >
@@ -151,7 +153,7 @@ function ExploreMap({ data, onPick }: { data: ExploreResult; onPick: (c: Cell) =
       <CircleMarker
         center={[data.requested_latitude, data.requested_longitude]}
         radius={6}
-        pathOptions={{ color: "#1a1a1a", weight: 2, fillColor: "#f2a900", fillOpacity: 1 }}
+        pathOptions={{ color: mc.pointLine, weight: 2, fillColor: mc.explorePoint, fillOpacity: 1 }}
       >
         <Tooltip permanent direction="top" offset={[0, -6]}>
           Your point

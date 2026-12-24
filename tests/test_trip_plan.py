@@ -381,7 +381,7 @@ async def test_no_all_clear_while_rivers_on_the_route_are_unchecked(session_fact
 # --- road routes (OpenRouteService) ------------------------------------------------------
 
 ORS_KEY = "ors-test-key-123456"
-ORS_URL = "https://api.openrouteservice.org/v2/directions/driving-car/geojson"
+ORS_URL = "https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson"
 
 
 def _road_answer(path: list[tuple[float, float]], km: float) -> httpx.Response:
@@ -442,6 +442,35 @@ async def test_routing_failures_fall_back_to_a_labelled_straight_line(session_fa
     assert out["path"] == [list(COLOMBO), list(KANDY)]
     assert again["source"] == "straight" and ors.call_count == 1  # a failing service is not asked again at once
     assert ORS_KEY not in caplog.text and ORS_KEY not in json.dumps(out)
+
+
+@pytest.mark.asyncio
+async def test_scheduled_trip_checks_ask_openrouteservice_once_per_week(session_factory, monkeypatch, plan_alert_trip):
+    """Every 6-hourly alert check reuses the saved road route; only a week-old route is asked for again."""
+    from app.db_models import ApiCache
+
+    monkeypatch.setattr(settings, "ors_api_key", SecretStr(ORS_KEY))
+
+    async def fake_risk(db, lat, lon):
+        return {"days": _risk_days(TODAY, ["Low"] * 7)}
+
+    monkeypatch.setattr(trip_data, "cell_risk", fake_risk)
+    with respx.mock(assert_all_called=False) as mock:
+        ors = mock.post(ORS_URL).mock(return_value=_road_answer([COLOMBO, (7.25, 80.10), KANDY], 120.0))
+        mock.get(settings.flood_api_url).mock(side_effect=_flood_answer)
+        mock.post(f"{TELEGRAM}/sendMessage").mock(return_value=httpx.Response(200, json={"ok": True, "result": {}}))
+        for _ in range(4):  # a day of checks, every 6 hours
+            async with session_factory() as s:
+                await trip_alert_service.run_trip_alerts(s, TODAY)
+        assert ors.call_count == 1
+        # A week later the saved route is out of date, so it is asked for once more.
+        async with session_factory() as s:
+            for row in (await s.execute(select(ApiCache).where(ApiCache.key.like("road:%")))).scalars():
+                row.fetched_at = utcnow() - timedelta(days=8)
+            await s.commit()
+        async with session_factory() as s:
+            await trip_alert_service.run_trip_alerts(s, TODAY)
+        assert ors.call_count == 2
 
 
 @pytest.mark.asyncio

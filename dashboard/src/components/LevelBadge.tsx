@@ -1,4 +1,4 @@
-import { COLOURS, isRiskLevel, SYMBOLS, TEXT_ON } from "../risk";
+import { isRiskLevel, SYMBOLS } from "../risk";
 
 interface Props {
   level: string | null | undefined;
@@ -8,14 +8,13 @@ interface Props {
   stale?: boolean;
 }
 
-/** A risk level as colour, a shape and always the word, so it reads without colour. */
+/** A risk level as a tag colour (theme.css), a shape and always the word, so it reads without colour. */
 export function LevelBadge({ level, size = "small", stale = false }: Props) {
   const key = !stale && isRiskLevel(level) ? level : "unknown";
   const text = stale ? "Out of date" : isRiskLevel(level) ? level : "Not checked yet";
   return (
     <span
-      className={`badge badge-${size}`}
-      style={{ background: COLOURS[key], color: TEXT_ON[key] }}
+      className={`badge badge-${size} tag-level-${key}`}
       aria-label={`Risk level: ${text}`}
     >
       <span aria-hidden="true">{SYMBOLS[key]}</span> {text}

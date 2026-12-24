@@ -6,11 +6,12 @@
     <meta name="description" content="River flood risk for any place on Earth: 7 day forecasts, rain and river flow charts, trip checks and Telegram alerts. Model estimates; follow official warnings." />
     <title>Flood Intelligence</title>
     <script>
-      // Dark is the default look; set it before the page draws so it never flashes light.
+      // Civic light is the default; Calm navy is the dark option. Set it before the page draws
+      // so it never flashes the wrong theme.
       try {
-        document.documentElement.dataset.theme = localStorage.getItem("flood-theme") === "light" ? "light" : "dark";
+        document.documentElement.dataset.theme = localStorage.getItem("flood-theme") === "dark" ? "dark" : "light";
       } catch {
-        document.documentElement.dataset.theme = "dark";
+        document.documentElement.dataset.theme = "light";
       }
     </script>
   </head>

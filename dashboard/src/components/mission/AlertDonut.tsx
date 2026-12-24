@@ -1,15 +1,11 @@
 import { PanelSource } from "../Panels";
 import { type Activity, donutSlices } from "../../mission";
+import { DONUT, useColorScheme } from "../../theme";
 
-const COLOURS: Record<keyof Activity, string> = {
-  alert: "var(--accent)",
-  all_clear: "#7fd1b9",
-  test: "#9aa7c0",
-  failed: "#ff8a8a",
-};
 
 /** Alert messages tried in the last days, from the alert logs: counts only. */
 export function AlertDonut({ activity, days }: { activity: Activity; days: number }) {
+  const COLOURS: Record<keyof Activity, string> = DONUT[useColorScheme()];
   const { total, slices } = donutSlices(activity);
   const r = 42;
   const c = 2 * Math.PI * r;

@@ -51,7 +51,8 @@ class Settings(BaseSettings):
     # OpenRouteService road routes for the trip planner (backend only). SecretStr keeps
     # the key out of printed settings. Empty = trips use an approximate straight line.
     ors_api_key: SecretStr = SecretStr("")
-    ors_api_url: str = "https://api.openrouteservice.org"
+    # api.openrouteservice.org was retired on 2026-11-24 (HTTP 410); HeiGIT moved it here.
+    ors_api_url: str = "https://api.heigit.org/openrouteservice"
     ors_timeout_seconds: float = Field(15, gt=0)
     # Open-Meteo place search.
     geocoding_api_url: str = "https://geocoding-api.open-meteo.com/v1/search"

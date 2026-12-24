@@ -1,58 +1,9 @@
 :root {
-  --text: #1a1a1a;
-  --muted: #555;
-  --line: #ddd;
-  --bg: #f6f7f9;
-  --card: #fff;
-  --accent: #1f4e9c;
-  --on-accent: #fff;
-  --telegram: #1d7fbf;
-  --warn-bg: #fff4d6;
-  --warn-line: #d9a400;
-  --error-bg: #fde8e8;
-  --error-line: #c62828;
-  --ok-bg: #e6f4ea;
-  --ok-line: #2e7d32;
-  --subtle: #eef2fb;
-  --field-line: #888;
-  --skeleton: #e4e8ee;
-  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
   --radius: 10px;
-  color-scheme: light;
 }
 
-/* Dark is the default (set on <html> before the page draws); light is a choice. */
-:root[data-theme="dark"] {
-  --text: #e8eaef;
-  --muted: #a5adbb;
-  --line: #2f3746;
-  --bg: #11151c;
-  --card: #1a2029;
-  --accent: #8fb8ff;
-  --on-accent: #0b1730;
-  --telegram: #3d9be0;
-  --warn-bg: #3a3014;
-  --warn-line: #d9a400;
-  --error-bg: #3b1a1d;
-  --error-line: #ff6b6b;
-  --ok-bg: #16301f;
-  --ok-line: #5cc27a;
-  --subtle: #222a36;
-  --field-line: #5b6475;
-  --skeleton: #262e3a;
-  --shadow: none;
-  --leaflet-bg: #1b2230;
-  color-scheme: dark;
-}
 
-/* Darker map tiles, so the map does not glare; markers and cells keep their colours. */
-:root[data-theme="dark"] .leaflet-tile-pane {
-  filter: brightness(0.75) contrast(1.1) saturate(0.85);
-}
 
-:root[data-theme="dark"] .leaflet-container {
-  background: var(--leaflet-bg);
-}
 
 * {
   box-sizing: border-box;
@@ -75,7 +26,7 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--link);
 }
 
 :focus-visible {
@@ -110,7 +61,7 @@ a {
 }
 
 .brand {
-  color: #fff;
+  color: var(--header-text);
   font-weight: 700;
   font-size: 1.15rem;
   text-decoration: none;
@@ -122,7 +73,7 @@ nav {
 }
 
 nav a {
-  color: #fff;
+  color: var(--header-text);
   text-decoration: none;
   padding: 0.4rem 0.7rem;
   border-radius: 6px;
@@ -130,7 +81,7 @@ nav a {
 
 nav a:hover,
 nav a.active {
-  background: rgb(255 255 255 / 18%);
+  background: var(--header-hover);
 }
 
 nav a.active {
@@ -195,7 +146,7 @@ h2 {
   padding: 0.1em 0.65em;
   font-weight: 650;
   font-size: 0.85rem;
-  border: 1px solid rgb(0 0 0 / 30%);
+  border: 1px solid var(--tag-border);
   white-space: nowrap;
 }
 
@@ -229,7 +180,7 @@ h2 {
 
 .notice-important {
   background: var(--subtle);
-  border-color: var(--accent);
+  border-color: var(--link);
 }
 
 .notice .button {
@@ -248,7 +199,7 @@ h2 {
   width: 1.2rem;
   height: 1.2rem;
   border: 3px solid var(--line);
-  border-top-color: var(--accent);
+  border-top-color: var(--link);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -303,7 +254,7 @@ h2 {
 
 .button-secondary {
   background: var(--card);
-  color: var(--accent);
+  color: var(--link);
   border: 1px solid var(--accent);
 }
 
@@ -399,12 +350,12 @@ input[type="password"] {
 }
 
 .place-link:hover {
-  border-color: var(--accent);
+  border-color: var(--link);
 }
 
 .place-name {
   font-weight: 650;
-  color: var(--accent);
+  color: var(--link);
 }
 
 .legend {
@@ -553,7 +504,7 @@ tbody th {
 }
 
 .user-menu > a {
-  color: #fff;
+  color: var(--header-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -564,7 +515,7 @@ tbody th {
 
 .user-menu > a.active,
 .user-menu > a:hover {
-  background: rgb(255 255 255 / 18%);
+  background: var(--header-hover);
 }
 
 .button-small {
@@ -577,13 +528,13 @@ tbody th {
 
 .site-header .button-secondary {
   background: transparent;
-  color: #fff;
-  border-color: #fff;
+  color: var(--header-text);
+  border-color: var(--header-line);
 }
 
 .site-header .button:not(.button-secondary) {
-  background: #fff;
-  color: #12315f;
+  background: var(--accent);
+  color: var(--on-accent);
   text-decoration: none;
 }
 
@@ -681,7 +632,7 @@ tbody th {
 
 .tag-history {
   background: var(--subtle);
-  border-color: var(--accent);
+  border-color: var(--link);
   font-weight: 600;
   border-radius: 8px;
 }
@@ -761,7 +712,7 @@ tbody th {
 
 .result.selected,
 .result:hover {
-  border-color: var(--accent);
+  border-color: var(--link);
   background: var(--subtle);
 }
 
@@ -867,13 +818,13 @@ tbody th {
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
   font: 700 12px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  border: 2px solid rgb(0 0 0 / 55%);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+  border: 2px solid var(--map-pin-border);
+  box-shadow: var(--map-pin-shadow);
   cursor: pointer;
 }
 
 .pin-selected {
-  outline: 3px solid #f2a900;
+  outline: 3px solid var(--map-pin-focus);
   outline-offset: 1px;
 }
 
@@ -887,7 +838,7 @@ tbody th {
 }
 
 .place-list li.place-selected {
-  border-color: var(--accent);
+  border-color: var(--link);
   outline: 2px solid var(--accent);
 }
 
@@ -917,7 +868,7 @@ tbody th {
   border-radius: 5px;
   font-size: 0.72rem;
   line-height: 1.15;
-  border: 1px solid rgb(0 0 0 / 18%);
+  border: 1px solid var(--line);
 }
 
 .strip-weekday {
@@ -995,13 +946,13 @@ tbody th {
 }
 
 .trend-up {
-  background: #f5c342;
-  color: #1a1a1a;
+  background: var(--trend-up-bg);
+  color: var(--trend-up-text);
 }
 
 .trend-down {
-  background: #cfe3f0;
-  color: #0b3a5a;
+  background: var(--trend-down-bg);
+  color: var(--trend-down-text);
 }
 
 .level-meaning {
@@ -1067,7 +1018,7 @@ tbody th {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.5rem 0.7rem;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  box-shadow: var(--menu-shadow);
   font-size: 0.85rem;
   max-width: 17rem;
 }
@@ -1356,7 +1307,7 @@ tbody th {
   font: inherit;
   font-size: 0.85rem;
   padding: 0.3rem 0.6rem;
-  border: 1px solid rgb(255 255 255 / 45%);
+  border: 1px solid var(--header-line);
   border-radius: 999px;
   background: transparent;
   color: inherit;
@@ -1535,33 +1486,33 @@ tbody th {
 }
 
 .globe-sea-light {
-  stop-color: #2a5c8f;
+  stop-color: var(--globe-sea-light);
 }
 
 .globe-sea-dark {
-  stop-color: #0d2440;
+  stop-color: var(--globe-sea-dark);
 }
 
 .globe-land {
-  fill: #3f6b4f;
-  stroke: #2b4a37;
+  fill: var(--globe-land);
+  stroke: var(--globe-land-line);
   stroke-width: 0.5;
 }
 
 .globe-graticule {
   fill: none;
-  stroke: rgb(255 255 255 / 12%);
+  stroke: var(--globe-graticule);
   stroke-width: 0.6;
 }
 
 .globe-rim {
   fill: none;
-  stroke: rgb(143 184 255 / 45%);
+  stroke: var(--globe-rim);
   stroke-width: 1.5;
 }
 
 .globe-pin circle {
-  stroke: #fff;
+  stroke: var(--globe-pin-line);
   stroke-width: 1.5;
 }
 
@@ -1574,27 +1525,27 @@ tbody th {
 }
 
 .globe-pin:focus-visible circle {
-  stroke: #ffd54f;
+  stroke: var(--globe-pin-focus);
   stroke-width: 3;
 }
 
 .globe-you circle:first-child {
-  fill: #fff;
-  stroke: #0b1730;
+  fill: var(--globe-you-fill);
+  stroke: var(--globe-you-line);
   stroke-width: 2;
 }
 
 .globe-you-ring {
   fill: none;
-  stroke: #fff;
+  stroke: var(--globe-pin-line);
   stroke-width: 2;
   opacity: 0.6;
 }
 
 /* --- warnings ----------------------------------------------------------------------- */
 .warning-banner {
-  --level-colour: #f5c342;
-  --level-text: #1a1a1a;
+  --level-colour: var(--risk-watch);
+  --level-text: var(--on-risk-watch);
   background: color-mix(in srgb, var(--level-colour) 18%, var(--card));
   border-bottom: 3px solid var(--level-colour);
   padding: 0.6rem 1rem;
@@ -1657,8 +1608,8 @@ tbody th {
 }
 
 .status-card {
-  --level-colour: #f5c342;
-  --level-text: #1a1a1a;
+  --level-colour: var(--risk-watch);
+  --level-text: var(--on-risk-watch);
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
@@ -1693,9 +1644,9 @@ tbody th {
 
 .sample-tag {
   display: inline-block;
-  background: #fff;
-  color: #1a1a1a;
-  border: 1px dashed #1a1a1a;
+  background: var(--sample-bg);
+  color: var(--sample-text);
+  border: 1px dashed var(--sample-text);
   border-radius: 4px;
   padding: 0 0.35rem;
   margin-right: 0.35rem;
@@ -1725,7 +1676,7 @@ tbody th {
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 55%);
+  background: var(--backdrop);
   display: grid;
   place-items: center;
   padding: 1rem;
@@ -1821,7 +1772,7 @@ tbody th {
 .qr img {
   width: 180px;
   height: 180px;
-  background: #fff;
+  background: var(--qr-bg);
   padding: 8px;
   border-radius: 8px;
 }
@@ -1861,35 +1812,9 @@ tbody th {
 :root {
   --font-text: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-head: "Montserrat Variable", "Inter Variable", system-ui, sans-serif;
-  --focus: #b45309;
-  --header-bg: #0f2a52;
-  --header-text: #fff;
-  --glow: 0 0 0 1px rgb(31 78 156 / 18%);
-  --panel-bg: var(--card);
-  --sidebar-bg: #eef2fb;
-  --accent-2: #2563eb;
 }
 
-:root[data-theme="dark"] {
-  --text: #e6edf7;
-  --muted: #9fb0c9;
-  --line: #1e2c47;
-  --bg: #060c18;
-  --card: #0c1528;
-  --subtle: #13203a;
-  --accent: #38d6f5;
-  --accent-2: #4f8dff;
-  --on-accent: #04121f;
-  --field-line: #34476b;
-  --skeleton: #16233d;
-  --focus: #ffd166;
-  --header-bg: #08111f;
-  --header-text: #e6edf7;
-  --glow: 0 0 0 1px rgb(56 214 245 / 14%), 0 8px 30px rgb(0 0 0 / 35%);
-  --panel-bg: linear-gradient(180deg, rgb(19 34 62 / 72%), rgb(10 19 36 / 82%));
-  --sidebar-bg: #08111f;
-  --leaflet-bg: #0b1426;
-}
+
 
 html,
 body {
@@ -1957,8 +1882,7 @@ nav a:active {
   width: 0.9rem;
   height: 0.9rem;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, var(--accent), var(--accent-2));
-  box-shadow: 0 0 12px var(--accent);
+  background: var(--brand, var(--accent));
 }
 
 .menu-button {
@@ -1987,13 +1911,11 @@ nav a:active {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: #5cc27a;
-  box-shadow: 0 0 8px #5cc27a;
+  background: var(--ok-line);
 }
 
 .status-dot-warn {
-  background: #f5c342;
-  box-shadow: 0 0 8px #f5c342;
+  background: var(--warn-line);
 }
 
 .landing-nav a {
@@ -2021,8 +1943,8 @@ nav a:active {
 }
 
 .bell-count-on {
-  background: #e8772e;
-  color: #1a1a1a;
+  background: var(--tag-warning-bg);
+  color: var(--tag-warning-text);
 }
 
 .theme-toggle {
@@ -2081,7 +2003,7 @@ nav a:active {
 .sidebar a.active {
   background: var(--subtle);
   border-color: var(--line);
-  color: var(--accent);
+  color: var(--link);
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--accent);
 }
@@ -2165,7 +2087,7 @@ nav a:active {
 }
 
 .kpi-unknown {
-  --kpi-colour: #8a8f98;
+  --kpi-colour: var(--risk-unknown);
 }
 
 /* --- command centre grid ------------------------------------------------------- */
@@ -2268,7 +2190,7 @@ nav a:active {
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #07101f;
+  background: var(--map3d-bg);
 }
 
 .command-map-tall .map3d {
@@ -2297,15 +2219,15 @@ nav a:active {
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgb(6 12 24 / 80%);
-  color: #e6edf7;
+  background: var(--map-overlay-bg);
+  color: var(--map-overlay-text);
   cursor: pointer;
 }
 
 .chip[aria-pressed="true"] {
   background: var(--accent);
   color: var(--on-accent);
-  border-color: var(--accent);
+  border-color: var(--link);
 }
 
 .map-legend-row {
@@ -2392,9 +2314,9 @@ nav a:active {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
   border-radius: 12px;
-  border: 2px dashed #f5c342;
-  background: #2a2108;
-  color: #fff3cf;
+  border: 2px dashed var(--replay-line);
+  background: var(--replay-bg);
+  color: var(--replay-text);
 }
 
 .replay-label strong {
@@ -2447,7 +2369,7 @@ nav a:active {
     bottom: 0;
     width: min(18rem, 85vw);
     overflow-y: auto;
-    box-shadow: 8px 0 30px rgb(0 0 0 / 45%);
+    box-shadow: var(--menu-shadow);
   }
 
   .sidebar-open {
@@ -2478,19 +2400,8 @@ nav a:active {
 /* --- institutional style (client polish) -------------------------------------------
    Calmer and more official: no glows, flatter panels, higher text contrast, larger small
    text, one button hierarchy, and the client's brand colour on the brand mark only. */
-:root {
-  --brand: #1f8fb3;
-  --muted: #3f4a5a;
-  --glow: none;
-}
 
-:root[data-theme="dark"] {
-  --muted: #c3cedd;
-  --line: #2a3a58;
-  --glow: none;
-  --panel-bg: #0d182c;
-  --accent: #5cc8e6;
-}
+
 
 html,
 body {
@@ -2544,7 +2455,7 @@ small {
 .user-menu .button:not(.button-secondary) {
   background: var(--accent);
   color: var(--on-accent);
-  border-color: var(--accent);
+  border-color: var(--link);
 }
 
 .button:hover {
@@ -2804,9 +2715,9 @@ small {
   text-decoration: underline;
 }
 
-/* The header is navy in both themes, so its secondary text uses a light grey in both. */
+/* The header has its own muted text colour (theme.css). */
 .topbar {
-  --muted: #c9d6ea;
+  --muted: var(--header-muted);
 }
 
 /* --- one navigation (UX clean-up) -------------------------------------------------------
@@ -2841,12 +2752,12 @@ small {
 }
 
 .main-nav a:hover {
-  background: rgb(255 255 255 / 12%);
+  background: var(--header-hover);
   text-decoration: none;
 }
 
 .main-nav a.active {
-  background: rgb(255 255 255 / 14%);
+  background: var(--header-hover);
   text-decoration: underline;
   text-underline-offset: 6px;
   text-decoration-thickness: 2px;
@@ -2856,8 +2767,8 @@ small {
   min-width: 1.4rem;
   padding: 0 0.35rem;
   border-radius: 999px;
-  background: #e8772e;
-  color: #1a1a1a;
+  background: var(--tag-warning-bg);
+  color: var(--tag-warning-text);
   font-size: 0.8rem;
   font-weight: 700;
   text-align: center;
@@ -2875,20 +2786,20 @@ small {
   flex-basis: 100%;
   order: 10;
   margin: 0;
-  color: #d6e0ee;
+  color: var(--header-muted);
 }
 
 .topbar .status-line .status-dot {
-  background: #5cc27a;
+  background: var(--ok-line);
 }
 
 .topbar .status-line-old {
-  color: #ffd166;
+  color: var(--stale-text);
   font-weight: 600;
 }
 
 .topbar .status-line-old .status-dot {
-  background: #f5c342;
+  background: var(--warn-line);
 }
 
 /* Menus open only when their button is pressed. */
@@ -2902,7 +2813,7 @@ small {
   gap: 0.35rem;
   min-height: 44px;
   padding: 0 0.75rem;
-  border: 1px solid rgb(255 255 255 / 35%);
+  border: 1px solid var(--header-line);
   border-radius: 8px;
   background: transparent;
   color: var(--header-text);
@@ -2932,7 +2843,7 @@ small {
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 25%);
+  box-shadow: var(--menu-shadow);
 }
 
 .disclosure-panel .tool-label,
@@ -2963,7 +2874,7 @@ small {
 }
 
 .menu-link {
-  color: var(--accent);
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -2971,7 +2882,7 @@ small {
   display: none;
   min-height: 44px;
   font-size: 1rem;
-  border-color: rgb(255 255 255 / 35%);
+  border-color: var(--header-line);
 }
 
 .site-footer .footer-links {
@@ -3175,7 +3086,7 @@ small {
   top: 50%;
   transform: translateY(-50%);
   font-size: 1.5rem;
-  color: var(--accent);
+  color: var(--link);
 }
 
 .hiw-step-number {
@@ -3189,7 +3100,7 @@ small {
 .step-icon {
   width: 3rem;
   height: 3rem;
-  color: var(--accent);
+  color: var(--heading);
 }
 
 .hiw-levels {

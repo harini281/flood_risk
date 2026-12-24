@@ -13,6 +13,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useMemo, useRef } from "react";
 import { columnHeight, labelled } from "../mission";
 import { COLOURS, isRiskLevel } from "../risk";
+import { MAP, type Scheme, useColorScheme } from "../theme";
 
 export interface MapColumn {
   id: number;
@@ -51,7 +52,13 @@ function rgb(hex: string, alpha = 230): [number, number, number, number] {
 
 const colourOf = (level: string | null) => rgb(COLOURS[isRiskLevel(level) ? level : "unknown"]);
 
-function style(): maplibregl.StyleSpecification {
+/** Map tile looks per theme: a quiet light map for Civic light, a dim one for Calm navy. */
+const RASTER_LOOK: Record<Scheme, { "raster-brightness-max": number; "raster-saturation": number; "raster-contrast": number }> = {
+  light: { "raster-brightness-max": 1, "raster-saturation": -0.45, "raster-contrast": 0 },
+  dark: { "raster-brightness-max": 0.42, "raster-saturation": -0.7, "raster-contrast": 0.25 },
+};
+
+function style(scheme: Scheme): maplibregl.StyleSpecification {
   return {
     version: 8,
     sources: {
@@ -72,12 +79,12 @@ function style(): maplibregl.StyleSpecification {
       },
     },
     layers: [
-      { id: "bg", type: "background", paint: { "background-color": "#07101f" } },
+      { id: "bg", type: "background", paint: { "background-color": MAP[scheme].background3d } },
       {
         id: "osm",
         type: "raster",
         source: "osm",
-        paint: { "raster-brightness-max": 0.42, "raster-saturation": -0.7, "raster-contrast": 0.25 },
+        paint: RASTER_LOOK[scheme],
       },
       { id: "hills", type: "hillshade", source: "terrain", paint: { "hillshade-exaggeration": 0.5 } },
     ],
@@ -88,6 +95,7 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const overlay = useRef<MapboxOverlay | null>(null);
+  const scheme = useColorScheme();
 
   useEffect(() => {
     if (!box.current) return;
@@ -95,7 +103,7 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
     try {
       m = new maplibregl.Map({
         container: box.current,
-        style: style(),
+        style: style(scheme),
         center,
         zoom,
         pitch: threeD ? 50 : 0,
@@ -126,6 +134,14 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 3D: a tilted camera with extruded columns. 2D: flat, straight down.
+  // Follow the theme without rebuilding the map.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !m.isStyleLoaded()) return;
+    m.setPaintProperty("bg", "background-color", MAP[scheme].background3d);
+    for (const [k, v] of Object.entries(RASTER_LOOK[scheme])) m.setPaintProperty("osm", k as keyof typeof RASTER_LOOK.light, v);
+  }, [scheme]);
+
   useEffect(() => {
     const m = map.current;
     if (!m) return;

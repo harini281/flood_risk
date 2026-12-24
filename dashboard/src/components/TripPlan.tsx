@@ -4,6 +4,7 @@ import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from
 import type { AlertLevel, Crossing, PlanView, TravelMode, Traveler } from "../account";
 import { COLOURS, dayLabel, isRiskLevel, LEVELS, PLAIN, SYMBOLS } from "../risk";
 import { LevelBadge } from "./LevelBadge";
+import { useMapColours } from "../theme";
 
 export const MODE_LABELS: Record<TravelMode, string> = {
   car: "Car",
@@ -76,7 +77,7 @@ export function TripBanner({ view }: { view: PlanView }) {
           <p className="trip-banner-title">We could not check every river on your route</p>
           <p>
             The rivers we checked look normal, but {missing.charAt(0).toLowerCase()}
-            {missing.slice(1)} So we can't say your route is Low. {view.official_line}.
+            {missing.slice(1)} So we can't say your route is Low. {view.official_line.replace(/\.$/, "")}.
           </p>
         </div>
       </div>
@@ -140,6 +141,7 @@ function FitRoute({ points }: { points: [number, number][] }) {
 }
 
 export function RouteMap({ view }: { view: PlanView }) {
+  const mc = useMapColours();
   const route = view.plan.route;
   if (!route) return null;
   return (
@@ -152,10 +154,10 @@ export function RouteMap({ view }: { view: PlanView }) {
         <FitRoute points={route.points} />
         <Polyline
           positions={route.points}
-          pathOptions={{ color: "#1f4e9c", weight: 3, dashArray: route.source === "road" ? undefined : "8 6" }}
+          pathOptions={{ color: mc.route, weight: 3, dashArray: route.source === "road" ? undefined : "8 6" }}
         />
         {view.places.map((p, i) => (
-          <CircleMarker key={`p${i}`} center={[p.lat, p.lon]} radius={6} pathOptions={{ color: "#1a1a1a", weight: 2, fillColor: "#ffffff", fillOpacity: 1 }}>
+          <CircleMarker key={`p${i}`} center={[p.lat, p.lon]} radius={6} pathOptions={{ color: mc.pointLine, weight: 2, fillColor: mc.pointFill, fillOpacity: 1 }}>
             <Tooltip permanent direction="top" offset={[0, -6]} className="marker-label">
               {p.name}
             </Tooltip>
@@ -169,7 +171,7 @@ export function RouteMap({ view }: { view: PlanView }) {
               key={`${c.river_lat},${c.river_lon}`}
               center={[c.river_lat, c.river_lon]}
               radius={10}
-              pathOptions={{ color: "#1a1a1a", weight: 2, fillColor: COLOURS[key], fillOpacity: 0.95 }}
+              pathOptions={{ color: mc.pointLine, weight: 2, fillColor: COLOURS[key], fillOpacity: 0.95 }}
             >
               {/* Labels stay on only for rivers above Low, so crowded routes stay readable; the rest show on hover. */}
               <Tooltip permanent={key !== "Low" && key !== "unknown"} direction="right" offset={[10, 0]} className="marker-label">

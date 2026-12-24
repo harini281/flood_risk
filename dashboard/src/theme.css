@@ -1,0 +1,302 @@
+/* =====================================================================================
+   Every colour in the dashboard, for both themes. Nothing else defines a colour, except
+   print styles (always black on white) and the QR code (always white, so phones can read it).
+
+   "Civic light" is the default; "Calm navy" is the dark option in Settings. The chart, map
+   and risk colours that JavaScript needs (SVG attributes cannot read CSS variables) are
+   copied in theme.tsx and risk.ts, and theme.test.ts checks those copies match this file.
+
+   Only the risk levels may be bright. Low is a quiet green tag; Watch, Warning and Severe
+   stand out. Every level colour is always shown with its word and its symbol.
+   ===================================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* The client's brand colour, for the brand mark only (BRAND_PRIMARY_COLOUR overrides it). */
+  --brand: #1f8fb3;
+
+  /* Page and surfaces */
+  --bg: #f6f8fb;
+  --card: #ffffff;
+  --panel-bg: #ffffff;
+  --subtle: #eef2f7;
+  --line: #dde3ea;
+  --skeleton: #e6ebf1;
+  --shadow: 0 1px 2px rgb(14 26 43 / 6%), 0 1px 3px rgb(14 26 43 / 6%);
+  --glow: none;
+  --backdrop: rgb(14 26 43 / 45%);
+  --menu-shadow: 0 12px 30px rgb(14 26 43 / 14%);
+
+  /* Text */
+  --text: #0e1a2b;
+  --heading: #12315c;
+  --muted: #5a6b82;
+
+  /* One accent, for buttons and links only. #1f6feb is 4.36:1 on the page background,
+     under the 4.5:1 that AA needs for text, so link text uses a slightly darker shade. */
+  --accent: #1f6feb;
+  --accent-2: #1f6feb;
+  --on-accent: #ffffff;
+  --link: #1a66dc;
+  --telegram: #1f6feb;
+  --field-line: #7a889b;
+  --focus: #b45309;
+
+  /* Header, sidebar and menus */
+  --header-bg: #ffffff;
+  --header-text: #12315c;
+  --header-muted: #5a6b82;
+  --header-line: #dde3ea;
+  --header-hover: #eef2f7;
+  --sidebar-bg: #ffffff;
+  --stale-text: #8a5a00;
+
+  /* Notices (quiet tints, not risk levels) */
+  --warn-bg: #fff8e1;
+  --warn-line: #b08300;
+  --error-bg: #fdecee;
+  --error-line: #a1121e;
+  --ok-bg: #e9f7f0;
+  --ok-line: #0b6b47;
+
+  /* Risk level tags: background on text. Low is quiet; the rest stand out. */
+  --tag-low-bg: #ddf5ea;
+  --tag-low-text: #0b6b47;
+  --tag-watch-bg: #fff4c7;
+  --tag-watch-text: #7a5b00;
+  --tag-warning-bg: #ffe7d1;
+  --tag-warning-text: #9a4300;
+  --tag-severe-bg: #fde0e2;
+  --tag-severe-text: #a1121e;
+  --tag-unknown-bg: #eef2f7;
+  --tag-unknown-text: #4a5a70;
+  --tag-border: rgb(14 26 43 / 14%);
+
+  /* Risk fills for markers, bars and dots (the same in both themes, see risk.ts) */
+  --risk-low: #1e7a46;
+  --risk-watch: #f5c342;
+  --risk-warning: #e8772e;
+  --risk-severe: #b3261e;
+  --risk-unknown: #8a8f98;
+  --on-risk-watch: #1a1a1a;
+
+  /* Maps */
+  --leaflet-bg: #e9eef3;
+  --map-tiles-filter: saturate(0.55) brightness(1.04);
+  --map-pin-border: rgb(14 26 43 / 55%);
+  --map-pin-shadow: 0 1px 4px rgb(14 26 43 / 30%);
+  --map-pin-focus: #b45309;
+  --map-overlay-bg: rgb(255 255 255 / 92%);
+  --map-overlay-text: #0e1a2b;
+  --map3d-bg: #e9eef3;
+  --map-route: #12315c;
+  --map-cell: #12315c;
+  --map-cell-faint: #5a6b82;
+  --map-point-line: #0e1a2b;
+  --map-point-fill: #ffffff;
+  --map-explore-point: #b45309;
+
+  /* Charts (copied in theme.tsx) */
+  --chart-text: #0e1a2b;
+  --chart-muted: #5a6b82;
+  --chart-grid: #dde3ea;
+  --chart-flow: #12315c;
+  --chart-band: #6b9be0;
+  --chart-rain: #6fa8cf;
+  --chart-rain-heavy: #0b5d8f;
+  --chart-today: #0e1a2b;
+  --chart-level-2: #8a6500;
+  --chart-level-5: #b04a12;
+  --chart-level-20: #a1121e;
+
+  /* Alert activity donut (copied in theme.tsx) */
+  --donut-alert: #12315c;
+  --donut-all-clear: #2f8f6b;
+  --donut-test: #7a889b;
+  --donut-failed: #c2414b;
+
+  /* Small decorations */
+  --trend-up-bg: #fff4c7;
+  --trend-up-text: #5c4400;
+  --trend-down-bg: #e3edf7;
+  --trend-down-text: #12315c;
+  --replay-bg: #fff8e1;
+  --replay-line: #b08300;
+  --replay-text: #0e1a2b;
+  --sample-bg: #ffffff;
+  --sample-text: #0e1a2b;
+  --qr-bg: #ffffff;
+
+  /* The small globe on the old welcome page */
+  --globe-sea-light: #cfe0f1;
+  --globe-sea-dark: #9dbad8;
+  --globe-land: #e9eee6;
+  --globe-land-line: #9fae9a;
+  --globe-graticule: rgb(18 49 92 / 12%);
+  --globe-rim: rgb(18 49 92 / 35%);
+  --globe-pin-line: #ffffff;
+  --globe-pin-focus: #b45309;
+  --globe-you-fill: #ffffff;
+  --globe-you-line: #12315c;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #101826;
+  --card: #172133;
+  --panel-bg: #172133;
+  --subtle: #1c2840;
+  --line: #243149;
+  --skeleton: #1e2a40;
+  --shadow: none;
+  --glow: none;
+  --backdrop: rgb(0 0 0 / 55%);
+  --menu-shadow: 0 12px 30px rgb(0 0 0 / 35%);
+
+  --text: #e8edf4;
+  --heading: #e8edf4;
+  --muted: #8da2c0;
+
+  /* Light buttons with dark text instead of a bright accent. */
+  --accent: #e8edf4;
+  --accent-2: #c9d4e3;
+  --on-accent: #101826;
+  --link: #a9c3f5;
+  --telegram: #e8edf4;
+  --field-line: #6a7fa0;
+  --focus: #ffd166;
+
+  --header-bg: #172133;
+  --header-text: #e8edf4;
+  --header-muted: #8da2c0;
+  --header-line: #33435f;
+  --header-hover: #1f2b42;
+  --sidebar-bg: #131d2d;
+  --stale-text: #ffd166;
+
+  --warn-bg: #33290f;
+  --warn-line: #d9a400;
+  --error-bg: #3b1a1d;
+  --error-line: #ff8a8a;
+  --ok-bg: #16301f;
+  --ok-line: #6fcf97;
+
+  /* Low stays quiet on navy; Watch, Warning and Severe keep their bright pale tags. */
+  --tag-low-bg: #16352a;
+  --tag-low-text: #8fe0b5;
+  --tag-watch-bg: #fff4c7;
+  --tag-watch-text: #7a5b00;
+  --tag-warning-bg: #ffe7d1;
+  --tag-warning-text: #9a4300;
+  --tag-severe-bg: #fde0e2;
+  --tag-severe-text: #a1121e;
+  --tag-unknown-bg: #243149;
+  --tag-unknown-text: #c9d4e3;
+  --tag-border: rgb(255 255 255 / 12%);
+
+  --risk-low: #1e7a46;
+  --risk-watch: #f5c342;
+  --risk-warning: #e8772e;
+  --risk-severe: #b3261e;
+  --risk-unknown: #8a8f98;
+  --on-risk-watch: #1a1a1a;
+
+  --leaflet-bg: #1b2537;
+  --map-tiles-filter: brightness(0.75) contrast(1.1) saturate(0.85);
+  --map-pin-border: rgb(0 0 0 / 55%);
+  --map-pin-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  --map-pin-focus: #ffd166;
+  --map-overlay-bg: rgb(16 24 38 / 88%);
+  --map-overlay-text: #e8edf4;
+  --map3d-bg: #101826;
+  --map-route: #a9c3f5;
+  --map-cell: #a9c3f5;
+  --map-cell-faint: #8da2c0;
+  --map-point-line: #101826;
+  --map-point-fill: #e8edf4;
+  --map-explore-point: #ffd166;
+
+  --chart-text: #e8edf4;
+  --chart-muted: #8da2c0;
+  --chart-grid: #243149;
+  --chart-flow: #a9c3f5;
+  --chart-band: #5b7fb8;
+  --chart-rain: #4f8fbf;
+  --chart-rain-heavy: #9fd4f5;
+  --chart-today: #e8edf4;
+  --chart-level-2: #f5c342;
+  --chart-level-5: #f0955a;
+  --chart-level-20: #ff6b81;
+
+  --donut-alert: #a9c3f5;
+  --donut-all-clear: #6fcf97;
+  --donut-test: #8da2c0;
+  --donut-failed: #ff8a8a;
+
+  --trend-up-bg: #33290f;
+  --trend-up-text: #ffe6a0;
+  --trend-down-bg: #1c2840;
+  --trend-down-text: #c9d4e3;
+  --replay-bg: #33290f;
+  --replay-line: #d9a400;
+  --replay-text: #fff3cf;
+  --sample-bg: #172133;
+  --sample-text: #e8edf4;
+  --qr-bg: #ffffff;
+
+  --globe-sea-light: #2a4466;
+  --globe-sea-dark: #121e33;
+  --globe-land: #3a4d63;
+  --globe-land-line: #4d6380;
+  --globe-graticule: rgb(255 255 255 / 10%);
+  --globe-rim: rgb(169 195 245 / 35%);
+  --globe-pin-line: #ffffff;
+  --globe-pin-focus: #ffd166;
+  --globe-you-fill: #ffffff;
+  --globe-you-line: #101826;
+}
+
+/* Headings use the heading colour; only the risk tags are bright. */
+h1,
+h2,
+h3,
+h4 {
+  color: var(--heading);
+}
+
+.leaflet-tile-pane {
+  filter: var(--map-tiles-filter);
+}
+
+.leaflet-container {
+  background: var(--leaflet-bg);
+}
+
+/* Risk level tags (badges, strip cells, legend swatches): word + symbol + colour. */
+.tag-level-Low {
+  background: var(--tag-low-bg);
+  color: var(--tag-low-text);
+}
+
+.tag-level-Watch {
+  background: var(--tag-watch-bg);
+  color: var(--tag-watch-text);
+}
+
+.tag-level-Warning {
+  background: var(--tag-warning-bg);
+  color: var(--tag-warning-text);
+}
+
+.tag-level-Severe {
+  background: var(--tag-severe-bg);
+  color: var(--tag-severe-text);
+}
+
+.tag-level-unknown {
+  background: var(--tag-unknown-bg);
+  color: var(--tag-unknown-text);
+}

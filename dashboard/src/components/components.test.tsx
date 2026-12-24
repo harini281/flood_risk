@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { COLOURS } from "../risk";
 import { LevelBadge } from "./LevelBadge";
 import { StaleNotice } from "./StaleNotice";
 
@@ -15,14 +14,12 @@ describe("LevelBadge", () => {
     render(<LevelBadge level={level} />);
     const badge = screen.getByLabelText(`Risk level: ${level}`);
     expect(badge.textContent).toContain(level);
-    expect(badge.style.background).not.toBe("");
+    expect(badge.className).toContain(`tag-level-${level}`);
   });
 
-  it("uses the level's colour", () => {
+  it("uses the level's tag colour class from the theme", () => {
     render(<LevelBadge level="Severe" />);
-    const hex = COLOURS.Severe;
-    const rgb = `rgb(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)})`;
-    expect(screen.getByLabelText("Risk level: Severe").style.background).toBe(rgb);
+    expect(screen.getByLabelText("Risk level: Severe").className).toContain("tag-level-Severe");
   });
 
   it("says when there is no level", () => {

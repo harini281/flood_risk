@@ -21,6 +21,7 @@ import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { TripPlanPage } from "./TripPlanPage";
 import { Flow, Rain } from "../units";
+import { useMapColours } from "../theme";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -145,6 +146,7 @@ function TripMap({
   picked: { lat: number; lon: number } | null;
   onPick: (p: { lat: number; lon: number }) => void;
 }) {
+  const mc = useMapColours();
   return (
     <MapContainer center={[7.8, 80.7]} zoom={7} className="map map-trip" aria-label="Map of your stops; click to pick a place">
       <TileLayer
@@ -153,11 +155,11 @@ function TripMap({
       />
       <FitStops stops={stops} />
       <ClickToPick onPick={onPick} />
-      {stops.length > 1 && <Polyline positions={stops.map((s) => [s.lat, s.lon] as [number, number])} pathOptions={{ color: "#1f4e9c", weight: 2, dashArray: "6 6" }} />}
+      {stops.length > 1 && <Polyline positions={stops.map((s) => [s.lat, s.lon] as [number, number])} pathOptions={{ color: mc.route, weight: 2, dashArray: "6 6" }} />}
       {stops.map((s, i) => {
         const level = s.highest && isRiskLevel(s.highest.level) ? s.highest.level : "unknown";
         return (
-          <CircleMarker key={s.id} center={[s.lat, s.lon]} radius={10} pathOptions={{ color: "#1a1a1a", weight: 2, fillColor: COLOURS[level], fillOpacity: 0.95 }}>
+          <CircleMarker key={s.id} center={[s.lat, s.lon]} radius={10} pathOptions={{ color: mc.pointLine, weight: 2, fillColor: COLOURS[level], fillOpacity: 0.95 }}>
             <Tooltip permanent direction="right" offset={[10, 0]} className="marker-label">
               {i + 1}. {s.name}
               {s.highest ? `: ${s.highest.level}` : s.mode === "history" ? ": history only" : ""}
@@ -166,7 +168,7 @@ function TripMap({
         );
       })}
       {picked && (
-        <CircleMarker center={[picked.lat, picked.lon]} radius={8} pathOptions={{ color: "#1f4e9c", weight: 3, fillOpacity: 0 }}>
+        <CircleMarker center={[picked.lat, picked.lon]} radius={8} pathOptions={{ color: mc.route, weight: 3, fillOpacity: 0 }}>
           <Tooltip permanent direction="top">New stop</Tooltip>
         </CircleMarker>
       )}

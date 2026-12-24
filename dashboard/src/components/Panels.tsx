@@ -115,8 +115,7 @@ export function RiskStrip({ name, strip }: { name: string; strip: { date: string
         return (
           <li
             key={d.date}
-            className="strip-day"
-            style={{ background: COLOURS[key], color: TEXT_ON[key] }}
+            className={`strip-day tag-level-${key}`}
             title={`${dayLabel(d.date)}: ${word}`}
           >
             <span className="strip-weekday">{weekdayLetter(d.date)}</span>
