@@ -254,6 +254,18 @@ class Trip(Base):
     # Telegram alerts while the trip is on, if the owner has linked Telegram.
     alerts_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    # Planner trips (v2) have a travel window and check the rivers along the route.
+    # Older trips leave these empty and keep one river per stop.
+    start_date: Mapped[date | None] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    travel_mode: Mapped[str | None] = mapped_column(String(20))  # car, bus_train, walking, bike
+    travelers: Mapped[list | None] = mapped_column(JSONB)  # e.g. ["adults", "children"]
+    alert_level: Mapped[str | None] = mapped_column(String(20))  # Watch, Warning or Severe
+    # A regular trip (a daily commute) always looks at the next 7 days.
+    regular: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # Read-only share link: only a hash of the token is kept, and it expires.
+    share_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True, index=True)
+    share_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TripStop(Base):
@@ -286,7 +298,8 @@ class TripAlertSent(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id", ondelete="CASCADE"), nullable=False, index=True)
-    stop_id: Mapped[int] = mapped_column(ForeignKey("trip_stops.id", ondelete="CASCADE"), nullable=False, index=True)
+    # Empty for planner trips, whose alerts cover the whole route.
+    stop_id: Mapped[int | None] = mapped_column(ForeignKey("trip_stops.id", ondelete="CASCADE"), index=True)
     level: Mapped[str] = mapped_column(String(20), nullable=False)
     risk_date: Mapped[date] = mapped_column(Date, nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False)  # "alert" or "all_clear"

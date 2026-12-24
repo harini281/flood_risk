@@ -2,6 +2,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "rea
 import { BrandProvider, useBrand } from "./brand";
 import { LanguageProvider, LanguageSwitcher, TranslationNote, useI18n, type Key } from "./i18n";
 import { UnitToggle } from "./units";
+import { RequireSignIn } from "./components/RequireSignIn";
 import { Loading } from "./components/States";
 import { WarningBanner } from "./components/WarningBanner";
 import { ThemeToggle } from "./theme";
@@ -26,6 +27,8 @@ const AccountPage = lazy(() => import("./pages/AccountPage").then((m) => ({ defa
 const TripsPage = lazy(() => import("./pages/TripsPage").then((m) => ({ default: m.TripsPage })));
 const ExplorePage = lazy(() => import("./pages/ExplorePage").then((m) => ({ default: m.ExplorePage })));
 const TripPage = lazy(() => import("./pages/TripPage").then((m) => ({ default: m.TripPage })));
+const TripReportPage = lazy(() => import("./pages/TripPlanPage").then((m) => ({ default: m.TripReportPage })));
+const SharedTripPage = lazy(() => import("./pages/TripPlanPage").then((m) => ({ default: m.SharedTripPage })));
 const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 const PlacesPage = lazy(() => import("./pages/PlacesPage").then((m) => ({ default: m.PlacesPage })));
 const TelegramPage = lazy(() => import("./pages/TelegramPage").then((m) => ({ default: m.TelegramPage })));
@@ -60,7 +63,7 @@ export default function App() {
 export const NAV: { label: Key; to: string; pages: Route["page"][] }[] = [
   { label: "nav.home", to: href.home, pages: ["home", "map", "command", "map3d", "location", "explore", "report"] },
   { label: "nav.alerts", to: href.places, pages: ["places", "telegram", "demo-warnings"] },
-  { label: "nav.trips", to: href.trips, pages: ["trips", "trip"] },
+  { label: "nav.trips", to: href.trips, pages: ["trips", "trip", "trip-report", "shared-trip"] },
   { label: "nav.how", to: href.about, pages: ["about", "transparency", "replay"] },
 ];
 
@@ -243,6 +246,12 @@ function Page({ route }: { route: Route }) {
       return <TripsPage />;
     case "trip":
       return <TripPage id={route.id} />;
+    case "trip-report":
+      return (
+        <RequireSignIn>{() => <TripReportPage id={route.id} />}</RequireSignIn>
+      );
+    case "shared-trip":
+      return <SharedTripPage token={route.token} report={route.report} />;
     default:
       return (
         <div className="page">

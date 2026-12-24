@@ -609,7 +609,8 @@ tbody th {
 .field input:not([type="checkbox"]),
 .field select,
 .inline-form input,
-.search-row input {
+.search-row input,
+.place-field-row input {
   display: block;
   width: 100%;
   font: inherit;
@@ -3111,12 +3112,427 @@ small {
 }
 
 /* Report tables keep their natural width and only scroll sideways when a phone is too narrow. */
-.table-scroll .report-table {
+.table-scroll .report-table,
+.table-scroll .example-table,
+.table-scroll .rivers-table {
   min-width: 0;
 }
 
 @media print {
   .table-scroll {
     overflow: visible;
+  }
+}
+
+/* --- How it works ---------------------------------------------------------------- */
+.page-hiw section {
+  margin: 2.5rem 0;
+}
+
+.hiw-hero h1 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.15;
+  margin-bottom: 0.5rem;
+}
+
+.hiw-subtitle {
+  font-size: 1.15rem;
+  color: var(--muted);
+  margin-top: 0;
+}
+
+.hiw-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.25rem;
+}
+
+.hiw-step {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem 1rem 1rem;
+  text-align: center;
+}
+
+.hiw-step h3 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.hiw-step p {
+  margin: 0;
+}
+
+.hiw-step + .hiw-step::before {
+  content: "→";
+  position: absolute;
+  left: -1.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+
+.hiw-step-number {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.step-icon {
+  width: 3rem;
+  height: 3rem;
+  color: var(--accent);
+}
+
+.hiw-levels {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.hiw-level {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top-width: 6px;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.hiw-level h3 {
+  margin: 0.6rem 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.hiw-level p {
+  margin: 0;
+}
+
+.flood-scale {
+  margin: 1rem 0;
+}
+
+.flood-scale-bar {
+  position: relative;
+  height: 1.75rem;
+  border-radius: 6px;
+  overflow: visible;
+  border: 1px solid var(--line);
+}
+
+.flood-scale-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.flood-scale-zone:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.flood-scale-zone:nth-child(4) {
+  border-radius: 0 6px 6px 0;
+}
+
+.flood-scale-peak {
+  position: absolute;
+  top: -1.4rem;
+  transform: translateX(-50%);
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.flood-scale-labels {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.flood-scale-labels li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.flood-scale figcaption {
+  margin-top: 0.5rem;
+}
+
+.hiw-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.hiw-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.hiw-card h3 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+
+.hiw-card p {
+  margin-bottom: 0;
+}
+
+.hiw-card-ok {
+  border-color: var(--ok-line);
+}
+
+.hiw-card-miss {
+  border-color: var(--warn-line);
+}
+
+.hiw-chips {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hiw-chips a {
+  display: inline-block;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  min-height: 44px;
+  line-height: 1.7;
+}
+
+.hiw-experts summary {
+  cursor: pointer;
+}
+
+.hiw-experts summary h2 {
+  display: inline;
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .hiw-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+  }
+
+  .hiw-step + .hiw-step::before {
+    content: "↓";
+    left: 50%;
+    top: -1.85rem;
+    transform: translateX(-50%);
+  }
+
+  .hiw-levels,
+  .hiw-cards,
+  .flood-scale-labels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  .hiw-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- Trip planner v2 --------------------------------------------------------------- */
+.planner-form fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+
+.planner-form legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+
+.planner-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: end;
+}
+
+.place-field {
+  margin: 0.6rem 0;
+}
+
+.place-field label,
+.place-field-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.place-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.place-field-row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.place-field-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.place-field-chosen .place-field-label {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.place-results {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.place-results li + li {
+  border-top: 1px solid var(--line);
+}
+
+.place-results .link-button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  min-height: 44px;
+}
+
+.trip-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left-width: 6px;
+  background: var(--card);
+  font-size: 1.1rem;
+}
+
+.example-trip {
+  margin: 1rem 0;
+  border: 2px dashed var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.example-tag {
+  display: inline-block;
+  font-weight: 700;
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--card);
+  margin-right: 0.3rem;
+}
+
+.route-map .map-trip,
+.trip-route-map {
+  height: 360px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.rivers-table td {
+  white-space: nowrap;
+}
+
+.rivers-table th[scope="row"] {
+  min-width: 10rem;
+  white-space: normal;
+}
+
+.route-map {
+  margin: 1rem 0;
+}
+
+.history-label,
+.draft-label {
+  display: inline-block;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--text);
+}
+
+.trip-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.3rem 1rem;
+}
+
+.trip-facts dt {
+  font-weight: 600;
+}
+
+.trip-facts dd {
+  margin: 0;
+}
+
+.trip-settings h3 {
+  margin-top: 1.25rem;
+}
+
+.share-link input {
+  width: 100%;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .trip-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .route-map .map-trip,
+  .trip-route-map {
+    height: 280px;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
   }
 }

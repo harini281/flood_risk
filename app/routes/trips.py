@@ -3,8 +3,10 @@
 Another user's trip answers 404, the same as one that does not exist.
 """
 
+import hashlib
+import secrets
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -12,16 +14,18 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.sessions import Current, require_user
-from app.alerts import prepare
+from app.alerts import prepare, trip_checklist
 from app.alerts.templates import OFFICIAL_WARNINGS, SRI_LANKA, country_hint_for
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import get_session
-from app.db_models import Trip, TripStop
+from app.db_models import Trip, TripStop, utcnow
 from app.ratelimit import RateLimit
 from app.services import trip_data
 from app.services.river_candidates import match_candidate, small_stream_hint
 from app.services.risk_service import RiverPointMismatchError
 from app.services.thresholds_service import NoUsableHistoryError
+from app.services.trip_plan import plan_outlook
+from app.services.trip_route import grid_cell
 from app.services.trip_outlook import (
     HISTORY_NOTE,
     forecast_days,
@@ -40,7 +44,13 @@ MAX_STOP_DAYS = 60
 MAX_DAYS_AHEAD = 366
 DMC_LINE = "In Sri Lanka, follow the Disaster Management Centre (DMC)."
 
+MAX_PLAN_STOPS = 5  # From, To and up to 3 stops in between
+MAX_TRIP_DAYS = 31
+SHARE_DAYS = 7
+
 search_limit = RateLimit(30, 60)
+plan_limit = RateLimit(10, 60)
+shared_limit = RateLimit(30, 60)
 outlook_limit = RateLimit(20, 60)
 stop_limit = RateLimit(20, 60)
 
@@ -98,6 +108,38 @@ class TripIn(BaseModel):
 class TripPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     alerts_enabled: bool | None = None
+    regular: bool | None = None
+    alert_level: Literal["Watch", "Warning", "Severe"] | None = None
+
+
+class PlaceIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    region: str | None = Field(default=None, max_length=200)
+    country: str | None = Field(default=None, max_length=100)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
+class PlanIn(BaseModel):
+    """A planner trip: From, To and up to 3 stops between, a travel window and who is going."""
+
+    name: str = Field(min_length=1, max_length=100)
+    places: list[PlaceIn] = Field(min_length=2, max_length=MAX_PLAN_STOPS)
+    start_date: date
+    end_date: date
+    travel_mode: Literal["car", "bus_train", "walking", "bike"]
+    travelers: list[Literal["adults", "children", "older", "pets"]] = Field(default_factory=list, max_length=4)
+    alert_level: Literal["Watch", "Warning", "Severe"] = "Warning"
+    regular: bool = False
+
+    @field_validator("name")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Give the trip a name")
+        return v
 
 
 class StopIn(BaseModel):
@@ -174,8 +216,16 @@ def stop_out(stop: TripStop) -> dict[str, Any]:
     }
 
 
+def is_plan(trip: Trip) -> bool:
+    return trip.start_date is not None
+
+
+def share_active(trip: Trip) -> bool:
+    return trip.share_token_hash is not None and trip.share_expires_at is not None and trip.share_expires_at > utcnow()
+
+
 def trip_out(trip: Trip, stops: list[TripStop]) -> dict[str, Any]:
-    return {
+    out = {
         "id": trip.id,
         "name": trip.name,
         "alerts_enabled": trip.alerts_enabled,
@@ -183,7 +233,19 @@ def trip_out(trip: Trip, stops: list[TripStop]) -> dict[str, Any]:
         "start": min(s.arrive for s in stops).isoformat() if stops else None,
         "end": max(s.leave for s in stops).isoformat() if stops else None,
         "stops": [stop_out(s) for s in stops],
+        "version": 2 if is_plan(trip) else 1,
     }
+    if is_plan(trip):
+        out |= {
+            "start": trip.start_date.isoformat(),
+            "end": trip.end_date.isoformat() if trip.end_date else None,
+            "travel_mode": trip.travel_mode,
+            "travelers": trip.travelers or [],
+            "alert_level": trip.alert_level,
+            "regular": trip.regular,
+            "share_expires_at": trip.share_expires_at.isoformat() if share_active(trip) else None,
+        }
+    return out
 
 
 @router.get("/trips")
@@ -225,6 +287,13 @@ async def update_trip(
         if body.alerts_enabled and current.user.telegram_chat_id is None:
             raise HTTPException(status_code=409, detail="Link Telegram on your account page first.")
         trip.alerts_enabled = body.alerts_enabled
+    if body.regular is not None or body.alert_level is not None:
+        if not is_plan(trip):
+            raise HTTPException(status_code=422, detail="Only trips made with the planner have these settings.")
+        if body.regular is not None:
+            trip.regular = body.regular
+        if body.alert_level is not None:
+            trip.alert_level = body.alert_level
     await db.commit()
     return trip_out(trip, await _stops(db, trip.id))
 
@@ -376,3 +445,129 @@ async def trip_outlook(trip_id: int, current: Current = Depends(require_user), d
         "dmc_line": DMC_LINE if any(_is_lk(s) for s in stops) else None,
         "telegram_linked": current.user.telegram_chat_id is not None,
     }
+
+
+# --- planner trips (v2) -------------------------------------------------------------------
+
+
+def _plan_dates(start: date, end: date, today: date) -> None:
+    if end < start:
+        raise HTTPException(status_code=422, detail="The end date is before the start date.")
+    if end < today:
+        raise HTTPException(status_code=422, detail="These dates are already over.")
+    if (end - start).days + 1 > MAX_TRIP_DAYS:
+        raise HTTPException(status_code=422, detail=f"A trip can last at most {MAX_TRIP_DAYS} days.")
+    if start > today + timedelta(days=MAX_DAYS_AHEAD):
+        raise HTTPException(status_code=422, detail="Plan at most a year ahead.")
+
+
+@router.post("/trips/plan", status_code=201)
+async def create_plan(body: PlanIn, current: Current = Depends(require_user), db: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    """A trip from the planner. Its rivers are found along the route when it is opened."""
+    count = (await db.execute(select(func.count()).select_from(Trip).where(Trip.user_id == current.user.id))).scalar_one()
+    if count >= MAX_TRIPS_PER_USER:
+        raise HTTPException(status_code=409, detail=f"You can keep at most {MAX_TRIPS_PER_USER} trips. Delete an old one first.")
+    _plan_dates(body.start_date, body.end_date, today_utc())
+    trip = Trip(
+        user_id=current.user.id,
+        name=body.name,
+        start_date=body.start_date,
+        end_date=body.end_date,
+        travel_mode=body.travel_mode,
+        travelers=list(dict.fromkeys(body.travelers)),
+        alert_level=body.alert_level,
+        regular=body.regular,
+    )
+    db.add(trip)
+    await db.flush()
+    stops = []
+    for i, place in enumerate(body.places, start=1):
+        cell = grid_cell(place.lat, place.lon)
+        stops.append(
+            TripStop(
+                trip_id=trip.id, position=i, name=" ".join(place.name.split()), region=place.region,
+                country=place.country, country_code=place.country_code.upper() if place.country_code else None,
+                lat=place.lat, lon=place.lon, arrive=body.start_date, leave=body.end_date,
+                river_lat=cell[0], river_lon=cell[1], river_candidates=[], river_warning=None,
+            )
+        )
+    db.add_all(stops)
+    await db.commit()
+    return trip_out(trip, stops)
+
+
+async def plan_view(db: AsyncSession, trip: Trip, stops: list[TripStop]) -> dict[str, Any]:
+    """What a planner trip shows; the same for its owner and a share link, minus account details."""
+    plan = await plan_outlook(db, trip, stops, today_utc())
+    worst = plan.get("worst")
+    return {
+        "name": trip.name,
+        "start": trip.start_date.isoformat() if trip.start_date else None,
+        "end": trip.end_date.isoformat() if trip.end_date else None,
+        "regular": trip.regular,
+        "travel_mode": trip.travel_mode,
+        "travelers": trip.travelers or [],
+        "alert_level": trip.alert_level,
+        "places": [
+            {"name": s.name, "region": s.region, "country": s.country, "lat": s.lat, "lon": s.lon}
+            for s in sorted(stops, key=lambda s: (s.position, s.id))
+        ],
+        "plan": plan,
+        "checklist": trip_checklist.build(worst["level"] if worst else None, trip.travel_mode, trip.travelers),
+        "official_line": OFFICIAL_WARNINGS + ".",
+        "dmc_line": DMC_LINE if any(_is_lk(s) for s in stops) else None,
+        "generated_at": utcnow().isoformat(),
+        "sources": ["GloFAS river model (Copernicus), via the Open-Meteo Flood API", "Open-Meteo place search", "OpenStreetMap map tiles"],
+    }
+
+
+@router.get("/trips/{trip_id}/plan")
+async def trip_plan(trip_id: int, current: Current = Depends(require_user), db: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    trip = await _own_trip(db, current, trip_id)
+    if not is_plan(trip):
+        raise HTTPException(status_code=404, detail="This trip was made before the planner; open its stops instead.")
+    _limited(plan_limit, str(current.user.id))
+    stops = await _stops(db, trip.id)
+    return {
+        **await plan_view(db, trip, stops),
+        "trip": trip_out(trip, stops),
+        "telegram_linked": current.user.telegram_chat_id is not None,
+    }
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@router.post("/trips/{trip_id}/share")
+async def share_trip(trip_id: int, current: Current = Depends(require_user), db: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    """A new read-only link for 7 days. Any older link for this trip stops working."""
+    trip = await _own_trip(db, current, trip_id)
+    if not is_plan(trip):
+        raise HTTPException(status_code=422, detail="Only trips made with the planner can be shared.")
+    token = secrets.token_urlsafe(24)
+    trip.share_token_hash = _token_hash(token)
+    trip.share_expires_at = utcnow() + timedelta(days=SHARE_DAYS)
+    await db.commit()
+    return {"token": token, "expires_at": trip.share_expires_at.isoformat()}
+
+
+@router.delete("/trips/{trip_id}/share", status_code=204)
+async def unshare_trip(trip_id: int, current: Current = Depends(require_user), db: AsyncSession = Depends(get_session)) -> None:
+    trip = await _own_trip(db, current, trip_id)
+    trip.share_token_hash = None
+    trip.share_expires_at = None
+    await db.commit()
+
+
+@router.get("/shared-trips/{token}")
+async def shared_trip(token: str, db: AsyncSession = Depends(get_session)) -> dict[str, Any]:
+    """A trip someone shared: read-only, no account details, and gone after 7 days."""
+    _limited(shared_limit, "shared:" + _token_hash(token)[:16])
+    if len(token) > 100:
+        raise HTTPException(status_code=404, detail="This link does not work.")
+    trip = (await db.execute(select(Trip).where(Trip.share_token_hash == _token_hash(token)))).scalar_one_or_none()
+    if trip is None or not share_active(trip):
+        raise HTTPException(status_code=404, detail="This link has expired or was turned off.")
+    stops = await _stops(db, trip.id)
+    return {**await plan_view(db, trip, stops), "expires_at": trip.share_expires_at.isoformat(), "shared": True}

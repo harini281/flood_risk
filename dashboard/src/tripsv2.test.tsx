@@ -1,0 +1,217 @@
+// @vitest-environment jsdom
+// How it works (visual page) and the trip planner v2: content, the example trip,
+// the planner form, the results and their accessibility.
+import axe from "axe-core";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Place, PlanView } from "./account";
+import { PlanResults, TripBanner, BestDay, RiversTable, RiverHistory, TripChecklist } from "./components/TripPlan";
+import { AboutPage, KELANI } from "./pages/AboutPage";
+import { ExampleTrip, PlannerForm } from "./pages/TripsPage";
+
+vi.mock("react-leaflet", () => ({
+  MapContainer: ({ children }: { children: React.ReactNode }) => <div data-testid="map">{children}</div>,
+  TileLayer: () => null,
+  Polyline: () => null,
+  CircleMarker: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Tooltip: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+  useMap: () => ({ fitBounds: () => undefined }),
+}));
+
+afterEach(() => cleanup());
+
+async function serious(): Promise<string[]> {
+  const result = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } }, resultTypes: ["violations"] });
+  return result.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
+}
+
+const D = ["2026-12-24", "2026-12-25", "2026-12-26"];
+
+function view(over: Partial<PlanView["plan"]> = {}): PlanView {
+  return {
+    name: "Hill country",
+    start: D[0],
+    end: D[2],
+    regular: false,
+    travel_mode: "car",
+    travelers: ["adults"],
+    alert_level: "Warning",
+    places: [
+      { name: "Colombo", region: null, country: "Sri Lanka", lat: 6.93, lon: 79.85 },
+      { name: "Kandy", region: null, country: "Sri Lanka", lat: 7.29, lon: 80.63 },
+    ],
+    plan: {
+      window: { start: D[0], end: D[2] },
+      forecast_days: D,
+      days_beyond_forecast: 0,
+      route: { label: "Approximate route (straight line)", length_km: 94, points: [[6.93, 79.85], [7.29, 80.63]] },
+      crossings: [
+        {
+          river_lat: 6.975,
+          river_lon: 80.075,
+          mean_discharge_m3s: 120,
+          km: 25,
+          name: "River at km 25 from Colombo",
+          days: { [D[0]]: "Low", [D[1]]: "Warning", [D[2]]: "Low" },
+          history: null,
+          error: null,
+        },
+      ],
+      error: null,
+      day_levels: { [D[0]]: "Low", [D[1]]: "Warning", [D[2]]: "Low" },
+      worst: { date: D[1], level: "Warning" },
+      best_day: { date: D[0], level: "Low" },
+      history_title: null,
+      history_note: null,
+      ...over,
+    },
+    checklist: {
+      reviewed: false,
+      label: "Draft, waiting for expert review",
+      level: "Warning",
+      sections: [{ title: "For everyone", items: ["Check official warnings before you leave."] }],
+    },
+    official_line: "Follow official warnings from your national disaster authority",
+    dmc_line: "In Sri Lanka, that is the Disaster Management Centre (DMC).",
+    generated_at: "2026-12-24T06:00:00Z",
+    sources: ["GloFAS river forecasts via the Open-Meteo Flood API"],
+  };
+}
+
+describe("How it works page", () => {
+  it("shows the hero, four steps, four levels and the real Kelani example", () => {
+    render(<AboutPage />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From a rain cloud to a warning on your phone");
+    expect(screen.getByText("Four simple steps, repeated every 6 hours for every river we watch.")).toBeTruthy();
+    for (const step of ["Get the forecast", "Compare with its past", "Decide the risk", "Alert you"])
+      expect(screen.getByRole("heading", { name: new RegExp(step) })).toBeTruthy();
+    for (const t of ["Normal", "Keep an eye on it", "Get ready", "Act now"]) expect(screen.getByRole("heading", { name: new RegExp(t) })).toBeTruthy();
+    expect(screen.getByRole("img", { name: /Kelani River flood levels/ })).toBeTruthy();
+    expect(KELANI).toEqual({ level2: 475, level5: 607, level20: 777, peak: 1024.7, date: "15 May 2016", pct2: "215.5%" });
+  });
+
+  it("gives every step icon an accessible name", () => {
+    render(<AboutPage />);
+    for (const name of ["A rain cloud", "A chart of past river flow", "Four risk levels, from low to severe", "A phone with a message"])
+      expect(screen.getByRole("img", { name })).toBeTruthy();
+  });
+
+  it("has the result and limit cards, data chips and a link to the full results", () => {
+    render(<AboutPage />);
+    for (const t of ["Caught: Kelani River, May 2016", "Missed: south-west Sri Lanka, May 2017", "Tested: a machine learning model", "Small streams and sudden storms", "Not your street", "Not an official warning"])
+      expect(screen.getByRole("heading", { name: t })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the full results" }).getAttribute("href")).toBe("#/transparency");
+    const chips = document.querySelector(".hiw-chips") as HTMLElement;
+    for (const chip of ["GloFAS (Copernicus)", "Open-Meteo", "USGS", "OpenStreetMap"]) expect(within(chips).getByRole("link", { name: chip })).toBeTruthy();
+  });
+
+  it("keeps the expert details, collapsed by default", () => {
+    const { container } = render(<AboutPage />);
+    const details = container.querySelector("details.hiw-experts") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain("CSI");
+    expect(details.textContent).toContain("Brier");
+    expect(within(details).getByRole("link", { name: "model card" })).toBeTruthy();
+  });
+
+  it("has no serious accessibility problems", async () => {
+    render(<AboutPage />);
+    expect(await serious()).toEqual([]);
+  });
+});
+
+describe("trip planner v2", () => {
+  it("labels the signed-out example trip as an example, Colombo to Kandy", async () => {
+    render(<ExampleTrip />);
+    expect(screen.getByText("Example")).toBeTruthy();
+    expect(screen.getByText(/Colombo to Kandy/)).toBeTruthy();
+    expect(await serious()).toEqual([]);
+  });
+
+  it("offers only Watch, Warning and Severe as the warning level, and four travel modes", () => {
+    render(<PlannerForm search={async () => []} />);
+    const level = screen.getByLabelText("Warn me at") as HTMLSelectElement;
+    expect([...level.options].map((o) => o.value)).toEqual(["Watch", "Warning", "Severe"]);
+    const mode = screen.getByLabelText("How are you travelling?") as HTMLSelectElement;
+    expect(mode.options.length).toBe(4);
+  });
+
+  it("allows at most 3 extra stops", () => {
+    render(<PlannerForm search={async () => []} />);
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole("button", { name: "Add a stop on the way" }));
+    expect(screen.queryByRole("button", { name: "Add a stop on the way" })).toBeNull();
+    expect(screen.getByLabelText("Stop 3 on the way")).toBeTruthy();
+  });
+
+  it("asks for From and To before checking the route", () => {
+    render(<PlannerForm search={async () => []} />);
+    fireEvent.click(screen.getByRole("button", { name: "Check my route" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/From.*To/);
+  });
+
+  it("picks a searched place", async () => {
+    const colombo: Place = { name: "Colombo", region: "Western", subregion: null, country: "Sri Lanka", country_code: "LK", lat: 6.93, lon: 79.85 };
+    render(<PlannerForm search={async () => [colombo]} />);
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "Colombo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search for From" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Colombo, Western, Sri Lanka" }));
+    expect(screen.getByText("Colombo, Western, Sri Lanka").tagName).toBe("STRONG");
+  });
+
+  it("the planner form has no serious accessibility problems", async () => {
+    render(<PlannerForm search={async () => []} />);
+    expect(await serious()).toEqual([]);
+  });
+
+  it("shows the worst level and day, and the best day to travel", () => {
+    render(
+      <>
+        <TripBanner view={view()} />
+        <BestDay view={view()} />
+      </>,
+    );
+    expect(screen.getAllByText(/Warning/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Best day to travel/)).toBeTruthy();
+  });
+
+  it("shows one level word per river per day, never colour alone", () => {
+    render(<RiversTable view={view()} />);
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("River at km 25 from Colombo")).toBeTruthy();
+    expect(within(table).getAllByText("Low").length).toBe(2);
+    expect(within(table).getByText("Warning")).toBeTruthy();
+  });
+
+  it("labels history beyond 7 days as history, not a forecast", () => {
+    const v = view({
+      forecast_days: [],
+      days_beyond_forecast: 3,
+      worst: null,
+      best_day: null,
+      day_levels: {},
+      history_title: "How often these rivers flooded in this month",
+      history_note: "History, not a forecast. Check again within 7 days of your trip.",
+      crossings: [
+        {
+          ...view().plan.crossings[0],
+          days: {},
+          history: [{ month: 1, years_with_data: 26, years_above_2y: 3, first_year: 1997, last_year: 2022 }],
+        },
+      ],
+    });
+    render(<RiverHistory view={v} />);
+    expect(screen.getByText("How often these rivers flooded in this month")).toBeTruthy();
+    expect(screen.getAllByText(/History, not a forecast/).length).toBeGreaterThan(0);
+  });
+
+  it("marks the checklist as a draft waiting for expert review", () => {
+    render(<TripChecklist view={view()} />);
+    expect(screen.getByText("Draft, waiting for expert review")).toBeTruthy();
+  });
+
+  it("labels the route as an approximate straight line, and the results pass axe", async () => {
+    render(<PlanResults view={view()} />);
+    expect(screen.getAllByText(/Approximate route \(straight line\)/).length).toBeGreaterThan(0);
+    expect(await serious()).toEqual([]);
+  });
+});

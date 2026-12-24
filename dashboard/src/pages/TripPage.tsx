@@ -4,6 +4,7 @@ import {
   addStop,
   deleteStop,
   deleteTrip,
+  getTrip,
   getTripOutlook,
   type Place,
   searchPlaces,
@@ -18,6 +19,7 @@ import { ErrorMessage, Loading } from "../components/States";
 import { COLOURS, dayLabel, isRiskLevel, percent, vsNormalFlood } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
+import { TripPlanPage } from "./TripPlanPage";
 import { Flow, Rain } from "../units";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -31,7 +33,23 @@ function isoDay(d: Date): string {
 }
 
 export function TripPage({ id }: { id: number }) {
-  return <RequireSignIn>{() => <Trip id={id} />}</RequireSignIn>;
+  return <RequireSignIn>{() => <TripByVersion id={id} />}</RequireSignIn>;
+}
+
+/** Planner trips (version 2) get the route page; older stop-by-stop trips keep this page. */
+function TripByVersion({ id }: { id: number }) {
+  const [state, reload] = useAsync(() => getTrip(id), [id]);
+  if (state.status === "loading") return <Loading what="your trip" />;
+  if (state.status === "error")
+    return (
+      <div className="page">
+        <ErrorMessage message={state.error} onRetry={reload} />
+        <p>
+          <a href={href.trips}>Back to my trips</a>
+        </p>
+      </div>
+    );
+  return state.data.version === 2 ? <TripPlanPage id={id} /> : <Trip id={id} />;
 }
 
 function Trip({ id }: { id: number }) {

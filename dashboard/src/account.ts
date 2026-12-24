@@ -61,6 +61,83 @@ export interface Trip {
   start: string | null;
   end: string | null;
   stops: Stop[];
+  /** 2 for trips made with the planner (route rivers), 1 for older stop-by-stop trips. */
+  version?: 1 | 2;
+  travel_mode?: TravelMode;
+  travelers?: Traveler[];
+  alert_level?: AlertLevel;
+  regular?: boolean;
+  share_expires_at?: string | null;
+}
+
+export type TravelMode = "car" | "bus_train" | "walking" | "bike";
+export type Traveler = "adults" | "children" | "older" | "pets";
+export type AlertLevel = "Watch" | "Warning" | "Severe";
+
+export interface NewPlan {
+  name: string;
+  places: Pick<Place, "name" | "region" | "country" | "country_code" | "lat" | "lon">[];
+  start_date: string;
+  end_date: string;
+  travel_mode: TravelMode;
+  travelers: Traveler[];
+  alert_level: AlertLevel;
+  regular: boolean;
+}
+
+export interface MonthHistoryRow {
+  month: number;
+  years_with_data: number;
+  years_above_2y: number;
+  first_year: number | null;
+  last_year: number | null;
+}
+
+export interface Crossing {
+  river_lat: number;
+  river_lon: number;
+  mean_discharge_m3s: number;
+  km: number;
+  name: string;
+  /** Level per forecast day (ISO date), within the trip window. */
+  days: Record<string, string | null>;
+  history: MonthHistoryRow[] | null;
+  error: string | null;
+}
+
+export interface PlanView {
+  name: string;
+  start: string | null;
+  end: string | null;
+  regular: boolean;
+  travel_mode: TravelMode | null;
+  travelers: Traveler[];
+  alert_level: AlertLevel | null;
+  places: { name: string; region: string | null; country: string | null; lat: number; lon: number }[];
+  plan: {
+    window: { start: string; end: string };
+    forecast_days: string[];
+    days_beyond_forecast: number;
+    route: { label: string; length_km: number; points: [number, number][] } | null;
+    crossings: Crossing[];
+    error: string | null;
+    day_levels?: Record<string, string | null>;
+    worst?: { date: string; level: string } | null;
+    best_day?: { date: string; level: string } | null;
+    history_title?: string | null;
+    history_note?: string | null;
+  };
+  checklist: { reviewed: boolean; label: string | null; level: string; sections: { title: string; items: string[] }[] };
+  official_line: string;
+  dmc_line: string | null;
+  generated_at: string;
+  sources: string[];
+  /** Owner only. */
+  trip?: Trip;
+  telegram_linked?: boolean;
+  /** Share link only. */
+  shared?: boolean;
+  expires_at?: string;
 }
 
 export interface OutlookDay {
@@ -187,8 +264,16 @@ export const searchPlaces = (q: string) => call<Place[]>(`/places/search?q=${enc
 export const listTrips = () => call<Trip[]>("/trips");
 export const createTrip = (name: string) => call<Trip>("/trips", "POST", { name });
 export const getTripOutlook = (id: number) => call<TripOutlook>(`/trips/${id}/outlook`);
-export const updateTrip = (id: number, change: { name?: string; alerts_enabled?: boolean }) =>
-  call<Trip>(`/trips/${id}`, "PATCH", change);
+export const updateTrip = (
+  id: number,
+  change: { name?: string; alerts_enabled?: boolean; regular?: boolean; alert_level?: AlertLevel },
+) => call<Trip>(`/trips/${id}`, "PATCH", change);
+export const getTrip = (id: number) => call<Trip>(`/trips/${id}`);
+export const createPlan = (plan: NewPlan) => call<Trip>("/trips/plan", "POST", plan);
+export const getTripPlan = (id: number) => call<PlanView>(`/trips/${id}/plan`);
+export const shareTrip = (id: number) => call<{ token: string; expires_at: string }>(`/trips/${id}/share`, "POST");
+export const unshareTrip = (id: number) => call<void>(`/trips/${id}/share`, "DELETE");
+export const getSharedTrip = (token: string) => call<PlanView>(`/shared-trips/${encodeURIComponent(token)}`);
 export const deleteTrip = (id: number) => call<void>(`/trips/${id}`, "DELETE");
 export const addStop = (tripId: number, stop: NewStop) => call<Stop>(`/trips/${tripId}/stops`, "POST", stop);
 export const updateStop = (

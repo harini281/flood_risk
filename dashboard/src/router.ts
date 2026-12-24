@@ -24,6 +24,8 @@ export type Route =
   | { page: "account" }
   | { page: "trips" }
   | { page: "trip"; id: number }
+  | { page: "trip-report"; id: number }
+  | { page: "shared-trip"; token: string; report: boolean }
   | { page: "explore"; lat: number; lon: number; riverLat?: number; riverLon?: number; name?: string }
   | { page: "report"; id?: number; print: boolean }
   | { page: "not-found" };
@@ -83,6 +85,10 @@ export function parseRoute(hash: string): Route {
   if (location) return { page: "location", id: Number(location[1]) };
   const trip = /^\/trips\/(\d{1,9})$/.exec(path);
   if (trip) return { page: "trip", id: Number(trip[1]) };
+  const tripReport = /^\/trips\/(\d{1,9})\/report$/.exec(path);
+  if (tripReport) return { page: "trip-report", id: Number(tripReport[1]) };
+  const shared = /^\/shared\/([A-Za-z0-9_-]{10,100})(\/report)?$/.exec(path);
+  if (shared) return { page: "shared-trip", token: shared[1], report: Boolean(shared[2]) };
   return { page: "not-found" };
 }
 
@@ -109,6 +115,9 @@ export const href = {
   account: "#/account",
   trips: "#/trips",
   trip: (id: number) => `#/trips/${id}`,
+  tripReport: (id: number) => `#/trips/${id}/report`,
+  shared: (token: string) => `#/shared/${token}`,
+  sharedReport: (token: string) => `#/shared/${token}/report`,
   /** A shareable link to any explored point, optionally on a chosen river cell. */
   explore: (lat: number, lon: number, opts: { riverLat?: number; riverLon?: number; name?: string } = {}) => {
     const q = new URLSearchParams({ lat: lat.toFixed(4), lon: lon.toFixed(4) });

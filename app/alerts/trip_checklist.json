@@ -1,0 +1,63 @@
+{
+  "_about": "Draft trip checklist, built from how people travel and who is going. Shown as written; nothing is generated at runtime. It is NOT sent in Telegram alerts. Edit only after review by someone with disaster-management knowledge, then set reviewed to true and fill reviewed_by and reviewed_on.",
+  "reviewed": false,
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "label": "Draft, waiting for expert review",
+  "general": {
+    "Low": [
+      "Check official warnings before you leave.",
+      "Keep your phone charged."
+    ],
+    "Watch": [
+      "Check official warnings before you leave and during the trip.",
+      "Keep your phone charged and carry a power bank.",
+      "Know a second route in case a road or bridge is closed."
+    ],
+    "Warning": [
+      "Follow official warnings and the advice of local authorities.",
+      "Think about changing your travel day; the best day is shown above.",
+      "Tell someone your route and when you expect to arrive.",
+      "Do not cross flood water on foot or in a vehicle, even if it looks shallow."
+    ],
+    "Severe": [
+      "Follow official warnings and evacuation orders straight away.",
+      "Do not travel near rivers unless the authorities say it is safe.",
+      "Do not cross flood water on foot or in a vehicle, even if it looks shallow.",
+      "Tell someone where you are."
+    ]
+  },
+  "modes": {
+    "car": [
+      "Do not drive through water on a road; turn around and use another route.",
+      "Keep fuel above half and some water and snacks in the car."
+    ],
+    "bus_train": [
+      "Check with the bus or train operator for delays and cancelled services.",
+      "Have a plan for where to stay if your service stops."
+    ],
+    "walking": [
+      "Stay off riverside paths and away from steep, wet slopes.",
+      "Do not cross streams on foot when they are high or fast."
+    ],
+    "bike": [
+      "Avoid riverside paths and underpasses that can flood.",
+      "Carry lights and a waterproof layer; visibility drops in heavy rain."
+    ]
+  },
+  "travelers": {
+    "adults": [],
+    "children": [
+      "Keep children away from river edges, drains and flood water.",
+      "Pack spare clothes, snacks and any medicine for the children."
+    ],
+    "older": [
+      "Pack enough medicine for extra days and a list of what each person takes.",
+      "Plan rest stops and a way to get help if someone cannot walk far."
+    ],
+    "pets": [
+      "Keep pets on a lead near water and bring food and water for them.",
+      "Check that the places you stay accept pets in case you need to change plans."
+    ]
+  }
+}
