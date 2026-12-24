@@ -362,3 +362,101 @@ async def test_run_cancelled_while_saving_its_result_is_not_left_running(
 
     [run] = await _runs(session_factory)
     assert (run.status, run.error) == ("failed", "Cancelled because the app was stopping")
+
+
+# --- missed runs after sleep or restart -------------------------------------------
+
+
+NOW = datetime(2026, 12, 24, 3, 0, tzinfo=UTC)
+SIX_HOURS = timedelta(hours=6)
+
+
+@pytest.mark.parametrize(
+    ("last_check_at", "on_startup", "expected"),
+    [
+        (None, False, NOW + SIX_HOURS),  # nothing recorded yet: wait a full interval, as before
+        (NOW - timedelta(hours=2), False, NOW + timedelta(hours=4)),  # a restart keeps the schedule
+        (NOW - timedelta(hours=12), False, NOW),  # overdue: run now, once
+        (NOW - timedelta(days=3), False, NOW),  # many runs missed: still one run now
+        (NOW - timedelta(hours=2), True, NOW),  # RUN_CHECK_ON_STARTUP still forces a run
+    ],
+)
+def test_first_run_follows_the_last_recorded_check(last_check_at, on_startup, expected):
+    assert scheduler_module.first_run_time(NOW, SIX_HOURS, last_check_at, on_startup) == expected
+
+
+@pytest.mark.asyncio
+async def test_last_check_counts_scheduled_and_manual_runs_only(session_factory):
+    async with session_factory() as session:
+        assert await scheduler_module.last_check_started_at(session) is None
+        session.add_all(
+            [
+                JobRun(job_name="scheduled_alert_check", status="success", started_at=NOW - timedelta(hours=9)),
+                JobRun(job_name="manual_alert_check", status="failed", started_at=NOW - timedelta(hours=3)),
+                JobRun(job_name="something_else", status="success", started_at=NOW),
+            ]
+        )
+        await session.commit()
+        assert await scheduler_module.last_check_started_at(session) == NOW - timedelta(hours=3)
+
+
+async def _scheduler_with_frozen_timer(session_factory, monkeypatch, watchdog_seconds):
+    """A check due in half a second, with APScheduler's own timer switched off.
+
+    That is what a sleeping computer looks like to the scheduler: asyncio's clock stopped,
+    so its timer will not fire until long after the run was due by the wall clock.
+    """
+    monkeypatch.setattr(job_service, "run_alert_check", lambda session: _ok())
+    monkeypatch.setattr(settings, "alert_check_interval_hours", 1)
+    monkeypatch.setattr(settings, "run_check_on_startup", False)
+    due_soon = utcnow() - timedelta(hours=1) + timedelta(seconds=0.5)
+    scheduler = scheduler_module.create_scheduler(session_factory, last_check_at=due_soon)
+    scheduler._start_timer = lambda wait_seconds: None
+    if watchdog_seconds is None:
+        scheduler.start()
+    else:
+        scheduler_module.start_scheduler(scheduler, watchdog_seconds=watchdog_seconds)
+    return scheduler
+
+
+async def _ok():
+    return {"alerts_sent": 0}
+
+
+async def _finished_runs(session_factory, wait: float) -> list[JobRun]:
+    await asyncio.sleep(wait)
+    return [r for r in await _runs(session_factory) if r.status != "running"]
+
+
+@pytest.mark.asyncio
+async def test_without_the_watchdog_a_frozen_timer_misses_the_run(session_factory, monkeypatch):
+    # Control: shows the test reproduces the bug.
+    scheduler = await _scheduler_with_frozen_timer(session_factory, monkeypatch, watchdog_seconds=None)
+    try:
+        assert await _finished_runs(session_factory, wait=1.5) == []
+    finally:
+        await scheduler_module.stop_scheduler(scheduler)
+
+
+@pytest.mark.asyncio
+async def test_watchdog_runs_a_missed_check_once_after_waking(session_factory, monkeypatch):
+    scheduler = await _scheduler_with_frozen_timer(session_factory, monkeypatch, watchdog_seconds=0.1)
+    try:
+        runs = await _finished_runs(session_factory, wait=1.5)
+        next_run = scheduler.get_job(scheduler_module.ALERT_CHECK_JOB_ID).next_run_time
+    finally:
+        await scheduler_module.stop_scheduler(scheduler)
+
+    assert [(r.job_name, r.status) for r in runs] == [("scheduled_alert_check", "success")]  # once, not several
+    assert abs(next_run - (utcnow() + timedelta(hours=1))) < timedelta(minutes=1)  # back on schedule
+
+
+@pytest.mark.asyncio
+async def test_stopping_the_scheduler_stops_the_watchdog(monkeypatch):
+    monkeypatch.setattr(settings, "alert_check_interval_hours", 1)
+    scheduler = scheduler_module.create_scheduler()
+    scheduler_module.start_scheduler(scheduler, watchdog_seconds=0.05)
+    watchdog = scheduler._flood_watchdog
+    await scheduler_module.stop_scheduler(scheduler)
+    await asyncio.sleep(0.1)
+    assert watchdog.cancelled() or watchdog.done()

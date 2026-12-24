@@ -8,7 +8,7 @@ from app.config import settings
 from app.db import SessionLocal, engine
 from app import production
 from app.schema import migrate
-from app.scheduler import create_scheduler, stop_scheduler
+from app.scheduler import create_scheduler, last_check_started_at, start_scheduler, stop_scheduler
 from app.services.job_service import mark_interrupted_runs
 from app.routes import accounts, admin, explore, forecast, locations, me, public, risk, rivers, subscribers, thresholds, trips
 
@@ -20,9 +20,10 @@ async def lifespan(app: FastAPI):
     await migrate(engine)
     async with SessionLocal() as session:
         await mark_interrupted_runs(session)
-    scheduler = create_scheduler() if settings.scheduler_enabled else None
+        last_check_at = await last_check_started_at(session)
+    scheduler = create_scheduler(last_check_at=last_check_at) if settings.scheduler_enabled else None
     if scheduler:
-        scheduler.start()
+        start_scheduler(scheduler)
     app.state.scheduler = scheduler
     try:
         yield
