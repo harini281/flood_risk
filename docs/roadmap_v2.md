@@ -127,3 +127,6 @@ of the May 2016 Kelani backtest, and the Model Transparency page.
 - Forecast Intelligence and River Intelligence as separate pages
 - more replay events
 - risk analytics
+- an admin role on accounts (for example an `is_admin` flag set from the command line, never
+  from the website), so the account menu can show Admin only to admins; until then Admin
+  stays out of every menu and `#/admin` still asks for the admin token

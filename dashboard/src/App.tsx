@@ -111,7 +111,7 @@ function Shell() {
           <strong>{OFFICIAL_WARNINGS}.</strong> {t("footer.prototype")}
         </p>
         <nav aria-label="Footer" className="footer-links">
-          <a href={href.welcome}>{t("footer.about")}</a>
+          <a href={href.about}>{t("footer.about")}</a>
           <a href={href.privacy}>{t("footer.privacy")}</a>
         </nav>
       </footer>
