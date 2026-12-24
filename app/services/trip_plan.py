@@ -7,6 +7,7 @@ forecast each river crossing gets a level per day; days further ahead get histor
 
 import asyncio
 import hashlib
+import time
 from datetime import date
 from typing import Any
 
@@ -18,18 +19,22 @@ from app.data_sources.openmeteo import OpenMeteoBusyError, OpenMeteoError
 from app.db_models import Trip, TripStop
 from app.services import trip_data
 from app.services.cache import cached
+from app.services.ors import ATTRIBUTION, REASONS, RoutingUnavailable, road_route
 from app.services.risk_service import RiverPointMismatchError
 from app.services.thresholds_service import NoUsableHistoryError
 from app.services.trip_outlook import HISTORY_NOTE, forecast_end, month_history
 from app.services.trip_route import (
     MAX_ROUTE_KM,
+    ROAD_LABEL,
     ROUTE_LABEL,
     best_day,
     day_worst,
     pick_crossings,
+    resample_path,
     route_cells,
     route_length_km,
     sample_route,
+    thin_path,
     travel_window,
     window_days,
     worst_day,
@@ -39,6 +44,14 @@ ROUTE_MAX_AGE = trip_data.CANDIDATES_MAX_AGE
 BATCH = 25
 MAX_CONCURRENT_BATCHES = 2
 HISTORY_TITLE = "How often these rivers flooded in this month"
+# Road routes are longer than the straight line between the same stops.
+MAX_ROAD_KM = MAX_ROUTE_KM * 1.5
+# Points kept from a road route in the cache: enough for 5 km sampling.
+STORED_PATH_POINTS = 2000
+# After a routing failure (timeout, rate limit) the same route waits this long before
+# trying again, so a busy service is not asked again on every page view.
+RETRY_AFTER_FAILURE_S = 600
+_recent_failures: dict[str, tuple[float, str]] = {}
 
 
 class RouteTooLongError(ValueError):
@@ -87,21 +100,78 @@ def route_points(stops: list[TripStop]) -> list[tuple[float, float]]:
     return [(s.lat, s.lon) for s in sorted(stops, key=lambda s: (s.position, s.id))]
 
 
-async def route_crossings(db: AsyncSession, points: list[tuple[float, float]]) -> dict[str, Any]:
-    """The river crossings of a straight-line route, cached for a week."""
+def _digest(points: list[tuple[float, float]]) -> str:
+    return hashlib.sha256(";".join(f"{a:.3f},{b:.3f}" for a, b in points).encode()).hexdigest()
+
+
+async def _road(db: AsyncSession, points: list[tuple[float, float]], mode: str | None, digest: str) -> dict[str, Any]:
+    """The cached road route, or RoutingUnavailable. Failures are not cached, but the
+    same route is not tried again for RETRY_AFTER_FAILURE_S."""
+    key = f"road:{mode or 'car'}:{digest}"
+    failed = _recent_failures.get(key)
+    if failed and time.monotonic() - failed[0] < RETRY_AFTER_FAILURE_S:
+        raise RoutingUnavailable(failed[1])
+
+    async def fetch() -> dict[str, Any]:
+        route = await road_route(points, mode)
+        return {"path": thin_path(route["path"], STORED_PATH_POINTS), "length_km": route["length_km"], "profile": route["profile"]}
+
+    try:
+        return await cached(db, key, ROUTE_MAX_AGE, fetch)
+    except RoutingUnavailable as exc:
+        if exc.reason != "no_key":
+            _recent_failures[key] = (time.monotonic(), exc.reason)
+        raise
+
+
+async def route_crossings(db: AsyncSession, points: list[tuple[float, float]], mode: str | None = None) -> dict[str, Any]:
+    """The river crossings on the trip's road route, or on a straight line if routing is
+    not available. Cached for a week. 'unchecked' counts crossings beyond MAX_CROSSINGS."""
     length = route_length_km(points)
     if length > MAX_ROUTE_KM:
         raise RouteTooLongError(f"Routes can be at most {MAX_ROUTE_KM:.0f} km for now.")
-    key = "route:" + hashlib.sha256(";".join(f"{a:.3f},{b:.3f}" for a, b in points).encode()).hexdigest()
+    digest = _digest(points)
+    try:
+        road = await _road(db, points, mode, digest)
+    except RoutingUnavailable as exc:
+        road, reason = None, exc.reason
+    if road is not None:
+        if road["length_km"] > MAX_ROAD_KM:
+            raise RouteTooLongError(f"Routes can be at most {MAX_ROAD_KM:.0f} km by road for now.")
+        path = [(p[0], p[1]) for p in road["path"]]
+        samples = resample_path(path)
+        key = f"route2:road:{road['profile']}:{digest}"
+        info = {
+            "source": "road",
+            "label": ROAD_LABEL,
+            "note": None,
+            "attribution": ATTRIBUTION,
+            "profile": road["profile"],
+            "path": thin_path(path),
+        }
+        route_km = road["length_km"]
+    else:
+        samples = sample_route(points)
+        key = f"route2:line:{digest}"
+        info = {
+            "source": "straight",
+            "label": ROUTE_LABEL,
+            "note": REASONS.get(reason, REASONS["failed"]),
+            "attribution": None,
+            "profile": None,
+            "path": [list(p) for p in points],
+        }
+        route_km = round(length, 1)
 
     async def fetch() -> dict[str, Any]:
-        samples = sample_route(points)
         cells = route_cells(samples)
         means = await _fetch_means(cells)
-        return {"length_km": round(length, 1), "cells_checked": len(cells), "crossings": pick_crossings(samples, means)}
+        every = pick_crossings(samples, means, None)
+        kept = pick_crossings(samples, means)
+        return {"cells_checked": len(cells), "crossings": kept, "unchecked": len(every) - len(kept)}
 
     data = await cached(db, key, ROUTE_MAX_AGE, fetch)
-    return {**data, "label": ROUTE_LABEL}
+    return {**data, **info, "length_km": route_km}
 
 
 def _crossing_name(km: float, stop_names: list[str]) -> str:
@@ -136,14 +206,21 @@ async def plan_outlook(db: AsyncSession, trip: Trip, stops: list[TripStop], toda
         "error": None,
     }
     try:
-        route = await route_crossings(db, points)
+        route = await route_crossings(db, points, trip.travel_mode)
     except RouteTooLongError as exc:
         out["error"] = str(exc)
         return out
     except OpenMeteoError as exc:
         out["error"] = _error_text(exc)
         return out
-    out["route"] = {"label": route["label"], "length_km": route["length_km"], "points": [list(p) for p in points]}
+    out["route"] = {
+        "label": route["label"],
+        "source": route["source"],
+        "note": route["note"],
+        "attribution": route["attribution"],
+        "length_km": route["length_km"],
+        "points": route["path"],
+    }
 
     crossings = []
     # One crossing at a time: they share the database session, and the cache keeps it cheap.
@@ -170,9 +247,18 @@ async def plan_outlook(db: AsyncSession, trip: Trip, stops: list[TripStop], toda
     out["crossings"] = crossings
 
     levels = {d: day_worst(crossings, d) for d in forecast}
+    unchecked = int(route.get("unchecked", 0))
+    failed = sum(1 for c in crossings if c["error"] or (forecast and any(c["days"].get(d) is None for d in forecast)))
+    complete = unchecked == 0 and failed == 0
+    worst = worst_day(levels)
     out["day_levels"] = levels
-    out["worst"] = worst_day(levels)
-    out["best_day"] = best_day(levels) if len(forecast) > 1 else None
+    out["unchecked_count"] = unchecked
+    out["failed_count"] = failed
+    out["complete"] = complete
+    # Never an overall Low while some river is unchecked or failed: it could be the one
+    # that is high. A higher level found among the checked rivers still shows.
+    out["worst"] = worst if complete or (worst and worst["level"] != "Low") else None
+    out["best_day"] = best_day(levels) if len(forecast) > 1 and complete else None
     out["history_title"] = HISTORY_TITLE if later_months else None
     out["history_note"] = HISTORY_NOTE if later_months else None
     return out

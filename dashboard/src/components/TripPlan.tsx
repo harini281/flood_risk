@@ -41,6 +41,16 @@ function worstCrossingOn(view: PlanView, date: string, level: string): Crossing 
   return view.plan.crossings.find((c) => c.days[date] === level);
 }
 
+/** "2 rivers on your route were not checked and 1 failed to load", or null if none. */
+export function missingRivers(view: PlanView): string | null {
+  const unchecked = view.plan.unchecked_count ?? 0;
+  const failed = view.plan.failed_count ?? 0;
+  const parts: string[] = [];
+  if (unchecked) parts.push(`${unchecked} more river${unchecked === 1 ? "" : "s"} on your route ${unchecked === 1 ? "was" : "were"} not checked (we check the ${view.plan.crossings.length} largest)`);
+  if (failed) parts.push(`${failed} river${failed === 1 ? "" : "s"} failed to load`);
+  return parts.length ? `${parts.join(", and ")}.` : null;
+}
+
 export function TripBanner({ view }: { view: PlanView }) {
   const { plan } = view;
   const threshold = view.alert_level;
@@ -55,6 +65,20 @@ export function TripBanner({ view }: { view: PlanView }) {
       <div className="notice trip-banner" role="status">
         <strong>No river on this route carries enough water to check</strong> (we look for rivers with 5 m³/s or more
         near the line between your stops).
+      </div>
+    );
+  const missing = missingRivers(view);
+  if (missing && plan.forecast_days.length > 0 && !plan.worst)
+    return (
+      <div className="notice notice-important trip-banner trip-banner-incomplete" role="status">
+        <LevelBadge level={null} size="large" />
+        <div>
+          <p className="trip-banner-title">We could not check every river on your route</p>
+          <p>
+            The rivers we checked look normal, but {missing.charAt(0).toLowerCase()}
+            {missing.slice(1)} So we can't say your route is Low. {view.official_line}.
+          </p>
+        </div>
       </div>
     );
   if (!plan.worst)
@@ -79,6 +103,7 @@ export function TripBanner({ view }: { view: PlanView }) {
           {where && level !== "Low" && ` At ${where.name.charAt(0).toLowerCase()}${where.name.slice(1)}.`}
           {threshold && level !== "Low" && RANK[level] < RANK[threshold] && ` Below the level you asked to be warned at (${threshold}).`}
         </p>
+        {missing && <p className="trip-banner-missing">At least {level}: {missing}</p>}
       </div>
     </div>
   );
@@ -86,6 +111,13 @@ export function TripBanner({ view }: { view: PlanView }) {
 
 export function BestDay({ view }: { view: PlanView }) {
   const best = view.plan.best_day;
+  if (!best && view.plan.complete === false && view.plan.forecast_days.length > 1)
+    return (
+      <section className="card best-day" aria-labelledby="best-day-heading">
+        <h2 id="best-day-heading">Best day to travel</h2>
+        <p>We can't pick a best day, because not every river on your route could be checked.</p>
+      </section>
+    );
   if (!best) return null;
   const allSame = new Set(Object.values(view.plan.day_levels ?? {}).filter(Boolean)).size <= 1;
   return (
@@ -118,7 +150,10 @@ export function RouteMap({ view }: { view: PlanView }) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <FitRoute points={route.points} />
-        <Polyline positions={route.points} pathOptions={{ color: "#1f4e9c", weight: 3, dashArray: "8 6" }} />
+        <Polyline
+          positions={route.points}
+          pathOptions={{ color: "#1f4e9c", weight: 3, dashArray: route.source === "road" ? undefined : "8 6" }}
+        />
         {view.places.map((p, i) => (
           <CircleMarker key={`p${i}`} center={[p.lat, p.lon]} radius={6} pathOptions={{ color: "#1a1a1a", weight: 2, fillColor: "#ffffff", fillOpacity: 1 }}>
             <Tooltip permanent direction="top" offset={[0, -6]} className="marker-label">
@@ -145,8 +180,18 @@ export function RouteMap({ view }: { view: PlanView }) {
         })}
       </MapContainer>
       <figcaption className="hint">
-        {route.label}, {Math.round(route.length_km)} km. Coloured circles are the rivers it crosses, each with its worst
-        level (labels show for rivers above Low; tap or hover a circle for the others); white circles are your stops. Roads may follow a different path.
+        <strong>{route.label}</strong>
+        {route.note && <> {route.note}</>} {Math.round(route.length_km)} km. Coloured circles are the rivers it crosses,
+        each with its worst level (labels show for rivers above Low; tap or hover a circle for the others); white circles
+        are your stops.
+        {route.attribution && (
+          <span className="route-attribution">
+            {" "}
+            Route ©{" "}
+            <a href="https://openrouteservice.org/">openrouteservice.org</a> by HeiGIT. Map data ©{" "}
+            <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+          </span>
+        )}
       </figcaption>
     </figure>
   );
@@ -192,6 +237,11 @@ export function RiversTable({ view }: { view: PlanView }) {
           </tbody>
         </table>
       </div>
+      {missingRivers(view) && (
+        <p className="notice notice-important" role="note">
+          {missingRivers(view)}
+        </p>
+      )}
     </section>
   );
 }

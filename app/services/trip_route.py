@@ -1,11 +1,12 @@
 """The rivers a planner trip crosses, and what its days look like: pure functions, no I/O.
 
-Until a routing service is chosen, the route is a straight line between the stops
-("Approximate route (straight line)"). We take a point every 5 km along it, look at the
-3 x 3 river grid cells around each point (the same 9 cells the place check uses), and
-keep the largest river there if it carries at least 5 m3/s. Neighbouring cells on the
-same river are merged, and only the largest few crossings are kept, so one trip never
-asks the flood service for more than a bounded number of river cells.
+The route is the road route from OpenRouteService, or, when that is not available, a
+straight line between the stops, labelled as approximate. We take a point every 5 km
+along it, look at the 3 x 3 river grid cells around each point (the same 9 cells the
+place check uses), and keep the largest river there if it carries at least 5 m3/s.
+Neighbouring cells on the same river are merged. Only the largest few crossings are
+checked, so one trip never asks the flood service for too many river cells; how many
+were left unchecked is reported, never hidden.
 """
 
 import math
@@ -15,7 +16,9 @@ from typing import Any
 from app.risk.levels import LEVEL_ORDER
 from app.services.river_candidates import GRID_STEP_DEG, SMALL_STREAM_M3S, haversine_km
 
-ROUTE_LABEL = "Approximate route (straight line)"
+ROUTE_LABEL = "Approximate route. Rivers on your actual road may differ."
+ROAD_LABEL = "Road route from OpenRouteService"
+MAX_DISPLAY_POINTS = 400
 SAMPLE_STEP_KM = 5.0
 MAX_ROUTE_KM = 500.0
 MAX_CROSSINGS = 6
@@ -50,6 +53,37 @@ def sample_route(points: list[tuple[float, float]], step_km: float = SAMPLE_STEP
             samples.append({"lat": lat, "lon": lon, "km": round(done + length * i / pieces, 1), "leg": leg})
         done += length
     return samples
+
+
+def resample_path(path: list[tuple[float, float]], step_km: float = SAMPLE_STEP_KM) -> list[dict[str, Any]]:
+    """A point every step_km along a detailed path (a road route), both ends included.
+
+    Same shape as sample_route; leg is always 0 because a road route is one line.
+    """
+    if not path:
+        return []
+    samples = [{"lat": path[0][0], "lon": path[0][1], "km": 0.0, "leg": 0}]
+    done = 0.0  # km along the path at the start of the current segment
+    next_at = step_km
+    for a, b in zip(path, path[1:]):
+        length = haversine_km(*a, *b)
+        while length > 0 and next_at <= done + length:
+            lat, lon = _interpolate(a, b, (next_at - done) / length)
+            samples.append({"lat": lat, "lon": lon, "km": round(next_at, 1), "leg": 0})
+            next_at += step_km
+        done += length
+    if samples[-1]["km"] < round(done, 1):
+        samples.append({"lat": path[-1][0], "lon": path[-1][1], "km": round(done, 1), "leg": 0})
+    return samples
+
+
+def thin_path(path: list[tuple[float, float]], max_points: int = MAX_DISPLAY_POINTS) -> list[list[float]]:
+    """At most max_points of a path for drawing on the map, ends kept."""
+    if len(path) <= max_points:
+        return [[round(a, 5), round(b, 5)] for a, b in path]
+    step = (len(path) - 1) / (max_points - 1)
+    picked = [path[round(i * step)] for i in range(max_points)]
+    return [[round(a, 5), round(b, 5)] for a, b in picked]
 
 
 def grid_cell(lat: float, lon: float) -> tuple[float, float]:
@@ -89,13 +123,13 @@ def _neighbours(a: tuple[float, float], b: tuple[float, float]) -> bool:
 def pick_crossings(
     samples: list[dict[str, Any]],
     cell_means: dict[tuple[float, float], float | None],
-    max_crossings: int = MAX_CROSSINGS,
+    max_crossings: int | None = MAX_CROSSINGS,
 ) -> list[dict[str, Any]]:
     """The rivers the route passes, in route order.
 
     For each sample, the largest of its 9 cells counts if it carries at least
     SMALL_STREAM_M3S. A cell next to a larger chosen cell is the same river and is
-    dropped. At most max_crossings are kept, the largest first.
+    dropped. At most max_crossings are kept, the largest first (None keeps all).
     """
     first_km: dict[tuple[float, float], float] = {}
     for s in samples:
@@ -113,7 +147,7 @@ def pick_crossings(
         if any(_neighbours(cell, k) for k in kept):
             continue
         kept.append(cell)
-        if len(kept) == max_crossings:
+        if max_crossings is not None and len(kept) == max_crossings:
             break
     kept.sort(key=lambda c: first_km[c])
     return [

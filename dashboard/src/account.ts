@@ -118,10 +118,26 @@ export interface PlanView {
     window: { start: string; end: string };
     forecast_days: string[];
     days_beyond_forecast: number;
-    route: { label: string; length_km: number; points: [number, number][] } | null;
+    route: {
+      label: string;
+      /** "road" from OpenRouteService, or "straight" when routing was not available. */
+      source?: "road" | "straight";
+      /** Why the straight line was used, in plain words. */
+      note?: string | null;
+      /** Required credit for OpenRouteService routes. */
+      attribution?: string | null;
+      length_km: number;
+      points: [number, number][];
+    } | null;
     crossings: Crossing[];
     error: string | null;
     day_levels?: Record<string, string | null>;
+    /** Rivers on the route beyond the ones checked (only the largest are checked). */
+    unchecked_count?: number;
+    /** Checked rivers whose forecast did not load. */
+    failed_count?: number;
+    /** False when any river is unchecked or failed: then there is never an overall Low. */
+    complete?: boolean;
     worst?: { date: string; level: string } | null;
     best_day?: { date: string; level: string } | null;
     history_title?: string | null;

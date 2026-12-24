@@ -91,7 +91,7 @@ const ROUTES: Record<string, unknown> = {
       window: { start: iso(0), end: iso(2) },
       forecast_days: [iso(0), iso(1), iso(2)],
       days_beyond_forecast: 0,
-      route: { label: "Approximate route (straight line)", length_km: 94, points: [[6.93, 79.85], [7.29, 80.63]] },
+      route: { label: "Approximate route. Rivers on your actual road may differ.", source: "straight", note: "Road routing is not set up.", attribution: null, length_km: 94, points: [[6.93, 79.85], [7.29, 80.63]] },
       crossings: [
         {
           river_lat: 6.975,

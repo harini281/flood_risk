@@ -5,7 +5,9 @@ import axe from "axe-core";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Place, PlanView } from "./account";
-import { PlanResults, TripBanner, BestDay, RiversTable, RiverHistory, TripChecklist } from "./components/TripPlan";
+import { PlanResults, TripBanner, BestDay, RiversTable, RiverHistory, RouteMap, TripChecklist } from "./components/TripPlan";
+
+const RouteMapProbe = RouteMap;
 import { AboutPage, KELANI } from "./pages/AboutPage";
 import { ExampleTrip, PlannerForm } from "./pages/TripsPage";
 
@@ -44,7 +46,7 @@ function view(over: Partial<PlanView["plan"]> = {}): PlanView {
       window: { start: D[0], end: D[2] },
       forecast_days: D,
       days_beyond_forecast: 0,
-      route: { label: "Approximate route (straight line)", length_km: 94, points: [[6.93, 79.85], [7.29, 80.63]] },
+      route: { label: "Approximate route. Rivers on your actual road may differ.", source: "straight", note: "Road routing is not set up.", attribution: null, length_km: 94, points: [[6.93, 79.85], [7.29, 80.63]] },
       crossings: [
         {
           river_lat: 6.975,
@@ -209,9 +211,48 @@ describe("trip planner v2", () => {
     expect(screen.getByText("Draft, waiting for expert review")).toBeTruthy();
   });
 
-  it("labels the route as an approximate straight line, and the results pass axe", async () => {
+  it("labels a straight-line route as approximate, and the results pass axe", async () => {
     render(<PlanResults view={view()} />);
-    expect(screen.getAllByText(/Approximate route \(straight line\)/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Approximate route. Rivers on your actual road may differ.").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/openrouteservice/)).toBeNull();
     expect(await serious()).toEqual([]);
+  });
+
+  it("credits OpenRouteService and OpenStreetMap on a road route", () => {
+    const v = view();
+    v.plan.route = {
+      ...v.plan.route!,
+      label: "Road route from OpenRouteService",
+      source: "road",
+      note: null,
+      attribution: "Route © openrouteservice.org by HeiGIT | Map data © OpenStreetMap contributors",
+    };
+    render(<RouteMapProbe view={v} />);
+    expect(screen.getByRole("link", { name: "openrouteservice.org" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "OpenStreetMap" }).length).toBeGreaterThan(0);
+  });
+
+  it("never shows an overall Low while rivers are unchecked, and says how many", () => {
+    const v = view({ worst: null, best_day: null, complete: false, unchecked_count: 3, failed_count: 0,
+      day_levels: { [D[0]]: "Low", [D[1]]: "Low", [D[2]]: "Low" } });
+    v.plan.crossings[0].days = { [D[0]]: "Low", [D[1]]: "Low", [D[2]]: "Low" };
+    const { container } = render(
+      <>
+        <TripBanner view={v} />
+        <BestDay view={v} />
+      </>,
+    );
+    const banner = container.querySelector(".trip-banner") as HTMLElement;
+    expect(banner.textContent).toContain("We could not check every river on your route");
+    expect(banner.textContent).toContain("3 more rivers on your route were not checked");
+    expect(banner.textContent).toContain("can't say your route is Low");
+    expect(within(banner).queryByText("Low")).toBeNull();
+    expect(screen.getByText(/can't pick a best day/)).toBeTruthy();
+  });
+
+  it("counts rivers that failed to load", () => {
+    const v = view({ worst: null, best_day: null, complete: false, unchecked_count: 0, failed_count: 1 });
+    render(<TripBanner view={v} />);
+    expect(screen.getByText(/1 river failed to load/)).toBeTruthy();
   });
 });

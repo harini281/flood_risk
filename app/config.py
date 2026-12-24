@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # "Log in with Telegram": the domain set with BotFather's /setdomain. Empty hides the
     # button and turns the endpoint off. The widget only works on that exact domain.
     telegram_login_domain: str = ""
+    # OpenRouteService road routes for the trip planner (backend only). SecretStr keeps
+    # the key out of printed settings. Empty = trips use an approximate straight line.
+    ors_api_key: SecretStr = SecretStr("")
+    ors_api_url: str = "https://api.openrouteservice.org"
+    ors_timeout_seconds: float = Field(15, gt=0)
     # Open-Meteo place search.
     geocoding_api_url: str = "https://geocoding-api.open-meteo.com/v1/search"
     # Accounts: how long a sign-in lasts, and how long emailed links work.

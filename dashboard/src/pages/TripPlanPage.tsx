@@ -21,6 +21,7 @@ import {
   TripChecklist,
   TripFacts,
   BestDay,
+  missingRivers,
 } from "../components/TripPlan";
 import { dayLabel } from "../risk";
 import { href } from "../router";
@@ -250,8 +251,11 @@ function TripReport({ view, back }: { view: PlanView; back: string }) {
       <BestDay view={view} />
       {view.plan.route && (
         <p>
-          {view.plan.route.label}, {Math.round(view.plan.route.length_km)} km, {view.plan.crossings.length} river
-          {view.plan.crossings.length === 1 ? "" : "s"} crossed.
+          {view.plan.route.label}
+          {view.plan.route.note && <> {view.plan.route.note}</>} {Math.round(view.plan.route.length_km)} km,{" "}
+          {view.plan.crossings.length} river{view.plan.crossings.length === 1 ? "" : "s"} checked.
+          {missingRivers(view) && <> {missingRivers(view)}</>}
+          {view.plan.route.attribution && <> {view.plan.route.attribution}.</>}
         </p>
       )}
       <RiversTable view={view} />

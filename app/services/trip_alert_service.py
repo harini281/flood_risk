@@ -134,7 +134,7 @@ async def _check_plan(session: AsyncSession, trip: Trip, stops: list[TripStop], 
     if not window:
         return None
     try:
-        route = await route_crossings(session, route_points(stops))
+        route = await route_crossings(session, route_points(stops), trip.travel_mode)
         crossing_days = []
         for c in route["crossings"]:
             risk = await trip_data.cell_risk(session, c["river_lat"], c["river_lon"])
@@ -146,6 +146,10 @@ async def _check_plan(session: AsyncSession, trip: Trip, stops: list[TripStop], 
         return None
     last = await _last_trip_sent(session, trip)
     decision = decide(last.level if last else None, highest["level"], last.sent_at if last else None, utcnow())
+    if decision == "all_clear" and route.get("unchecked", 0):
+        # An all clear says the route is back to normal. With rivers left unchecked we
+        # cannot say that, so it waits until the whole route can be checked.
+        decision = "skip"
     out |= {"level": highest["level"], "date": highest["date"], "decision": decision}
     if decision == "skip":
         return out
