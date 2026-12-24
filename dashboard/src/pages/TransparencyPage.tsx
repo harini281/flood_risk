@@ -34,7 +34,7 @@ export function TransparencyPage() {
             <thead>
               <tr>
                 <th scope="col">Event</th>
-                <th scope="col">Peak flow, % of 2 year level</th>
+                <th scope="col">Highest flow, compared with a normal flood</th>
                 <th scope="col">Highest level</th>
                 <th scope="col">Result</th>
               </tr>

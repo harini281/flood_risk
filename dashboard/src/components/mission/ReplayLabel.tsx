@@ -4,7 +4,7 @@ export function ReplayLabel({ label, date }: { label: string; date: string }) {
     <div className="replay-label" role="status" aria-live="polite">
       <strong>{label}</strong>
       <span>
-        Showing {date}. Model estimates of the past, not today's forecast. No alerts are sent.
+        Replay of a past flood, nothing is happening now. Showing {date}, from model estimates of the past. No alerts are sent.
       </span>
     </div>
   );

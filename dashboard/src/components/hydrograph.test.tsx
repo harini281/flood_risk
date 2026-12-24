@@ -28,9 +28,9 @@ describe("Hydrograph", () => {
     expect(container.querySelector(".hydro-forecast path.recharts-line-curve")).not.toBeNull();
     const svgTexts = [...container.querySelectorAll("svg text")].map((t) => t.textContent);
     expect(svgTexts).toContain("Today"); // the line's label inside the chart
-    expect(screen.getByText("2 year flood level 100")).toBeTruthy();
-    expect(screen.getByText("5 year 150")).toBeTruthy();
-    expect(screen.getByText("20 year 200")).toBeTruthy();
+    expect(screen.getByText("Flood seen about every 2 years 100")).toBeTruthy();
+    expect(screen.getByText("Every 5 years 150")).toBeTruthy();
+    expect(screen.getByText("Every 20 years 200")).toBeTruthy();
   });
 
   it("labels the shaded forecast days with their level in words", () => {
@@ -56,7 +56,7 @@ describe("SummaryCards", () => {
     expect(screen.getByText("12.5 mm in 24 h")).toBeTruthy();
     expect(screen.getByText("60.0 mm")).toBeTruthy();
     expect(screen.getByLabelText("Risk level: Watch")).toBeTruthy();
-    expect(screen.getByText(/Well below the 2 year flood level/)).toBeTruthy();
+    expect(screen.getByText(/of a normal flood\./)).toBeTruthy();
     expect(screen.getAllByText(/↑|↓|→/).length).toBeGreaterThanOrEqual(4);
   });
 });

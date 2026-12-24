@@ -19,7 +19,16 @@ import { href } from "../router";
 import { useAsync } from "../useAsync";
 
 export function TelegramPage() {
-  return <RequireSignIn>{() => <Telegram />}</RequireSignIn>;
+  return (
+    <RequireSignIn
+      signedOut={{
+        title: "Telegram alerts",
+        text: "Connect Telegram once, and get a message when the flood risk rises at a place you saved or a stop on your trip, and another when it is back to normal.",
+      }}
+    >
+      {() => <Telegram />}
+    </RequireSignIn>
+  );
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : "That did not work. Please try again.");
@@ -170,7 +179,7 @@ function Connected({ status, reload }: { status: TelegramStatus; reload: () => v
         <h2 id="tg-places">Saved places</h2>
         {status.places.length === 0 ? (
           <p>
-            No saved places yet. <a href={href.welcome}>Check your location</a> or <a href={href.map}>open the map</a>, then
+            No saved places yet. <a href={href.welcome}>Check your location</a> or <a href={href.home}>open the map</a>, then
             choose Save this place.
           </p>
         ) : (

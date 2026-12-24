@@ -14,6 +14,7 @@ import { kpis, type Replay, replayFrame } from "../mission";
 import { useChartColours } from "../theme";
 import { useAsync } from "../useAsync";
 import { useUnits } from "../units";
+import { vsNormalFlood } from "../risk";
 
 const STEP_MS = 900;
 
@@ -97,7 +98,7 @@ export function ReplayView({ replay }: { replay: Replay }) {
             zoom={7.5}
             scale={0.03}
             label="Map of the replayed river cell"
-            heightNote="Column height: that day's reconstructed flow as % of the 2 year flood level."
+            heightNote="Column height: that day's reconstructed flow compared with a normal flood (one seen about every 2 years)."
             fallback={<p className="panel">The replayed river cell is at {replay.cell.lat}, {replay.cell.lon}.</p>}
           />
         </div>
@@ -110,7 +111,7 @@ export function ReplayView({ replay }: { replay: Replay }) {
             <p>
               Reconstructed flow{" "}
               <strong>{day.discharge == null ? "no data" : u.fmt.flow(day.discharge)}</strong>
-              {day.pct_2y != null && <>, {Math.round(day.pct_2y)}% of the 2 year flood level</>}. Rain that day:{" "}
+              {day.pct_2y != null && <>, {vsNormalFlood(day.pct_2y)}</>}. Rain that day:{" "}
               {day.rain_mm == null ? "no data" : u.fmt.rain(day.rain_mm)}.
             </p>
             <p className="muted small">Highest level so far in the replay: {frame.highestSoFar ?? "none"}.</p>
@@ -118,7 +119,7 @@ export function ReplayView({ replay }: { replay: Replay }) {
           <section className="panel">
             <h2>Flood levels for this river</h2>
             <p className="small">
-              2 year {u.fmt.flow(replay.flood_levels.level_2y)}, 5 year {u.fmt.flow(replay.flood_levels.level_5y)}, 20 year{" "}
+              seen about every 2 years {u.fmt.flow(replay.flood_levels.level_2y)}, every 5 years {u.fmt.flow(replay.flood_levels.level_5y)}, every 20 years{" "}
               {u.fmt.flow(replay.flood_levels.level_20y)}, from {replay.years_used} years of the same model's history.
             </p>
           </section>
@@ -157,9 +158,9 @@ function ReplayChart({ replay, upTo }: { replay: Replay; upTo: number }) {
             <Line yAxisId="flow" dataKey="flow" name={`Flow (${u.flowLabel})`} stroke={c.flow} strokeWidth={2.5} dot={false} isAnimationActive={false} connectNulls={false} />
             {(
               [
-                [L.level_2y, "2 year", c.levels[0]],
-                [L.level_5y, "5 year", c.levels[1]],
-                [L.level_20y, "20 year", c.levels[2]],
+                [L.level_2y, "Every 2 years", c.levels[0]],
+                [L.level_5y, "Every 5 years", c.levels[1]],
+                [L.level_20y, "Every 20 years", c.levels[2]],
               ] as const
             ).map(([v, name, colour]) => (
               <ReferenceLine key={name} yAxisId="flow" y={u.toFlow(v)} stroke={colour} strokeDasharray="6 4" label={{ value: `${name} flood level`, fill: colour, fontSize: 11, position: "insideTopLeft" }} />

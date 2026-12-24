@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { BrandProvider, useBrand } from "./brand";
 import { LanguageProvider, LanguageSwitcher, TranslationNote, useI18n, type Key } from "./i18n";
 import { UnitToggle } from "./units";
@@ -10,7 +10,7 @@ import { AuthProvider, useAuth } from "./auth";
 import { goTo, href, type Route, useRoute } from "./router";
 import { fetchOverview, type Overview } from "./api";
 import { getWarnings } from "./account";
-import { ageLabel } from "./risk";
+import { freshness } from "./risk";
 
 // Each page loads on demand: the map never downloads the chart library, and the reverse.
 const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
@@ -35,6 +35,8 @@ const ReplayPage = lazy(() => import("./pages/ReplayPage").then((m) => ({ defaul
 const TransparencyPage = lazy(() => import("./pages/TransparencyPage").then((m) => ({ default: m.TransparencyPage })));
 const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ default: m.ReportPage })));
 const DemoWarningsPage = lazy(() => import("./pages/DemoWarningsPage").then((m) => ({ default: m.DemoWarningsPage })));
+const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
 
 /** The first page: the landing page for visitors, the app home (the map) once signed in. */
 export function homeFor(user: unknown): "landing" | "app" | "checking" {
@@ -54,38 +56,28 @@ export default function App() {
   );
 }
 
-/** Pages that are the public landing page, shown without the app's sidebar. */
-function isLanding(route: Route, user: unknown): boolean {
-  return route.page === "welcome" || (route.page === "home" && homeFor(user) !== "app");
-}
+/** The four places everyone can go, in this order, with the same names everywhere. */
+export const NAV: { label: Key; to: string; pages: Route["page"][] }[] = [
+  { label: "nav.home", to: href.home, pages: ["home", "map", "command", "map3d", "location", "explore", "report"] },
+  { label: "nav.alerts", to: href.places, pages: ["places", "telegram", "demo-warnings"] },
+  { label: "nav.trips", to: href.trips, pages: ["trips", "trip"] },
+  { label: "nav.how", to: href.about, pages: ["about", "transparency", "replay"] },
+];
 
 function Shell() {
   const route = useRoute();
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [route]);
-  const landing = isLanding(route, user);
   const brand = useBrand();
   const { t } = useI18n();
 
   return (
-    <div className={landing ? "app app-landing" : "app"}>
+    <div className="app">
       <a className="skip-link" href="#content">
         {t("header.skip")}
       </a>
       <header className="site-header topbar">
-        {!landing && (
-          <button
-            type="button"
-            className="menu-button"
-            aria-expanded={menuOpen}
-            aria-controls="sidebar"
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <span aria-hidden="true">☰</span>
-            <span className="visually-hidden">{t("header.menu")}</span>
-          </button>
-        )}
         <a className="brand" href={href.home}>
           {brand.logo_url ? (
             <img className="brand-logo" src={brand.logo_url} alt="" />
@@ -94,55 +86,85 @@ function Shell() {
           )}
           {brand.name}
         </a>
-        {landing ? <LandingNav /> : <StatusLine />}
-        <div className="header-tools">
-          {!landing && user && <Bell />}
-          <LanguageSwitcher />
-          <UnitToggle />
-          <ThemeToggle />
-        </div>
+        <button
+          type="button"
+          className="menu-button"
+          aria-expanded={menuOpen}
+          aria-controls="main-nav"
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          {t("header.menu")}
+        </button>
+        <MainNav route={route} open={menuOpen} signedIn={!!user} />
         <UserMenu route={route} />
+        <StatusLine />
       </header>
       <TranslationNote />
       {route.page !== "replay" && <WarningBanner />}
-      <div className="app-body">
-        {!landing && <Sidebar route={route} open={menuOpen} />}
-        <main id="content">
-          <Suspense fallback={<Loading what="the page" />}>
-            <Page route={route} />
-          </Suspense>
-        </main>
-      </div>
+      <main id="content">
+        <Suspense fallback={<Loading what="the page" />}>
+          <Page route={route} />
+        </Suspense>
+      </main>
       <footer className="site-footer">
         <p>
           <strong>{OFFICIAL_WARNINGS}.</strong> {t("footer.prototype")}
         </p>
-        <p className="footer-brand">
-          {brand.name}
-          {brand.contact && <> · {brand.contact}</>}
-        </p>
         <nav aria-label="Footer" className="footer-links">
           <a href={href.welcome}>{t("footer.about")}</a>
-          <a href={href.about}>{t("footer.how")}</a>
-          <a href={href.demoWarnings}>{t("footer.warnings")}</a>
-          <a href={href.admin}>{t("footer.admin")}</a>
+          <a href={href.privacy}>{t("footer.privacy")}</a>
         </nav>
       </footer>
     </div>
   );
 }
 
-function LandingNav() {
+function MainNav({ route, open, signedIn }: { route: Route; open: boolean; signedIn: boolean }) {
+  const { t } = useI18n();
+  const warnings = useWarningCount(signedIn);
   return (
-    <nav aria-label="Main" className="landing-nav">
-      <a href={href.command}>Command Centre</a>
-      <a href={href.map3d}>3D map</a>
-      <a href={href.transparency}>Model Transparency</a>
+    <nav id="main-nav" aria-label={t("nav.main")} className={open ? "main-nav main-nav-open" : "main-nav"}>
+      <ul>
+        {NAV.map((item) => {
+          const active = item.pages.includes(route.page);
+          return (
+            <li key={item.label}>
+              <a href={item.to} aria-current={active ? "page" : undefined} className={active ? "active" : undefined}>
+                {t(item.label)}
+                {item.label === "nav.alerts" && warnings > 0 && (
+                  <span className="nav-count" aria-label={`, ${warnings} active ${warnings === 1 ? "warning" : "warnings"}`}>
+                    {warnings}
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }
 
-/** Real facts only: when the data was last updated, and how the latest alert check went. */
+/** How many of the user's places, trip stops or location are at Watch or above. */
+function useWarningCount(signedIn: boolean): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!signedIn) {
+      setCount(0);
+      return;
+    }
+    let live = true;
+    getWarnings()
+      .then((w) => live && setCount(w.items.length))
+      .catch(() => live && setCount(0));
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
+  return count;
+}
+
+/** How old the data is, in plain words; amber when it is more than 12 hours old. */
 export function StatusLine() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
@@ -154,109 +176,29 @@ export function StatusLine() {
         .then((o) => live && (setOverview(o), setFailed(false)))
         .catch(() => live && setFailed(true));
     void load();
-    const t = window.setInterval(load, 5 * 60 * 1000);
+    const timer = window.setInterval(load, 5 * 60 * 1000);
     return () => {
       live = false;
-      window.clearInterval(t);
+      window.clearInterval(timer);
     };
   }, []);
-  if (failed) return <p className="status-line">{t("status.unavailable")}</p>;
+  if (failed) return <p className="status-line status-line-old">{t("status.unavailable")}</p>;
   if (!overview) return <p className="status-line" aria-hidden="true" />;
-  const check = overview.latest_check;
+  const age = freshness(overview.last_updated);
   return (
-    <p className="status-line">
-      <span className={overview.stale ? "status-dot status-dot-warn" : "status-dot"} aria-hidden="true" />
-      {overview.last_updated ? (
-        <>
-          {t("status.updated")} {ageLabel(overview.last_updated)}
-        </>
-      ) : (
-        t("status.not_updated")
-      )}
-      {check && (
-        <span className="status-check">
-          {" · "}
-          {t("status.latest_check")}: {CHECK_WORDS[check.status] ?? check.status}
-        </span>
-      )}
+    <p className={age.old ? "status-line status-line-old" : "status-line"}>
+      <span className="status-dot" aria-hidden="true" />
+      {age.text}
     </p>
-  );
-}
-
-const CHECK_WORDS: Record<string, string> = {
-  success: "succeeded",
-  failed: "failed",
-  running: "running now",
-  skipped_locked: "skipped (another check was running)",
-};
-
-/** The number of the user's places, trip stops or location at Watch or above. */
-function Bell() {
-  const [count, setCount] = useState<number | null>(null);
-  useEffect(() => {
-    let live = true;
-    getWarnings()
-      .then((w) => live && setCount(w.items.length))
-      .catch(() => live && setCount(null));
-    return () => {
-      live = false;
-    };
-  }, []);
-  const n = count ?? 0;
-  return (
-    <a className="bell" href={href.places} title={`${n} active ${n === 1 ? "warning" : "warnings"} for your places and trips`}>
-      <span aria-hidden="true">🔔</span>
-      <span className="visually-hidden">Active warnings for your places and trips: </span>
-      <span className={n > 0 ? "bell-count bell-count-on" : "bell-count"}>{n}</span>
-    </a>
-  );
-}
-
-const SIDEBAR: { label: Key; hint: string; to: string; pages: Route["page"][] }[] = [
-  { label: "nav.command", hint: "Today's levels at every monitored river", to: href.command, pages: ["command"] },
-  { label: "nav.map3d", hint: "The rivers on a 3D map", to: href.map3d, pages: ["map3d"] },
-  { label: "nav.forecasts", hint: "Each river's 7 day forecast, and any point on the map", to: href.map, pages: ["map", "location", "explore"] },
-  { label: "nav.alerts", hint: "Telegram alerts for your places and trips", to: href.telegram, pages: ["telegram"] },
-  { label: "nav.trips", hint: "Flood risk along a planned trip", to: href.trips, pages: ["trips", "trip"] },
-  { label: "nav.replay", hint: "The May 2016 Kelani floods, day by day", to: href.replay, pages: ["replay"] },
-  { label: "nav.transparency", hint: "How levels are made, and how well the model did", to: href.transparency, pages: ["transparency"] },
-  { label: "nav.settings", hint: "Your account and password", to: href.account, pages: ["account"] },
-  { label: "nav.help", hint: "What this service does and its data", to: href.about, pages: ["about"] },
-];
-
-function Sidebar({ route, open }: { route: Route; open: boolean }) {
-  const { user } = useAuth();
-  const { t } = useI18n();
-  const current = route.page === "home" && user ? "command" : route.page;
-  return (
-    <nav id="sidebar" aria-label={t("nav.main")} className={open ? "sidebar sidebar-open" : "sidebar"}>
-      <ul>
-        {SIDEBAR.map((item) => {
-          const active = item.pages.includes(current);
-          return (
-            <li key={item.label}>
-              <a href={item.to} aria-current={active ? "page" : undefined} className={active ? "active" : undefined} title={item.hint}>
-                {t(item.label)}
-              </a>
-            </li>
-          );
-        })}
-        {user && (
-          <li>
-            <a href={href.places} aria-current={route.page === "places" ? "page" : undefined} title="Places you saved, and their warnings">
-              {t("nav.places")}
-            </a>
-          </li>
-        )}
-      </ul>
-    </nav>
   );
 }
 
 function Page({ route }: { route: Route }) {
   switch (route.page) {
     case "home":
-      return <Home />;
+      return <HomePage />;
+    case "privacy":
+      return <PrivacyPage />;
     case "welcome":
       return <LandingPage />;
     case "map":
@@ -306,25 +248,49 @@ function Page({ route }: { route: Route }) {
         <div className="page">
           <h1>Page not found</h1>
           <p>
-            <a href={href.map}>Go to the map</a>
+            <a href={href.home}>Go to the map</a>
           </p>
         </div>
       );
   }
 }
 
-function Home() {
-  const { user } = useAuth();
-  const which = homeFor(user);
-  if (which === "checking") return <Loading what="the page" />;
-  return which === "landing" ? <LandingPage /> : <CommandCentre />;
+/** A menu that opens only when its button is pressed, and closes on Escape or a click outside. */
+function Disclosure({ label, buttonClass, children, closeOn }: { label: ReactNode; buttonClass?: string; children: ReactNode; closeOn: unknown }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setOpen(false), [closeOn]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onClick = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
+  return (
+    <div className="disclosure" ref={box}>
+      <button type="button" className={buttonClass ?? "menu-toggle"} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {label} <span aria-hidden="true">▾</span>
+      </button>
+      {open && <div className="disclosure-panel">{children}</div>}
+    </div>
+  );
 }
 
-function NavLink({ to, active, children }: { to: string; active: boolean; children: string }) {
+/** Units, theme and language: the same three settings for everyone. */
+function SettingsControls() {
+  const { t } = useI18n();
   return (
-    <a href={to} aria-current={active ? "page" : undefined} className={active ? "active" : undefined}>
-      {children}
-    </a>
+    <section className="settings-group" aria-label={t("nav.settings")}>
+      <h2 className="settings-title">{t("nav.settings")}</h2>
+      <LanguageSwitcher />
+      <UnitToggle />
+      <ThemeToggle />
+    </section>
   );
 }
 
@@ -335,9 +301,12 @@ function UserMenu({ route }: { route: Route }) {
   if (user === null) {
     return (
       <div className="user-menu">
-        <NavLink to={href.signin} active={route.page === "signin"}>
+        <Disclosure label={t("nav.settings")} closeOn={route}>
+          <SettingsControls />
+        </Disclosure>
+        <a href={href.signin} aria-current={route.page === "signin" ? "page" : undefined} className={route.page === "signin" ? "active" : undefined}>
           {t("header.signin")}
-        </NavLink>
+        </a>
         <a className="button button-small" href={href.signup}>
           {t("header.signup")}
         </a>
@@ -346,17 +315,23 @@ function UserMenu({ route }: { route: Route }) {
   }
   return (
     <div className="user-menu">
-      <a href={href.account} className={route.page === "account" ? "active" : undefined} title="Your account">
-        <span className="visually-hidden">Signed in as </span>
-        {user.email}
-      </a>
-      <button
-        type="button"
-        className="button button-secondary button-small"
-        onClick={() => void signOut().then(() => goTo(href.home))}
+      <Disclosure
+        label={
+          <>
+            <span className="visually-hidden">{t("header.account_menu")}, signed in as </span>
+            <span className="user-email">{user.email}</span>
+          </>
+        }
+        closeOn={route}
       >
-        {t("header.signout")}
-      </button>
+        <a className="menu-link" href={href.account}>
+          {t("nav.account")}
+        </a>
+        <SettingsControls />
+        <button type="button" className="button button-secondary button-small" onClick={() => void signOut().then(() => goTo(href.home))}>
+          {t("header.signout")}
+        </button>
+      </Disclosure>
     </div>
   );
 }

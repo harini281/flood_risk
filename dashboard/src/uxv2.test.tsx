@@ -117,9 +117,9 @@ describe("warning banner", () => {
 
   it("describes the status in plain words", () => {
     expect(statusTitle("Warning", "2026-12-25")).toMatch(/^Warning on /);
-    expect(statusLine("Warning", { p2: 0.9, p5: 0.4, p20: 0 })).toContain("5 year flood level");
-    expect(statusLine("Watch", { p2: 0.35, p5: 0, p20: 0 })).toContain("2 year flood level");
-    expect(statusLine("Severe", { p2: 1, p5: 0.8, p20: 0.5 })).toContain("20 year flood level");
+    expect(statusLine("Warning", { p2: 0.9, p5: 0.4, p20: 0 })).toContain("a flood seen about every 5 years");
+    expect(statusLine("Watch", { p2: 0.35, p5: 0, p20: 0 })).toContain("a flood seen about every 2 years");
+    expect(statusLine("Severe", { p2: 1, p5: 0.8, p20: 0.5 })).toContain("a flood seen about every 20 years");
   });
 });
 

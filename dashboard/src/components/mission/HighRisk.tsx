@@ -1,5 +1,5 @@
 import type { PublicLocation } from "../../api";
-import { dayLabel, isRiskLevel, LEVELS } from "../../risk";
+import { dayLabel, isRiskLevel, LEVELS, vsNormalFlood } from "../../risk";
 import { PanelSource } from "../Panels";
 import { href } from "../../router";
 import { LevelBadge } from "../LevelBadge";
@@ -26,7 +26,7 @@ export function HighRiskList({ places, time }: { places: PublicLocation[]; time?
               <LevelBadge level={p.highest_level} />
               <span className="muted small">
                 {p.highest_level_date ? dayLabel(p.highest_level_date) : ""}
-                {p.peak_pct_2y != null && ` · flow up to ${Math.round(p.peak_pct_2y)}% of its 2 year flood level`}
+                {p.peak_pct_2y != null && ` · up to ${vsNormalFlood(p.peak_pct_2y)}`}
               </span>
             </li>
           ))}

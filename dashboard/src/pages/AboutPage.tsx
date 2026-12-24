@@ -1,13 +1,14 @@
 import { backtestSummary, dataSources, layer2Summary } from "../aboutContent";
 import { Legend } from "../Legend";
 import { OFFICIAL_WARNINGS } from "../risk";
+import { href } from "../router";
 
 const REPO = "https://github.com/harini281/flood_risk/blob/main";
 
 export function AboutPage() {
   return (
     <div className="page page-about prose">
-      <h1>About this flood risk map</h1>
+      <h1>How it works</h1>
 
       <div className="notice notice-important" role="note">
         <strong>This is not an official warning service.</strong> {OFFICIAL_WARNINGS}. In Sri Lanka that is the
@@ -27,7 +28,7 @@ export function AboutPage() {
         <h2>How the risk levels work</h2>
         <p>
           For each river point we work out, from 26 years of past river flow, how high the water gets once every 2, 5
-          and 20 years on average: the 2, 5 and 20 year flood levels. The forecast is not one guess but 50 slightly
+          and 20 years on average: floods seen about every 2, 5 and 20 years. We call the 2-year one a normal flood. The forecast is not one guess but 50 slightly
           different ones. Each day, we count how many of them go above each flood level:
         </p>
         <Legend />
@@ -43,7 +44,8 @@ export function AboutPage() {
           <p key={p.slice(0, 20)}>{p}</p>
         ))}
         <p>
-          Details: <a href={`${REPO}/docs/results.md`}>backtest results</a>.
+          See it day by day: <a href={href.replay}>replay a past flood</a> (nothing is happening now). Details:{" "}
+          <a href={`${REPO}/docs/results.md`}>backtest results</a>.
         </p>
       </section>
 
@@ -53,7 +55,8 @@ export function AboutPage() {
           <p key={p.slice(0, 20)}>{p}</p>
         ))}
         <p>
-          Details: <a href={`${REPO}/docs/layer2_results.md`}>research model results</a> and its{" "}
+          <a href={href.transparency}>How well it works</a> has the full tables. Details:{" "}
+          <a href={`${REPO}/docs/layer2_results.md`}>research model results</a> and its{" "}
           <a href={`${REPO}/docs/model_card.md`}>model card</a>.
         </p>
       </section>

@@ -14,6 +14,7 @@ export type Route =
   | { page: "demo-warnings" }
   | { page: "location"; id: number }
   | { page: "about" }
+  | { page: "privacy" }
   | { page: "admin" }
   | { page: "signin" }
   | { page: "signup" }
@@ -49,6 +50,7 @@ export function parseRoute(hash: string): Route {
     "/account/telegram": { page: "telegram" },
     "/demo/warnings": { page: "demo-warnings" },
     "/about": { page: "about" },
+    "/privacy": { page: "privacy" },
     "/admin": { page: "admin" },
     "/signin": { page: "signin" },
     "/signup": { page: "signup" },
@@ -99,6 +101,7 @@ export const href = {
   /** The printable situation report, for every river or one; print opens the save-as-PDF dialog. */
   report: (id?: number, print = true) => `#/report${id === undefined ? "" : `/${id}`}${print ? "?print=1" : ""}`,
   about: "#/about",
+  privacy: "#/privacy",
   admin: "#/admin",
   signin: "#/signin",
   signup: "#/signup",

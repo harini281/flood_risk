@@ -2,7 +2,7 @@
 // less motion is asked for, or the Leaflet map when the browser has no WebGL.
 import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { detectDevice, type MapMode, startMode } from "../mission";
-import { COLOURS, LEVELS, SYMBOLS, TEXT_ON } from "../risk";
+import { COLOURS, LEVELS, PLAIN, SYMBOLS, TEXT_ON } from "../risk";
 import type { MapColumn } from "./Map3D";
 
 const Map3D = lazy(() => import("./Map3D"));
@@ -19,11 +19,16 @@ interface Props {
   /** Wording for the column height in the legend. */
   heightNote?: string;
   scale?: number;
+  /** Start on the flat map; 3D is one press of the "3D view" toggle away. */
+  startFlat?: boolean;
 }
 
-export function MapView({ columns, selected, onSelect, center, zoom, label, fallback, heightNote, scale }: Props) {
+export function MapView({ columns, selected, onSelect, center, zoom, label, fallback, heightNote, scale, startFlat }: Props) {
   const device = useMemo(detectDevice, []);
-  const [mode, setMode] = useState<MapMode>(() => startMode(device));
+  const [mode, setMode] = useState<MapMode>(() => {
+    const m = startMode(device);
+    return startFlat && m === "3d" ? "2d" : m;
+  });
 
   if (mode === "leaflet") {
     return (
@@ -35,12 +40,9 @@ export function MapView({ columns, selected, onSelect, center, zoom, label, fall
   }
   return (
     <div className="mapview">
-      <div className="mapview-tools" role="group" aria-label="Map view">
-        <button type="button" className="chip" aria-pressed={mode === "3d"} onClick={() => setMode("3d")}>
-          3D
-        </button>
-        <button type="button" className="chip" aria-pressed={mode === "2d"} onClick={() => setMode("2d")}>
-          2D
+      <div className="mapview-tools">
+        <button type="button" className="chip" aria-pressed={mode === "3d"} onClick={() => setMode(mode === "3d" ? "2d" : "3d")}>
+          3D view
         </button>
       </div>
       <Suspense fallback={<div className="map3d map3d-loading">Loading the map…</div>}>
@@ -71,22 +73,25 @@ export function MapLegend({ heightNote, threeD }: { heightNote?: string; threeD:
             <span className="legend-swatch" style={{ background: COLOURS[l], color: TEXT_ON[l] }} aria-hidden="true">
               {SYMBOLS[l]}
             </span>
-            {l}
+            <span>
+              <strong>{l}</strong>: {PLAIN[l]}
+            </span>
           </li>
         ))}
         <li>
           <span className="legend-swatch" style={{ background: COLOURS.unknown, color: TEXT_ON.unknown }} aria-hidden="true">
             {SYMBOLS.unknown}
           </span>
-          No data
+          <span>
+            <strong>No data</strong>: no recent forecast
+          </span>
         </li>
       </ul>
       <p className="legend-height">
         {threeD
-          ? (heightNote ?? "Column height: the highest forecast mean flow in the next 7 days, as % of the river's 2 year flood level.")
-          : "Switch to 3D to see column heights."}{" "}
-        Names are shown for rivers at Watch or above and the selected river; select a column to name it. Relief is for
-        orientation only.
+          ? (heightNote ?? "Column height: how high the river may get in the next 7 days, compared with a normal flood (one seen about every 2 years).")
+          : "Turn on 3D view to see how high each river may get."}{" "}
+        Every marker shows its level; rivers at Watch or above also show their name. Select a marker to see its river.
       </p>
     </div>
   );

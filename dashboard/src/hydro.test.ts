@@ -74,7 +74,7 @@ describe("summaryCards", () => {
     expect(cards.map((c) => c.key)).toEqual(["flow", "rain-past", "rain-next", "risk"]);
     const [flow, past, next, risk] = cards;
     expect(flow.value).toBe("40 m³/s");
-    expect(flow.words).toBe("40% of the 2 year flood level. Well below the 2 year flood level.");
+    expect(flow.words).toBe("40% of a normal flood.");
     expect(flow.trend).toBe("down"); // 40 today against 48 three days ago
     expect(past.value).toBe("12.5 mm in 24 h");
     expect(past.words).toBe("70 mm in the last 7 days. Heavy rain.");
@@ -98,10 +98,10 @@ describe("summaryCards", () => {
 describe("words", () => {
   it.each([
     [null, "No flood level to compare with"],
-    [30, "Well below the 2 year flood level"],
-    [60, "Below the 2 year flood level"],
-    [85, "Close to the 2 year flood level"],
-    [120, "Above the 2 year flood level"],
+    [30, "Well below a normal flood"],
+    [60, "Below a normal flood"],
+    [85, "Close to a normal flood"],
+    [120, "Above a normal flood"],
   ])("flow at %s%%", (pct, words) => expect(flowWords(pct)).toBe(words));
 
   it.each([

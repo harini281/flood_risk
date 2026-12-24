@@ -1,17 +1,35 @@
-// My places: the user's saved places, each with its highest level in the next 7 days.
+// My alerts: the user's saved places, each with its highest level in the next 7 days and
+// whether it sends Telegram alerts.
 import { useState } from "react";
 import { deleteSavedPlace, savedPlacesOutlook, type SavedPlaceOutlook, updateSavedPlace } from "../account";
 import { LevelBadge } from "../components/LevelBadge";
 import { RequireSignIn } from "../components/RequireSignIn";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
-import { dayLabel } from "../risk";
+import { dayLabel, OFFICIAL_WARNINGS } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 
 export function PlacesPage() {
   return (
-    <RequireSignIn>{() => <Places />}</RequireSignIn>
+    <RequireSignIn
+      signedOut={{
+        title: "My alerts",
+        text: "Save the places you care about, such as home, work or family, and get a Telegram message when a river near them may flood. You get another message when it is back to normal.",
+        example: (
+          <pre className="message-sample">{`\u25c6 Flood alert for Home (your saved place)
+Level: Warning, get ready
+Date: Friday
+
+A flood is likely: most forecasts put the river above a flood seen about every 2 years.
+What to do: pack essentials, move valuables up and be ready to leave.
+
+${OFFICIAL_WARNINGS}.`}</pre>
+        ),
+      }}
+    >
+      {() => <Places />}
+    </RequireSignIn>
   );
 }
 
@@ -41,8 +59,8 @@ function Places() {
   };
   return (
     <div className="page">
-      <h1>My places</h1>
-      <p>Places you saved, with the highest flood risk forecast for each in the next 7 days.</p>
+      <h1>My alerts</h1>
+      <p>Places you saved, with the highest flood risk forecast for each in the next 7 days. Turn on Telegram alerts to get a message when the risk rises.</p>
       {problem && <p role="alert" className="notice notice-error">{problem}</p>}
       {state.status === "loading" && <Skeleton what="your places" blocks={["list"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
@@ -57,7 +75,7 @@ function Places() {
             <a className="button" href={href.welcome}>
               Check my location
             </a>
-            <a className="button button-secondary" href={href.map}>
+            <a className="button button-secondary" href={href.home}>
               Open the map
             </a>
           </p>

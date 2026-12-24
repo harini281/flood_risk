@@ -15,7 +15,7 @@ import {
 import { LevelBadge } from "../components/LevelBadge";
 import { RequireSignIn } from "../components/RequireSignIn";
 import { ErrorMessage, Loading } from "../components/States";
-import { COLOURS, dayLabel, isRiskLevel, percent } from "../risk";
+import { COLOURS, dayLabel, isRiskLevel, percent, vsNormalFlood } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { Flow, Rain } from "../units";
@@ -412,7 +412,7 @@ function ForecastTable({ days }: { days: NonNullable<StopOutlook["days"]> }) {
           <tr>
             <th scope="col">Day</th>
             <th scope="col">Risk</th>
-            <th scope="col">Chance above 2-year flood</th>
+            <th scope="col">Chance above a normal flood</th>
             <th scope="col">Rain</th>
             <th scope="col">Wettest forecast</th>
           </tr>
@@ -434,14 +434,14 @@ function ForecastTable({ days }: { days: NonNullable<StopOutlook["days"]> }) {
                 </td>
                 <td>{d.p2 !== undefined ? percent(d.p2) : "–"}</td>
                 <td>{d.rain_mm === null || d.rain_mm === undefined ? "–" : <Rain mm={d.rain_mm} />}</td>
-                <td>{d.closest_approach_pct === null || d.closest_approach_pct === undefined ? "–" : `${Math.round(d.closest_approach_pct)}% of 2-year level`}</td>
+                <td>{d.closest_approach_pct === null || d.closest_approach_pct === undefined ? "–" : vsNormalFlood(d.closest_approach_pct)}</td>
               </tr>
             ),
           )}
         </tbody>
       </table>
       <p className="hint">
-        Wettest forecast: the highest of the 50 forecast runs, as a share of the 2-year flood level. One wet run alone
+        Wettest forecast: the highest of the 50 forecast runs, compared with a normal flood (one seen about every 2 years). One wet run alone
         does not raise the risk level; the level counts how many runs pass it.
       </p>
     </div>
@@ -459,7 +459,7 @@ function History({ history }: { history: NonNullable<StopOutlook["history"]> }) 
               <>In {MONTHS[m.month - 1]}: no river history for this cell.</>
             ) : (
               <>
-                In {MONTHS[m.month - 1]}, this river passed its 2-year flood level in{" "}
+                In {MONTHS[m.month - 1]}, this river passed a normal flood (one seen about every 2 years) in{" "}
                 <strong>
                   {m.years_above_2y} of {m.years_with_data} years
                 </strong>{" "}

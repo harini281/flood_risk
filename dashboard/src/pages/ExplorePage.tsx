@@ -29,7 +29,7 @@ export function ExplorePage({ route }: { route: ExploreRoute }) {
   return (
     <div className="page page-location page-explore">
       <p className="back">
-        <a href={href.map}>← Back to the map</a>
+        <a href={href.home}>← Back to the map</a>
       </p>
       <header className="location-header">
         <div>

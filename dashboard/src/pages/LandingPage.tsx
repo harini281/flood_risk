@@ -126,7 +126,7 @@ export function LandingPage() {
             Rivers on every inhabited continent, from the Amazon to the Thames, are checked several times a day. Open the map
             to see them all, or click anywhere on it to check any other point.
           </p>
-          <a href={href.map}>Open the world map</a>
+          <a href={href.home}>Open the world map</a>
         </div>
         {state.status === "ready" && <WorldSummaryBar summary={worldSummary(places)} scope="on the map" />}
       </section>

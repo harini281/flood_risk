@@ -35,9 +35,9 @@ export function statusTitle(level: string, date: string): string {
  */
 export function statusLine(level: string, day: { p2: number; p5: number; p20: number }): string {
   const pct = (p: number) => `${Math.round(p * 100)}%`;
-  if (level === "Severe") return `${pct(day.p20)} of forecasts put the river above its 20 year flood level.`;
-  if (level === "Warning" && day.p5 >= 0.3) return `${pct(day.p5)} of forecasts put the river above its 5 year flood level.`;
-  if (level === "Warning" || level === "Watch") return `${pct(day.p2)} of forecasts put the river above its 2 year flood level.`;
+  if (level === "Severe") return `${pct(day.p20)} of forecasts put the river above a flood seen about every 20 years.`;
+  if (level === "Warning" && day.p5 >= 0.3) return `${pct(day.p5)} of forecasts put the river above a flood seen about every 5 years.`;
+  if (level === "Warning" || level === "Watch") return `${pct(day.p2)} of forecasts put the river above a flood seen about every 2 years.`;
   return "No flood expected in the next 7 days.";
 }
 

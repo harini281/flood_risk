@@ -56,7 +56,7 @@ export function ReportPage({ id, print }: { id?: number; print: boolean }) {
       place={detail.data}
       dataTime={dataTime}
       generated={new Date().toISOString()}
-      backTo={id === undefined ? href.command : href.location(id)}
+      backTo={id === undefined ? href.home : href.location(id)}
     />
   );
 }
@@ -87,7 +87,11 @@ export function Report({
       </div>
       <header className="report-head">
         <div className="report-brand">
-          {brand.logo_url ? <img src={brand.logo_url} alt="" className="report-logo" /> : <span className="report-mark" aria-hidden="true" />}
+          {brand.logo_url ? (
+            <img src={brand.logo_url} alt="" className="report-logo" />
+          ) : (
+            <span className="report-mark" aria-hidden="true" />
+          )}
           <span>{brand.name}</span>
         </div>
         <h1 id="report-title">Flood situation report{place ? `: ${place.name}` : ""}</h1>
@@ -117,29 +121,31 @@ export function Report({
 
       <section aria-labelledby="report-summary">
         <h2 id="report-summary">All monitored rivers: highest level in the next 7 days</h2>
-        <table className="report-table">
-          <caption className="visually-hidden">Number of monitored rivers at each level</caption>
-          <thead>
-            <tr>
-              <th scope="col">Monitored rivers</th>
-              {LEVELS.map((l) => (
-                <th scope="col" key={l}>
-                  {l}
-                </th>
-              ))}
-              <th scope="col">No recent data</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>{k.total}</td>
-              {LEVELS.map((l) => (
-                <td key={l}>{k.counts[l]}</td>
-              ))}
-              <td>{k.counts.unknown}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="table-scroll" role="region" aria-label="Rivers at each level" tabIndex={0}>
+          <table className="report-table">
+            <caption className="visually-hidden">Number of monitored rivers at each level</caption>
+            <thead>
+              <tr>
+                <th scope="col">Monitored rivers</th>
+                {LEVELS.map((l) => (
+                  <th scope="col" key={l}>
+                    {l}
+                  </th>
+                ))}
+                <th scope="col">No recent data</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{k.total}</td>
+                {LEVELS.map((l) => (
+                  <td key={l}>{k.counts[l]}</td>
+                ))}
+                <td>{k.counts.unknown}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section aria-labelledby="report-top">
@@ -147,32 +153,34 @@ export function Report({
         {top.length === 0 ? (
           <p>No river has a recent forecast.</p>
         ) : (
-          <table className="report-table">
-            <thead>
-              <tr>
-                <th scope="col">River</th>
-                <th scope="col">Highest level</th>
-                <th scope="col">Day</th>
-                <th scope="col">Forecast flow, % of 2 year flood level</th>
-              </tr>
-            </thead>
-            <tbody>
-              {top.map((p) => (
-                <tr key={p.id}>
-                  <th scope="row">{p.name}</th>
-                  <td>
-                    <LevelBadge level={p.highest_level} />
-                  </td>
-                  <td>{p.highest_level_date ? dayLabel(p.highest_level_date) : "–"}</td>
-                  <td>{p.peak_pct_2y != null ? `${Math.round(p.peak_pct_2y)}%` : "–"}</td>
+          <div className="table-scroll" role="region" aria-label="Rivers with the highest risk" tabIndex={0}>
+            <table className="report-table">
+              <thead>
+                <tr>
+                  <th scope="col">River</th>
+                  <th scope="col">Highest level</th>
+                  <th scope="col">Day</th>
+                  <th scope="col">Forecast flow compared with a normal flood</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {top.map((p) => (
+                  <tr key={p.id}>
+                    <th scope="row">{p.name}</th>
+                    <td>
+                      <LevelBadge level={p.highest_level} />
+                    </td>
+                    <td>{p.highest_level_date ? dayLabel(p.highest_level_date) : "–"}</td>
+                    <td>{p.peak_pct_2y != null ? `${Math.round(p.peak_pct_2y)}%` : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <p className="glossary">
-          The 2 year flood level is a river flow reached on average once every 2 years; above it, rivers often leave their
-          banks. Watch, Warning and Severe count how many of the 50 forecasts pass the 2, 5 and 20 year levels.
+          A normal flood is one a river reaches about every 2 years; above it, rivers often leave their banks. Watch,
+          Warning and Severe count how many of the 50 forecasts pass floods seen about every 2, 5 and 20 years.
         </p>
       </section>
 
@@ -203,38 +211,46 @@ function PlaceSection({ place }: { place: PublicLocationDetail }) {
       {place.flood_levels && (
         <>
           <p>
-            Flood levels for this river: 2 year {u.fmt.flow(place.flood_levels.level_2y)}, 5 year{" "}
-            {u.fmt.flow(place.flood_levels.level_5y)}, 20 year {u.fmt.flow(place.flood_levels.level_20y)}.
+            Flood levels for this river: seen about every 2 years {u.fmt.flow(place.flood_levels.level_2y)}, every 5
+            years {u.fmt.flow(place.flood_levels.level_5y)}, every 20 years {u.fmt.flow(place.flood_levels.level_20y)}.
           </p>
           <div className="report-chart">
-            <Hydrograph name={place.name} series={place.series} days={place.days} levels={place.flood_levels} height={280} />
+            <Hydrograph
+              name={place.name}
+              series={place.series}
+              days={place.days}
+              levels={place.flood_levels}
+              height={280}
+            />
           </div>
         </>
       )}
-      <table className="report-table">
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Level</th>
-            <th scope="col">Forecasts above 2 year level</th>
-            <th scope="col">Forecasts above 5 year level</th>
-            <th scope="col">Average forecast flow</th>
-          </tr>
-        </thead>
-        <tbody>
-          {place.days.map((d) => (
-            <tr key={d.date}>
-              <th scope="row">{dayLabel(d.date)}</th>
-              <td>
-                <LevelBadge level={d.level} />
-              </td>
-              <td>{percent(d.p2)}</td>
-              <td>{percent(d.p5)}</td>
-              <td>{d.discharge ? u.fmt.flow(d.discharge.mean) : "–"}</td>
+      <div className="table-scroll" role="region" aria-label="Daily forecast for this river" tabIndex={0}>
+        <table className="report-table">
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Level</th>
+              <th scope="col">Forecasts above a normal flood</th>
+              <th scope="col">Forecasts above a 5-year flood</th>
+              <th scope="col">Average forecast flow</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {place.days.map((d) => (
+              <tr key={d.date}>
+                <th scope="row">{dayLabel(d.date)}</th>
+                <td>
+                  <LevelBadge level={d.level} />
+                </td>
+                <td>{percent(d.p2)}</td>
+                <td>{percent(d.p5)}</td>
+                <td>{d.discharge ? u.fmt.flow(d.discharge.mean) : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

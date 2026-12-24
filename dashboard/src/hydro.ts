@@ -1,6 +1,6 @@
 // Pure functions behind the hydrograph and the summary cards (tested in hydro.test.ts).
 import type { FloodLevels, ForecastDay, Series } from "./api";
-import { isRiskLevel, LEVELS, type RiskLevel } from "./risk";
+import { isRiskLevel, LEVELS, type RiskLevel, vsNormalFlood } from "./risk";
 
 export interface HydroRow {
   date: string;
@@ -80,13 +80,15 @@ function change(now: number | null, before: number | null, tolerance = 0.1): Tre
   return ratio > 1 + tolerance ? "up" : ratio < 1 - tolerance ? "down" : "steady";
 }
 
-/** How a flow compares with the 2 year flood level, in words. */
+const capitalise = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** How a flow compares with a normal flood (one seen about every 2 years), in words. */
 export function flowWords(pct2: number | null): string {
   if (pct2 === null) return "No flood level to compare with";
-  if (pct2 >= 100) return "Above the 2 year flood level";
-  if (pct2 >= 80) return "Close to the 2 year flood level";
-  if (pct2 >= 50) return "Below the 2 year flood level";
-  return "Well below the 2 year flood level";
+  if (pct2 >= 100) return "Above a normal flood";
+  if (pct2 >= 80) return "Close to a normal flood";
+  if (pct2 >= 50) return "Below a normal flood";
+  return "Well below a normal flood";
 }
 
 /** How much rain a total over `days` days is, in words. */
@@ -122,7 +124,7 @@ export function summaryCards(
     key: "flow",
     title: "River flow today",
     value: current === null ? "–" : fmt.flow(current),
-    words: pct2 === null ? flowWords(null) : `${Math.round(pct2)}% of the 2 year flood level. ${flowWords(pct2)}.`,
+    words: pct2 === null ? flowWords(null) : `${capitalise(vsNormalFlood(pct2) ?? "")}.`,
     trend: change(current, pastFlow(3)),
     trendWords: "Compared with 3 days ago",
   });

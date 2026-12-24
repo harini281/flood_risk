@@ -52,7 +52,7 @@ export function MapPage() {
   return (
     <div className="page page-map">
       <div className="page-intro">
-        <h1>Flood risk map</h1>
+        <h1>All rivers and their forecasts</h1>
         <p>
           The highest river flood risk in the next 7 days for each place we watch. Select a place to see the river it
           follows, then open its forecast. Click anywhere else on the map, or search, to explore any point on Earth.

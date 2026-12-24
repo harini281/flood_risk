@@ -7,7 +7,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    app_name: str = "Flood Alert System"
+    app_name: str = "Flood Intelligence"
     # The client's branding (see app/branding.py): shown in the dashboard, reports,
     # Telegram messages and emails. Colour is #RRGGBB; the logo an https:// URL or a path.
     brand_name: str = "Flood Intelligence"

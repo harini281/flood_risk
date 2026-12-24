@@ -88,10 +88,10 @@ export function CommandCentre() {
           </div>
           {selectedId !== null && <SelectedPanels id={selectedId} />}
           <section className="panel replay-card" aria-labelledby="replay-card-heading">
-            <h2 id="replay-card-heading">Historical replay: May 2016, Kelani Ganga</h2>
+            <h2 id="replay-card-heading">Replay a past flood: May 2016, Kelani Ganga</h2>
             <p>
               Step through the Cyclone Roanu floods day by day, as the river model reconstructs them, and see when the rules
-              would have raised each level. Historical model data only; nothing is sent.
+              would have raised each level. Replay of a past flood, nothing is happening now; nothing is sent.
             </p>
             <a className="button" href={href.replay}>
               Open the replay

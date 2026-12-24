@@ -7,7 +7,7 @@ import { PlaceSearch } from "../components/PlaceSearch";
 import { Skeleton } from "../components/Panels";
 import { StaleNotice } from "../components/StaleNotice";
 import { ErrorMessage } from "../components/States";
-import { COLOURS, LEVELS, latest, SYMBOLS, TEXT_ON } from "../risk";
+import { COLOURS, LEVELS, latest, SYMBOLS, TEXT_ON, vsNormalFlood } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { toColumns } from "./CommandCentre";
@@ -40,7 +40,7 @@ export function Map3DPage() {
         <h1>3D Map Explorer</h1>
         <p className="muted">
           Each column is a monitored river: its colour and label give the highest level in the next 7 days, its height the
-          highest forecast mean flow as a share of the 2 year flood level. Terrain is for orientation only.
+          highest forecast flow compared with a normal flood (one seen about every 2 years). Terrain is for orientation only.
         </p>
       </div>
       {state.status === "loading" && <Skeleton what="the map" blocks={["map"]} />}
@@ -87,7 +87,7 @@ export function Map3DPage() {
                     <p>
                       {pick.river_name && <>{pick.river_name}. </>}
                       {pick.highest_level_date && <>Highest level on {pick.highest_level_date}. </>}
-                      {pick.peak_pct_2y != null && <>Forecast mean flow reaches {Math.round(pick.peak_pct_2y)}% of the 2 year flood level.</>}
+                      {pick.peak_pct_2y != null && <>At its highest: {vsNormalFlood(pick.peak_pct_2y)}.</>}
                     </p>
                     <p className="muted small">
                       River cell {pick.river_latitude.toFixed(3)}, {pick.river_longitude.toFixed(3)} (about 5 km).

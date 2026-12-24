@@ -7,7 +7,7 @@
     "nav.command": "Command Centre",
     "nav.map3d": "3D Map Explorer",
     "nav.forecasts": "Forecasts",
-    "nav.alerts": "Alerts",
+    "nav.alerts": "My alerts",
     "nav.trips": "Trips",
     "nav.replay": "Historical Replay",
     "nav.transparency": "Model Transparency",
@@ -26,9 +26,9 @@
     "status.updated": "Last updated",
     "status.not_updated": "Not updated yet",
     "status.latest_check": "Latest check",
-    "status.unavailable": "Status unavailable",
+    "status.unavailable": "Data age unknown: the forecast service did not answer",
     "footer.prototype": "This service is a research prototype and does not replace them.",
-    "footer.about": "About this service",
+    "footer.about": "About",
     "footer.how": "How it works and results",
     "footer.warnings": "What warnings look like",
     "footer.admin": "Admin",
@@ -38,6 +38,11 @@
     "kpi.monitored_note": "Each checked every 6 hours",
     "kpi.of_rivers": "of rivers",
     "report.download": "Download situation report (PDF)",
-    "glossary.2y": "2 year flood level: a river flow reached on average once every 2 years. Above it, rivers often leave their banks."
+    "glossary.2y": "Normal flood: a flood seen about every 2 years. Above it, rivers often leave their banks.",
+    "nav.home": "Home",
+    "nav.how": "How it works",
+    "nav.account": "Account",
+    "header.account_menu": "Account menu",
+    "footer.privacy": "Privacy"
   }
 }

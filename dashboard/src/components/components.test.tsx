@@ -54,3 +54,11 @@ describe("StaleNotice", () => {
     expect(screen.getByRole("status").textContent).toContain("not been checked yet");
   });
 });
+
+describe("LevelBadge for an old forecast", () => {
+  it("says Out of date instead of the level, so an old level is never trusted", () => {
+    render(<LevelBadge level="Warning" stale />);
+    expect(screen.getByLabelText("Risk level: Out of date")).toBeTruthy();
+    expect(screen.queryByText(/Warning/)).toBeNull();
+  });
+});

@@ -34,9 +34,9 @@ export function KpiCards({ kpi, caption }: { kpi: Kpi; caption?: string }) {
       )}
     </section>
     <p className="glossary">
-      Each river gets the highest level forecast in the next 7 days. <strong>Watch</strong>: some forecasts put the river
-      above its 2 year flood level. <strong>Warning</strong>: most do, or some reach the 5 year level.{" "}
-      <strong>Severe</strong>: some reach the 20 year level.
+      Each river gets the highest level forecast in the next 7 days. <strong>Watch</strong>: keep an eye on it, some
+      forecasts put the river above a flood seen about every 2 years. <strong>Warning</strong>: get ready, most do, or some
+      reach a flood seen about every 5 years. <strong>Severe</strong>: act now, some reach a flood seen about every 20 years.
     </p>
     </>
   );

@@ -9,16 +9,16 @@ export const STALE_AFTER_HOURS = 12;
 export const OFFICIAL_WARNINGS = "Follow official warnings from your national disaster authority";
 
 /**
- * Fill colours, the same in light and dark mode. Chosen for colour-blind readers: Low is
- * blue (never confused with the warm levels), and Watch, Warning and Severe get darker in
- * that order, so they differ in brightness as well as hue. Every use also shows the level
- * as a word and a shape, so colour is never the only cue.
+ * Fill colours, the same in light and dark mode: the familiar traffic-light order, Low green,
+ * Watch yellow, Warning orange and Severe red. They also differ in brightness (the light
+ * yellow and orange sit between a dark green and a dark red), and every use shows the level
+ * as a word and a shape too, so colour is never the only cue for colour-blind readers.
  */
 export const COLOURS: Record<RiskLevel | "unknown", string> = {
-  Low: "#2b7a99",
+  Low: "#1e7a46",
   Watch: "#f5c342",
   Warning: "#e8772e",
-  Severe: "#a50f2d",
+  Severe: "#b3261e",
   unknown: "#8a8f98",
 };
 
@@ -40,13 +40,78 @@ export const SYMBOLS: Record<RiskLevel | "unknown", string> = {
   unknown: "?",
 };
 
+/** What each level asks of you, in two or three words (the legend). */
+export const PLAIN: Record<RiskLevel, string> = {
+  Low: "normal",
+  Watch: "keep an eye on it",
+  Warning: "get ready",
+  Severe: "act now",
+};
+
 export const MEANINGS: Record<RiskLevel, string> = {
   Low: "No flood expected in the next 7 days.",
-  Watch: "A flood is possible: 30% or more of forecasts reach the 2 year flood level.",
+  Watch: "A flood is possible: 3 in 10 forecasts or more reach a flood seen about every 2 years.",
   Warning:
-    "A flood is likely: 60% or more of forecasts reach the 2 year level, or 30% or more the 5 year level.",
-  Severe: "A large flood is possible: 30% or more of forecasts reach the 20 year flood level.",
+    "A flood is likely: 6 in 10 forecasts or more reach a flood seen about every 2 years, or 3 in 10 a flood seen about every 5 years.",
+  Severe: "A large flood is possible: 3 in 10 forecasts or more reach a flood seen about every 20 years.",
 };
+
+/** The plain name of each flood level line. */
+export const FLOOD_LEVEL_NAMES = {
+  "2y": "Flood seen about every 2 years",
+  "5y": "Flood seen about every 5 years",
+  "20y": "Flood seen about every 20 years",
+} as const;
+
+/**
+ * A flow compared with a normal flood (one seen about every 2 years), from its % of that
+ * level: "2.2× higher than a normal flood", or "47% of a normal flood" below it.
+ */
+export function vsNormalFlood(pct: number | null | undefined): string | null {
+  if (pct == null || !Number.isFinite(pct)) return null;
+  if (pct >= 105) return `${(pct / 100).toFixed(1)}× higher than a normal flood`;
+  if (pct >= 95) return "about as high as a normal flood";
+  return `${Math.round(pct)}% of a normal flood`;
+}
+
+/** Names in plain English: "A", "A and B", "A, B and 2 more". */
+function nameList(names: string[]): string {
+  if (names.length <= 2) return names.join(" and ");
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
+}
+
+/**
+ * One sentence for the top of the home page: "1 river at Warning: Parana at Rosario. All
+ * others normal." Rivers without a recent forecast are named as such, never counted as normal.
+ */
+export function statusSentence(places: { name: string; highest_level: string | null; stale: boolean }[]): string {
+  if (places.length === 0) return "No rivers are being watched yet.";
+  const fresh = places.filter((p) => !p.stale && isRiskLevel(p.highest_level));
+  const unknown = places.length - fresh.length;
+  const parts: string[] = [];
+  for (const level of ["Severe", "Warning", "Watch"] as const) {
+    const names = fresh.filter((p) => p.highest_level === level).map((p) => p.name);
+    if (names.length) parts.push(`${names.length} ${names.length === 1 ? "river" : "rivers"} at ${level}: ${nameList(names)}.`);
+  }
+  const low = fresh.filter((p) => p.highest_level === "Low").length;
+  if (parts.length === 0 && low > 0) parts.push(low === 1 ? "The river we watch is normal for the next 7 days." : `All ${low} rivers are normal for the next 7 days.`);
+  else if (low > 0) parts.push(low === 1 ? "The other river is normal." : "All others normal.");
+  if (unknown > 0) parts.push(`${unknown} ${unknown === 1 ? "river has" : "rivers have"} no recent forecast.`);
+  return parts.join(" ");
+}
+
+/** How old the data is, for the top bar; old (over 12 hours) data gets a clear warning. */
+export function freshness(computedAt: string | null | undefined, now: Date = new Date()): { text: string; old: boolean } {
+  if (!computedAt) return { text: "No forecasts yet", old: true };
+  const hours = (now.getTime() - new Date(computedAt).getTime()) / 3_600_000;
+  if (!(hours <= STALE_AFTER_HOURS)) {
+    const h = Math.floor(hours);
+    const age = h >= 48 ? `${Math.floor(h / 24)} days` : `${h} hours`;
+    return { text: `Data is ${age} old and may be out of date`, old: true };
+  }
+  return { text: `Updated ${ageLabel(computedAt, now)}`, old: false };
+}
 
 export function isRiskLevel(value: unknown): value is RiskLevel {
   return typeof value === "string" && (LEVELS as string[]).includes(value);

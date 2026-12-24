@@ -10,7 +10,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // MapLibre looks for its worker next to its own script; in a bundle it is not there,
 // so hand it the worker file that Vite copies into the build.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { columnHeight, labelled } from "../mission";
 import { COLOURS, isRiskLevel } from "../risk";
 
@@ -146,6 +146,8 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
     else m.flyTo({ center, zoom, duration: 1200 });
   }, [center[0], center[1], zoom]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const named = useMemo(() => new Set(labelled(columns, selected).map((c) => c.id)), [columns, selected]);
+
   useEffect(() => {
     overlay.current?.setProps({
       layers: [
@@ -167,12 +169,17 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
           },
           updateTriggers: { getLineColor: [selected] },
         }),
+        // Every marker says its level in words; rivers at Watch or above, and the selected
+        // one, also show their name (naming every river would crowd the world view).
         new TextLayer<MapColumn>({
           id: "labels",
-          data: labelled(columns, selected),
+          data: columns,
           characterSet: "auto",
           getPosition: (c) => [c.lon, c.lat, threeD ? columnHeight(c.pct, scale) * 1.05 : 0],
-          getText: (c) => `${c.name}: ${isRiskLevel(c.level) ? c.level : "no data"}`,
+          getText: (c) => {
+            const word = isRiskLevel(c.level) ? c.level : "No data";
+            return named.has(c.id) ? `${c.name}: ${word}` : word;
+          },
           getSize: 12,
           getColor: [232, 240, 255, 255],
           getPixelOffset: [0, -14],
@@ -181,10 +188,11 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
           backgroundPadding: [4, 2],
           fontFamily: "system-ui, sans-serif",
           billboard: true,
+          updateTriggers: { getText: [selected] },
         }),
       ],
     });
-  }, [columns, threeD, selected, onSelect, scale]);
+  }, [columns, threeD, selected, onSelect, scale, named]);
 
   return <div ref={box} className="map3d" role="region" aria-label={label} />;
 }

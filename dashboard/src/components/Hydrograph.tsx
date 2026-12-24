@@ -48,9 +48,9 @@ export function Hydrograph({ name, series, days, levels: siLevels, width, height
   const maxRain = Math.max(0, ...rows.map((r) => r.rain ?? 0));
   const rainTop = niceCeil(Math.max(maxRain, u.toRain(10)) * 2.6);
   const levelLines: [number, string][] = [
-    [levels.level_2y, "2 year flood level"],
-    [levels.level_5y, "5 year"],
-    [levels.level_20y, "20 year"],
+    [levels.level_2y, "Flood seen about every 2 years"],
+    [levels.level_5y, "Every 5 years"],
+    [levels.level_20y, "Every 20 years"],
   ];
 
   const chart = (
@@ -147,7 +147,7 @@ export function Hydrograph({ name, series, days, levels: siLevels, width, height
         <li><span className="key-line key-dashed" style={{ borderColor: c.flow }} /> River flow forecast, average of 50 runs</li>
         <li><span className="key-band" style={{ background: c.band }} /> Middle half of the forecasts</li>
         <li><span className="key-bar" style={{ background: c.rain }} /> Rain per day, hanging from the top (forecast bars paler)</li>
-        <li><span className="key-line key-dashed" style={{ borderColor: c.levels[2] }} /> 2, 5 and 20 year flood levels</li>
+        <li><span className="key-line key-dashed" style={{ borderColor: c.levels[2] }} /> Floods seen about every 2, 5 and 20 years</li>
       </ul>
       <figcaption className="muted small">
         How to read it: rain falls from the top, and the river line below shows how the flow responds, often a few
@@ -196,7 +196,7 @@ function HydroTooltip({ active, payload, timezone, units }: TooltipProps) {
           {flow === null ? "no data" : units.showFlow(flow)}
           {row.band && ` (middle half ${tidy(row.band[0])} to ${tidy(row.band[1])})`}
         </dd>
-        <dt>Of the 2 year level</dt>
+        <dt>Compared with a normal flood</dt>
         <dd>{row.pct2 === null ? "–" : `${row.pct2}%`}</dd>
         {row.level && (
           <>

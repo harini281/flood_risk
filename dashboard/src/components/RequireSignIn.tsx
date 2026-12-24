@@ -4,16 +4,45 @@ import { useAuth } from "../auth";
 import { href } from "../router";
 import { Loading } from "./States";
 
-/** Shows its children only to a signed-in user; otherwise a link to sign in. */
-export function RequireSignIn({ children }: { children: (user: Me) => ReactNode }) {
+export interface SignedOutIntro {
+  /** The page's own heading, the same as when signed in. */
+  title: string;
+  /** One or two plain sentences: what this page does for you. */
+  text: string;
+  /** An example of what you get, clearly labelled as an example. */
+  example?: ReactNode;
+}
+
+const GENERIC: SignedOutIntro = {
+  title: "Please sign in",
+  text: "You need a free account for this page.",
+};
+
+/**
+ * Shows its children only to a signed-in user. Signed out, the page is never blank: it says
+ * what the page is for, shows an example, and offers Sign up and Sign in.
+ */
+export function RequireSignIn({ children, signedOut = GENERIC }: { children: (user: Me) => ReactNode; signedOut?: SignedOutIntro }) {
   const { user } = useAuth();
   if (user === undefined) return <Loading what="your account" />;
   if (user === null) {
     return (
-      <div className="page page-narrow">
-        <h1>Please sign in</h1>
-        <p>
-          You need an account for this page. <a href={href.signin}>Sign in</a> or <a href={href.signup}>create an account</a>.
+      <div className="page page-narrow signed-out">
+        <h1>{signedOut.title}</h1>
+        <p className="lead">{signedOut.text}</p>
+        {signedOut.example && (
+          <figure className="example">
+            <figcaption>Example, made up for this page</figcaption>
+            {signedOut.example}
+          </figure>
+        )}
+        <p className="button-row">
+          <a className="button" href={href.signup}>
+            Sign up free
+          </a>
+          <a className="button button-secondary" href={href.signin}>
+            Sign in
+          </a>
         </p>
       </div>
     );

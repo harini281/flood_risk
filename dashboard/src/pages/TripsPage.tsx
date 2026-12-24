@@ -7,7 +7,45 @@ import { href } from "../router";
 import { useAsync } from "../useAsync";
 
 export function TripsPage() {
-  return <RequireSignIn>{() => <Trips />}</RequireSignIn>;
+  return (
+    <RequireSignIn
+      signedOut={{
+        title: "Trips",
+        text: "Planning a trip? Add your stops and dates, and see the flood risk at the river near each stop. You can also get a Telegram message if the risk rises during your trip.",
+        example: (
+          <table className="example-table">
+            <caption className="visually-hidden">Example trip</caption>
+            <thead>
+              <tr>
+                <th scope="col">Stop</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Flood risk</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Colombo</td>
+                <td>Mon to Tue</td>
+                <td>Low, normal</td>
+              </tr>
+              <tr>
+                <td>Ratnapura</td>
+                <td>Wed to Thu</td>
+                <td>Watch, keep an eye on it</td>
+              </tr>
+              <tr>
+                <td>Galle</td>
+                <td>Fri</td>
+                <td>Low, normal</td>
+              </tr>
+            </tbody>
+          </table>
+        ),
+      }}
+    >
+      {() => <Trips />}
+    </RequireSignIn>
+  );
 }
 
 function Trips() {
@@ -28,7 +66,7 @@ function Trips() {
 
   return (
     <div className="page">
-      <h1>My trips</h1>
+      <h1>Trips</h1>
       <p className="page-intro">
         Plan a trip with up to 10 stops. For stops in the next 7 days you see the river flood forecast; for later stops,
         how often the river flooded in that month in past years.

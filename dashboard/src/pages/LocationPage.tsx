@@ -4,7 +4,7 @@ import { LevelBadge } from "../components/LevelBadge";
 import { HourlyRain, Skeleton, SummaryCards } from "../components/Panels";
 import { StaleNotice } from "../components/StaleNotice";
 import { ErrorMessage } from "../components/States";
-import { dayLabel, isRiskLevel, localTime, MEANINGS, OFFICIAL_WARNINGS, percent } from "../risk";
+import { dayLabel, isRiskLevel, localTime, MEANINGS, OFFICIAL_WARNINGS, percent, vsNormalFlood } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { StatusCard } from "../components/StatusCard";
@@ -22,7 +22,7 @@ export function LocationPage({ id }: { id: number }) {
   return (
     <div className="page page-location">
       <p className="back">
-        <a href={href.map}>← Back to the map</a>
+        <a href={href.home}>← Back to the map</a>
       </p>
       {state.status === "loading" && <Skeleton what="this place" />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
@@ -66,8 +66,8 @@ function LocationDetail({ loc }: { loc: PublicLocationDetail }) {
       </p>
       <StaleNotice computedAt={loc.computed_at} />
       <p className="glossary">
-        The <strong>2 year flood level</strong> is a river flow reached on average once every 2 years; above it, rivers
-        often leave their banks. The 5 and 20 year levels are rarer, larger floods.
+        A <strong>normal flood</strong> is one the river reaches about every 2 years; above it, rivers often leave their
+        banks. Floods seen about every 5 and 20 years are rarer and larger.
       </p>
 
       <LocationBody
@@ -152,7 +152,7 @@ function DayTable({ days }: { days: ForecastDay[] }) {
           <tr>
             <th scope="col">Day</th>
             <th scope="col">Level</th>
-            <th scope="col">Forecasts above the 2 year level</th>
+            <th scope="col">Forecasts above a normal flood</th>
             <th scope="col">Wettest forecast</th>
           </tr>
         </thead>
@@ -162,13 +162,13 @@ function DayTable({ days }: { days: ForecastDay[] }) {
               <th scope="row">{dayLabel(d.date)}</th>
               <td><LevelBadge level={d.level} /></td>
               <td>{percent(d.p2)}</td>
-              <td>{d.closest_approach_pct == null ? "–" : `${d.closest_approach_pct}% of the 2 year level`}</td>
+              <td>{d.closest_approach_pct == null ? "–" : vsNormalFlood(d.closest_approach_pct)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="muted small">
-        Wettest forecast: the highest of the 50 forecast runs, as a share of the 2 year flood level. One wet run alone
+        Wettest forecast: the highest of the 50 forecast runs, compared with a normal flood (one seen about every 2 years). One wet run alone
         does not raise the level; the level counts how many runs pass it.
       </p>
     </div>

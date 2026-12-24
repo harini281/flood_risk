@@ -97,15 +97,19 @@ afterEach(() => {
 });
 
 const PAGES: [string, string][] = [
-  ["#/", "Know when the river near you may flood"],
+  ["#/", "River flood risk for the next 7 days"],
+  ["#/welcome", "Know when the river near you may flood"],
   ["#/command", "Command Centre"],
-  ["#/map", "Flood risk map"],
+  ["#/map", "All rivers and their forecasts"],
   ["#/locations/1", "Kelani Ganga at Kaduwela"],
   ["#/report/1", "Flood situation report"],
   ["#/report", "Flood situation report"],
   ["#/replay", "Historical replay"],
   ["#/transparency", "Model Transparency"],
-  ["#/about", "About"],
+  ["#/about", "How it works"],
+  ["#/privacy", "Privacy"],
+  ["#/places", "My alerts"],
+  ["#/trips", "Trips"],
   ["#/signin", "Sign in"],
   ["#/signup", "Create an account"],
   ["#/forgot", "Reset your password"],
