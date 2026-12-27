@@ -9,8 +9,8 @@ import { Skeleton } from "../components/Panels";
 import { SceneBand } from "../components/Scene";
 import { ErrorMessage } from "../components/States";
 import { Tabs } from "../components/Tabs";
-import { day, fetchProperty, findAddress, type Gauge, type Layer, type Property, STAGE_WORDS, when } from "../property";
-import { dayLabel, isRiskLevel } from "../risk";
+import { day, type Factor, fetchProperty, findAddress, type Gauge, type Layer, type Property, STAGE_WORDS, when } from "../property";
+import { isRiskLevel } from "../risk";
 import { href, type Route } from "../router";
 import { type AsyncState, useAsync } from "../useAsync";
 
@@ -93,17 +93,14 @@ function Profile({ lat, lon, name }: { lat: number; lon: number; name?: string }
 }
 
 export function ProfileBody({ p, week }: { p: Property; week: AsyncState<ExploreResult> }) {
-  const L = p.layers;
-  const bad = Object.values(L).filter((l) => l.status === "unavailable");
+  const bad = Object.values(p.layers).filter((l) => l.status === "unavailable");
   return (
     <>
-      <div className="property-top">
-        <Exposure p={p} />
-        <div className="property-facts">
-          <ZoneCard p={p} />
-          <NowCard p={p} />
-          <WeekCard p={p} week={week} />
-        </div>
+      <Verdict p={p} />
+      <div className="property-facts">
+        <ZoneCard p={p} />
+        <NowCard p={p} />
+        <WeekCard p={p} week={week} />
       </div>
       {bad.length > 0 && (
         <p className="notice notice-warning">
@@ -115,53 +112,87 @@ export function ProfileBody({ p, week }: { p: Property; week: AsyncState<Explore
         label="More about this property"
         tabs={[
           { id: "sim", label: "3D what-if", content: <FloodSim lat={p.lat} lon={p.lon} femaDepth={p.flood_depth?.feet ?? null} /> },
-          { id: "summary", label: "In plain words", content: <Plain p={p} /> },
-          { id: "past", label: "Past floods", content: <Past p={p} /> },
-          { id: "rivers", label: "River gauges", content: <Gauges layer={L.gauges} /> },
-          { id: "ground", label: "Ground and water", content: <Ground p={p} /> },
-          { id: "sources", label: "Sources", content: <Sources p={p} /> },
+          { id: "history", label: "History", content: <Past p={p} /> },
+          { id: "details", label: "Details", content: <Details p={p} /> },
         ]}
       />
-      <p className="muted small">
-        For information only: not an official flood determination, an insurance quote or a survey. Follow warnings from the
-        National Weather Service (weather.gov) and your local emergency officials.
-      </p>
+      <p className="muted small">For information only, not an official flood determination or an insurance quote.</p>
     </>
   );
 }
 
-function Exposure({ p }: { p: Property }) {
+/** What a high factor means in a few words, for the one sentence under the score. */
+const REASONS: Record<string, string> = {
+  fema_zone: "its FEMA flood zone", low_ground: "low ground", soil: "soil that drains slowly",
+  history: "past floods in the county", paved: "hard surfaces that shed rain",
+};
+
+/** The one or two factors that add most of what they could; none when nothing stands out. */
+export function mainReasons(factors: Factor[]): string {
+  const known = factors.filter((f) => f.points !== null);
+  const full = known.reduce((n, f) => n + f.weight, 0);
+  const top = known
+    .filter((f) => f.points! / ((100 * f.weight) / full) >= 0.55)
+    .sort((a, b) => b.points! - a.points!)
+    .slice(0, 2)
+    .map((f) => REASONS[f.key]);
+  return top.length ? `Mostly because of ${top.join(" and ")}.` : "Nothing we check stands out here.";
+}
+
+/** The one answer the page opens with. The reasons are one press away. */
+function Verdict({ p }: { p: Property }) {
   const e = p.exposure;
-  const known = e.factors.filter((f) => f.points !== null);
+  if (e.value === null) {
+    return (
+      <section className="card verdict" aria-labelledby="verdict-h">
+        <h2 id="verdict-h">Long-term exposure not known</h2>
+        <p>{e.why_not}</p>
+      </section>
+    );
+  }
   return (
-    <section className="card exposure" aria-labelledby="exposure-h">
-      <h2 id="exposure-h">Long-term exposure <KindTag kind="estimated" /></h2>
-      {e.value === null ? (
-        <p className="exposure-none">{e.why_not}</p>
-      ) : (
-        <div className="exposure-main">
-          <div className="dial" style={{ ["--at" as string]: `${e.value * 1.8}deg` }} role="img" aria-label={`${e.value} out of 100, ${e.band} exposure`}>
-            <div className="dial-arc" />
-            <div className="dial-text"><strong>{e.value}</strong><span>out of 100</span></div>
-          </div>
-          <div>
-            <p className="exposure-band">{e.band}</p>
-            <p className="muted">Confidence: <strong>{e.confidence}</strong><br />{Math.round(e.coverage * 100)}% of the inputs known</p>
-          </div>
+    <section className="card verdict" aria-labelledby="verdict-h">
+      <div className="verdict-main">
+        <div className="dial" style={{ ["--at" as string]: `${e.value * 1.8}deg` }} role="img" aria-label={`${e.value} out of 100, ${e.band} exposure`}>
+          <div className="dial-arc" />
+          <div className="dial-text"><strong>{e.value}</strong><span>out of 100</span></div>
         </div>
-      )}
-      <ul className="factor-list">
-        {[...known, ...e.factors.filter((f) => f.points === null)].map((f) => (
-          <li key={f.key}>
-            <span>{f.label}</span>
-            <span className="factor-points">{f.points === null ? "Not known" : e.value === null ? "" : `+${Math.round(f.points)}`}</span>
-            {e.value !== null && <span className="factor-bar" aria-hidden="true"><i style={{ width: `${f.points ?? 0}%` }} /></span>}
-            <span className="muted small">{f.because}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="muted small">A ranking from expert weights, not a chance of flooding. It has not been tested against real losses.</p>
+        <div>
+          <h2 id="verdict-h">{e.band} flood exposure</h2>
+          <p className="verdict-why">{mainReasons(e.factors)}</p>
+          <p className="muted small"><KindTag kind="estimated" /> A ranking, not a chance of flooding. Confidence: {e.confidence?.toLowerCase()}.</p>
+        </div>
+      </div>
+      <details className="fold">
+        <summary>Why this score?</summary>
+        <ul className="factor-list">
+          {[...e.factors].sort((x, y) => (y.points ?? -1) - (x.points ?? -1)).map((f) => (
+            <li key={f.key}>
+              <span>{f.label}</span>
+              <span className="factor-points">{f.points === null ? "Not known" : `+${Math.round(f.points)}`}</span>
+              <span className="factor-bar" aria-hidden="true"><i style={{ width: `${f.points ?? 0}%` }} /></span>
+              <span className="muted small">{f.because}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
     </section>
+  );
+}
+
+function Fold({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return <details className="fold" open={open}><summary>{title}</summary><div className="fold-body">{children}</div></details>;
+}
+
+function Details({ p }: { p: Property }) {
+  return (
+    <>
+      <Fold title="In plain words" open><ul className="plain-list">{p.summary.map((s) => <li key={s}>{s}</li>)}</ul></Fold>
+      <Fold title="Other kinds of flooding"><Other p={p} /></Fold>
+      <Fold title="Nearby river gauges"><Gauges layer={p.layers.gauges} /></Fold>
+      <Fold title="Ground, soil and water"><Ground p={p} /></Fold>
+      <Fold title="Sources and how the score is made"><Sources p={p} /></Fold>
+    </>
   );
 }
 
@@ -178,17 +209,10 @@ function ZoneCard({ p }: { p: Property }) {
   const l = p.layers.fema_zone;
   const z = l.data;
   return (
-    <Fact title="FEMA flood zone" tag={<KindTag kind="official" />}>
-      {z ? (
-        <>
-          <p className="fact-big">Zone {z.zone}</p>
-          <p>{p.zone_meaning}{z.subtype ? `. ${z.subtype[0].toUpperCase()}${z.subtype.slice(1).toLowerCase()}` : ""}.</p>
-          {p.flood_depth && (
-            <p>FEMA's 1% flood: {p.flood_depth.feet > 0 ? <strong>about {p.flood_depth.feet} ft deep here</strong> : "the ground is at or above that level"}.</p>
-          )}
-        </>
-      ) : <p className="fact-big">Not known</p>}
-      {l.note && <p className="muted small">{l.note} <a href={l.url}>Open the FEMA map</a></p>}
+    <Fact title="FEMA zone" tag={<KindTag kind="official" />}>
+      <p className="fact-big">{z ? `Zone ${z.zone}` : "Not known"}</p>
+      {z && <p>{p.zone_meaning}{p.flood_depth && p.flood_depth.feet > 0 && <>, about <strong>{p.flood_depth.feet} ft</strong> deep in FEMA's 1% flood</>}</p>}
+      {l.note && <p className="muted small">{z ? "From a 2022 copy." : ""} <a href={l.url}>Check the current FEMA map</a></p>}
     </Fact>
   );
 }
@@ -200,50 +224,38 @@ function NowCard({ p }: { p: Property }) {
   return (
     <Fact title="Right now" tag={<KindTag kind="observed" />}>
       <p className="fact-big">{!active ? "Alerts not known" : active.length ? [...new Set(active.map((a) => a.event))].join(", ") : "No flood alerts"}</p>
-      {!active && <p>Check <a href="https://www.weather.gov">weather.gov</a>.</p>}
-      {g?.stage && <p>{g.name}, {g.distance_mi} mi away: <strong>{STAGE_WORDS[g.stage].toLowerCase()}</strong>.</p>}
-      {alerts.fetched_at && <p className="muted small">National Weather Service, {when(alerts.fetched_at)}</p>}
+      {!active && <p>Check <a href="https://www.weather.gov">weather.gov</a></p>}
+      {g?.stage && <p>Nearest river gauge: {STAGE_WORDS[g.stage].toLowerCase()}</p>}
     </Fact>
   );
 }
 
 function WeekCard({ p, week }: { p: Property; week: AsyncState<ExploreResult> }) {
   const w = week.status === "ready" ? week.data : null;
-  const peak = w ? Math.max(...w.days.map((d) => d.p2 ?? 0)) : 0;
   return (
     <Fact title="Next 7 days" tag={<KindTag kind="forecast" />}>
       {week.status === "loading" && <p className="muted">Loading the river forecast…</p>}
-      {week.status === "error" && <p>No river forecast here right now.</p>}
+      {(week.status === "error" || (w && !isRiskLevel(w.highest_level))) && <p className="fact-big">Not known</p>}
       {w && isRiskLevel(w.highest_level) && (
         <>
           <p className="fact-big"><LevelBadge level={w.highest_level} /></p>
-          <p>
-            Nearest modelled river: at most <strong>{Math.round(peak * 100)}%</strong> of forecasts reach a normal flood
-            {w.highest_level !== "Low" && w.highest_level_date ? ` (${dayLabel(w.highest_level_date)})` : ""}.
-          </p>
-          <p className="muted small">About the river, not this building. <a href={href.explore(p.lat, p.lon)}>See the forecast</a></p>
+          <p>For the nearest river, not this building. <a href={href.explore(p.lat, p.lon)}>See the forecast</a></p>
         </>
       )}
     </Fact>
   );
 }
 
-function Plain({ p }: { p: Property }) {
+function Other({ p }: { p: Property }) {
   return (
-    <div className="two-col">
-      <div>
-        <h3>What the data says</h3>
-        <ul className="plain-list">{p.summary.map((s) => <li key={s}>{s}</li>)}</ul>
-      </div>
-      <div>
-        <h3>Other kinds of flooding <KindTag kind="estimated" /></h3>
-        <dl className="facts-list">
-          {p.estimates.map((e) => (
-            <div key={e.key}><dt>{e.label}</dt><dd><strong>{e.level ? `${e.level} exposure` : "Not known"}</strong><br /><span className="muted small">{e.basis}</span></dd></div>
-          ))}
-        </dl>
-      </div>
-    </div>
+    <>
+      <p className="muted small"><KindTag kind="estimated" /> Rough screens, not measurements.</p>
+      <dl className="facts-list">
+        {p.estimates.map((e) => (
+          <div key={e.key}><dt>{e.label}</dt><dd><strong>{e.level ? `${e.level} exposure` : "Not known"}</strong><br /><span className="muted small">{e.basis}</span></dd></div>
+        ))}
+      </dl>
+    </>
   );
 }
 
@@ -263,7 +275,7 @@ function Past({ p }: { p: Property }) {
         {!events ? <Missing layer={disasters} /> : events.length === 0 ? <p>None on record.</p> : (
           <>
             <p><strong>{events.length}</strong> on record. The latest:</p>
-            <ol className="event-list">{events.slice(0, 5).map((e) => <li key={e.number}><time dateTime={e.date}>{day(e.date)}</time> {e.title}</li>)}</ol>
+            <ol className="event-list">{events.slice(0, 3).map((e) => <li key={e.number}><time dateTime={e.date}>{day(e.date)}</time> {e.title}</li>)}</ol>
           </>
         )}
         <p className="muted small">Declared for the whole county, so this property may not have been affected.</p>

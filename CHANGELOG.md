@@ -33,6 +33,9 @@ All notable changes to this project. The format follows
   Layer 2. Run `python -m app.showcase` to place them.
 
 ### Changed
+- Calmer pages: Property check opens with one answer and three facts, with the reasons, sources and
+  technical data one press away. Live monitor lists only rivers near or above flood stage. The menu
+  has four places; trips open from My alerts and How it works from the footer.
 - Risk levels renamed: **Watch is now Elevated and Warning is now High**. Low and Severe stay.
   Watch and Warning are official National Weather Service terms. The rules and thresholds are
   the same. Migration 0006 renames the saved levels, so nobody gets a repeat alert, and buttons

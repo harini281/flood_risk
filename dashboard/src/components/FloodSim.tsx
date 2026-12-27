@@ -78,11 +78,15 @@ export function FloodSim({ lat, lon, femaDepth, load = loadTerrain }: {
           </button>
         )}
         <p role="status"><strong>{share}%</strong> of the ground shown is lower than this water level.</p>
-        <p className="muted small">
-          A what-if picture, not a forecast. The water is flat and ignores levees, walls, drains and how a flood would reach
-          this spot. The model is {across} miles across{stretch && stretch > 1 ? `, with heights stretched ${stretch} times` : ""}.
-          Ground: Terrain Tiles (Mapzen, AWS Open Data).
-        </p>
+        <p className="muted small">A what-if picture, not a forecast.</p>
+        <details className="sim-more">
+          <summary>What this leaves out</summary>
+          <p className="muted small">
+            The water is flat and ignores levees, walls, drains and how a flood would reach this spot. The model is {across} miles
+            across{stretch && stretch > 1 ? `, with heights stretched ${stretch} times` : ""}. Ground: Terrain Tiles (Mapzen, AWS
+            Open Data).
+          </p>
+        </details>
       </div>
     </div>
   );

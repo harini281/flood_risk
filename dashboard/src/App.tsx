@@ -53,14 +53,13 @@ export default function App() {
   );
 }
 
-/** The places everyone can go, in this order, with the same names everywhere. */
+/** Four places, so a first visit is an easy choice. Trips opens from My alerts, How it works from
+    the footer. The places everyone can go, in this order, with the same names everywhere. */
 export const NAV: { label: Key; to: string; pages: Route["page"][] }[] = [
   { label: "nav.home", to: href.home, pages: ["home", "map", "command", "map3d", "location", "explore", "report"] },
   { label: "nav.property", to: href.propertySearch, pages: ["property"] },
   { label: "nav.monitor", to: href.monitor, pages: ["monitor"] },
-  { label: "nav.alerts", to: href.places, pages: ["places", "telegram", "demo-warnings"] },
-  { label: "nav.trips", to: href.trips, pages: ["trips", "trip", "trip-report", "shared-trip"] },
-  { label: "nav.how", to: href.about, pages: ["about", "transparency", "replay"] },
+  { label: "nav.alerts", to: href.places, pages: ["places", "telegram", "demo-warnings", "trips", "trip", "trip-report", "shared-trip"] },
 ];
 
 function Shell() {
@@ -110,7 +109,7 @@ function Shell() {
           <strong>{OFFICIAL_WARNINGS}.</strong> {t("footer.prototype")}
         </p>
         <nav aria-label="Footer" className="footer-links">
-          <a href={href.about}>{t("footer.about")}</a>
+          <a href={href.about}>{t("nav.how")}</a>
           <a href={href.privacy}>{t("footer.privacy")}</a>
         </nav>
       </footer>

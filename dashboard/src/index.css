@@ -4023,23 +4023,69 @@ html {
   display: block;
 }
 
-.property-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 1rem;
+.verdict {
   margin: 1rem 0;
+  padding: 1.25rem 1.5rem 0.5rem;
 }
 
-.property-top .card {
+.verdict h2 {
   margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.verdict-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.verdict-main > div:last-child {
+  flex: 1 1 16rem;
+}
+
+.verdict-main p {
+  margin: 0.35rem 0 0;
+}
+
+.verdict-why {
+  font-size: 1.15rem;
+}
+
+.fold {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.fold summary,
+.sim-more summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--link);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fold-body {
+  padding-bottom: 0.5rem;
+}
+
+.tab-panel > .fold:first-child {
+  margin-top: 0;
+  border-top: 0;
 }
 
 .property-facts {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+  margin-bottom: 1rem;
 }
 
-.exposure h2,
+.property-facts .card {
+  margin: 0;
+}
+
 .fact h2,
 .monitor-grid h2 {
   margin: 0 0 0.4rem;
@@ -4052,22 +4098,6 @@ html {
 
 .fact .fact-big {
   font-size: 1.35rem;
-  font-weight: 700;
-}
-
-.exposure-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.exposure-main p {
-  margin: 0;
-}
-
-.exposure-band {
-  font-size: 1.6rem;
   font-weight: 700;
 }
 
@@ -4311,7 +4341,7 @@ html {
 }
 
 @media (max-width: 800px) {
-  .property-top,
+  .property-facts,
   .sim,
   .two-col,
   .monitor-grid {
@@ -4320,5 +4350,48 @@ html {
 
   .sim-view {
     height: 17rem;
+  }
+}
+
+.river-stages,
+.normal-rivers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.river-stages li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 1rem;
+  margin-bottom: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border-left: 5px solid var(--risk-watch);
+  border-radius: 0.4rem;
+  background: var(--subtle);
+}
+
+.river-stages .stage-minor,
+.river-stages .stage-moderate {
+  border-left-color: var(--risk-warning);
+}
+
+.river-stages .stage-major {
+  border-left-color: var(--risk-severe);
+}
+
+.normal-rivers {
+  columns: 2 13rem;
+  padding-bottom: 0.75rem;
+}
+
+.normal-rivers li {
+  padding: 0.2rem 0;
+  break-inside: avoid;
+}
+
+@media print {
+  .fold > :not(summary) {
+    display: block;
   }
 }

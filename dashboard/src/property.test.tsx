@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FloodSim } from "./components/FloodSim";
 import { MonitorBody, sceneLevel } from "./pages/MonitorPage";
-import { AddressSearch, ProfileBody } from "./pages/PropertyPage";
+import { AddressSearch, mainReasons, ProfileBody } from "./pages/PropertyPage";
 import { byUrgency, countEvents, day, type FloodAlert, type Monitor, type Property } from "./property";
 import { href, parseRoute } from "./router";
 import { decode, shareUnder, worldPixel } from "./scene/terrain";
@@ -24,6 +24,11 @@ describe("property profile", () => {
     expect(screen.getAllByText("Official").length).toBeGreaterThan(0);
   });
 
+  it("says the main reasons in one sentence, and only ones that really add to the score", () => {
+    expect(mainReasons(p.exposure.factors)).toBe("Mostly because of its FEMA flood zone and low ground.");
+    expect(mainReasons(p.exposure.factors.map((f) => ({ ...f, points: 1 })))).toBe("Nothing we check stands out here.");
+  });
+
   it("without a score says why and never shows a zero", () => {
     const none = { ...p, exposure: { ...p.exposure, value: null, band: null, confidence: null, why_not: "No score: the zone is not known." } } as Property;
     render(<ProfileBody p={none} week={loading} />);
@@ -41,8 +46,9 @@ describe("property profile", () => {
 
   it("lists every source with its kind", () => {
     render(<ProfileBody p={p} week={loading} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Sources" }));
-    expect(screen.getAllByRole("row")).toHaveLength(Object.keys(p.layers).length + 1);
+    fireEvent.click(screen.getByRole("tab", { name: "Details" }));
+    fireEvent.click(screen.getByText("Sources and how the score is made"));
+    expect(screen.getAllByRole("row", { hidden: true })).toHaveLength(Object.keys(p.layers).length + 1);
   });
 });
 
@@ -104,6 +110,14 @@ describe("live monitor", () => {
     expect(screen.getByText(/did not answer/)).toBeTruthy();
     rerender(<MonitorBody m={{ ...m, alerts: [] }} />);
     expect(screen.getByText(/No flood alerts in the United States/)).toBeTruthy();
+  });
+  it("shows only rivers near or above flood stage, and never counts a silent gauge as normal", () => {
+    const g = p.layers.gauges.data!.gauges[0];
+    const river = (name: string, stage: "minor" | "no_flooding") => ({ name, failed: false, gauge: { ...g, stage } });
+    render(<MonitorBody m={{ ...m, rivers: [river("Calm", "no_flooding"), river("Fargo", "minor"), { name: "Silent", failed: true, gauge: null }] }} />);
+    expect(screen.getByText("Minor flooding")).toBeTruthy();
+    expect(screen.getByText("1 other river is below flood stage")).toBeTruthy();
+    expect(screen.getByText("No reading: Silent.")).toBeTruthy();
   });
   it("sets the backdrop from measured stages", () => {
     const g = p.layers.gauges.data!.gauges[0];

@@ -205,12 +205,12 @@ describe("accessibility (axe-core)", () => {
 });
 
 describe("footer", () => {
-  it("links About to How it works, not the old landing page", async () => {
+  it("links to How it works, not the old landing page", async () => {
     window.location.hash = "#/privacy";
     render(<App />);
     await screen.findByRole("heading", { level: 1, name: /Privacy/ }, { timeout: 8000 });
     const about = screen.getByRole("contentinfo").querySelector("a[href='#/about']");
-    expect(about?.textContent).toBe("About");
+    expect(about?.textContent).toBe("How it works");
     expect(screen.getByRole("contentinfo").querySelector("a[href='#/welcome']")).toBeNull();
   });
 });

@@ -20,7 +20,8 @@ export function PlacesPage() {
         title: "My alerts",
         text: "Save the places you care about, such as home, work or family, and get a Telegram message when a river near them may flood. You get another message when it is back to normal.",
         example: (
-          <pre className="message-sample">{`\u25c6 Flood alert for Home (your saved place)
+          <>
+            <pre className="message-sample">{`\u25c6 Flood alert for Home (your saved place)
 Level: High, get ready
 Date: Friday
 
@@ -28,6 +29,10 @@ A flood is likely: most forecasts put the river above a flood seen about every 2
 What to do: pack essentials, move valuables up and be ready to leave.
 
 ${OFFICIAL_WARNINGS}.`}</pre>
+            <p>
+              Going somewhere? <a href={href.trips}>Check a trip</a>
+            </p>
+          </>
         ),
       }}
     >
@@ -66,6 +71,9 @@ function Places() {
       <SceneBand level={worst} title="My alerts" lead="Your saved places and the highest flood risk forecast for each in the next 7 days.">
         <a className="button button-secondary" href={href.telegram}>
           Telegram settings
+        </a>
+        <a className="button button-secondary" href={href.trips}>
+          Check a trip
         </a>
       </SceneBand>
       {problem && <p role="alert" className="notice notice-error">{problem}</p>}
