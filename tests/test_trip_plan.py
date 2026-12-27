@@ -129,14 +129,14 @@ def test_crossings_are_capped_and_kept_in_route_order():
 
 
 def test_best_day_is_the_lowest_worst_level_earliest_first():
-    levels = {"2027-01-10": "Warning", "2027-01-11": "Watch", "2027-01-12": "Watch", "2027-01-13": "Severe"}
-    assert best_day(levels) == {"date": "2027-01-11", "level": "Watch"}
+    levels = {"2027-01-10": "High", "2027-01-11": "Elevated", "2027-01-12": "Elevated", "2027-01-13": "Severe"}
+    assert best_day(levels) == {"date": "2027-01-11", "level": "Elevated"}
     assert worst_day(levels) == {"date": "2027-01-13", "level": "Severe"}
 
 
 def test_days_without_a_forecast_are_never_the_best_day():
-    levels = {"2027-01-10": "Warning", "2027-01-11": None}
-    assert best_day(levels) == {"date": "2027-01-10", "level": "Warning"}
+    levels = {"2027-01-10": "High", "2027-01-11": None}
+    assert best_day(levels) == {"date": "2027-01-10", "level": "High"}
     assert best_day({"2027-01-10": None}) is None and worst_day({}) is None
 
 
@@ -173,7 +173,7 @@ def mocked_route(monkeypatch):
 
     async def fake_risk(db, lat, lon):
         calls["risk"] += 1
-        levels = ["Low", "Watch", "Low", "Low", "Low", "Low", "Low"] if lat == 7.025 else ["Low", "Low", "Warning", "Low", "Low", "Low", "Low"]
+        levels = ["Low", "Elevated", "Low", "Low", "Low", "Low", "Low"] if lat == 7.025 else ["Low", "Low", "High", "Low", "Low", "Low", "Low"]
         return {"days": _risk_days(TODAY, levels), "flood_levels": {"2": 100.0, "5": 150.0, "20": 200.0}}
 
     async def fake_history(db, lat, lon):
@@ -188,7 +188,7 @@ def mocked_route(monkeypatch):
 
 def _trip(start: date, end: date, **extra) -> tuple[Trip, list[TripStop]]:
     trip = Trip(id=1, user_id=1, name="Hill country", start_date=start, end_date=end, travel_mode="car",
-                travelers=["adults"], alert_level="Warning", regular=False, **extra)
+                travelers=["adults"], alert_level="High", regular=False, **extra)
     stops = [
         TripStop(id=i, trip_id=1, position=i, name=n, lat=la, lon=lo, arrive=start, leave=end,
                  river_lat=la, river_lon=lo, river_candidates=[])
@@ -205,8 +205,8 @@ async def test_days_in_the_forecast_get_levels_best_day_and_worst_day(mocked_rou
     assert out["complete"] is True and out["unchecked_count"] == 0 and out["failed_count"] == 0
     assert out["forecast_days"] == [(TODAY + timedelta(days=i)).isoformat() for i in range(4)]
     assert out["day_levels"] == {
-        "2027-01-10": "Low", "2027-01-11": "Watch", "2027-01-12": "Warning", "2027-01-13": "Low"}
-    assert out["worst"] == {"date": "2027-01-12", "level": "Warning"}
+        "2027-01-10": "Low", "2027-01-11": "Elevated", "2027-01-12": "High", "2027-01-13": "Low"}
+    assert out["worst"] == {"date": "2027-01-12", "level": "High"}
     assert out["best_day"] == {"date": "2027-01-10", "level": "Low"}
     assert out["crossings"][0]["name"] == "River at km 30 from Colombo"
     assert out["days_beyond_forecast"] == 0 and out["history_title"] is None
@@ -265,7 +265,7 @@ async def test_long_routes_are_refused_before_any_lookup(session_factory):
 
 
 def test_checklist_follows_mode_and_people_and_is_marked_draft():
-    data = trip_checklist.build("Warning", "walking", ["children", "pets"])
+    data = trip_checklist.build("High", "walking", ["children", "pets"])
     assert data["reviewed"] is False and data["label"] == "Draft, waiting for expert review"
     titles = [s["title"] for s in data["sections"]]
     assert titles == ["For everyone", "For how you travel", "For children", "For pets"]
@@ -290,18 +290,18 @@ def test_trip_alerts_start_when_the_forecast_reaches_the_trip_and_stop_after_it(
 
 
 def test_levels_below_the_chosen_warning_level_count_as_low():
-    assert at_or_above("Watch", "Warning") == "Low"
-    assert at_or_above("Warning", "Warning") == "Warning"
-    assert at_or_above("Severe", "Watch") == "Severe"
-    assert at_or_above(None, "Watch") == "Low"
+    assert at_or_above("Elevated", "High") == "Low"
+    assert at_or_above("High", "High") == "High"
+    assert at_or_above("Severe", "Elevated") == "Severe"
+    assert at_or_above(None, "Elevated") == "Low"
 
 
 def test_route_highest_uses_the_threshold_and_the_earliest_day():
-    days = _risk_days(TODAY, ["Watch", "Warning", "Warning"])
+    days = _risk_days(TODAY, ["Elevated", "High", "High"])
     window = [d["date"] for d in days]
-    pick = trip_alert_service.route_highest([(CROSSINGS[1], days), (CROSSINGS[0], days)], window, "Warning")
-    assert (pick["level"], pick["date"], pick["crossing"]["km"]) == ("Warning", "2027-01-11", 30.0)
-    assert trip_alert_service.route_highest([(CROSSINGS[0], days[:1])], window, "Warning")["level"] == "Low"
+    pick = trip_alert_service.route_highest([(CROSSINGS[1], days), (CROSSINGS[0], days)], window, "High")
+    assert (pick["level"], pick["date"], pick["crossing"]["km"]) == ("High", "2027-01-11", 30.0)
+    assert trip_alert_service.route_highest([(CROSSINGS[0], days[:1])], window, "High")["level"] == "Low"
 
 
 @pytest_asyncio.fixture
@@ -311,7 +311,7 @@ async def plan_alert_trip(session_factory):
         s.add(user)
         await s.flush()
         trip = Trip(user_id=user.id, name="Hill country", alerts_enabled=True, start_date=TODAY,
-                    end_date=TODAY + timedelta(days=2), travel_mode="car", travelers=[], alert_level="Warning")
+                    end_date=TODAY + timedelta(days=2), travel_mode="car", travelers=[], alert_level="High")
         s.add(trip)
         await s.flush()
         for i, (n, (la, lo)) in enumerate([("Colombo", COLOMBO), ("Kandy", KANDY)], start=1):
@@ -340,21 +340,21 @@ async def _plan_check(session_factory, monkeypatch, levels: list[str], today: da
 
 @pytest.mark.asyncio
 async def test_plan_trip_alert_starts_with_the_trip_name_and_follows_the_rules(session_factory, monkeypatch, plan_alert_trip):
-    summary, texts = await _plan_check(session_factory, monkeypatch, ["Warning"] * 7, TODAY)
+    summary, texts = await _plan_check(session_factory, monkeypatch, ["High"] * 7, TODAY)
     assert summary["trip_alerts_sent"] == 1
     assert texts[0].startswith("Trip: Hill country\n")
     assert "km 30" in texts[0] and "Disaster Management Centre (DMC)" in texts[0]
-    for item in trip_checklist.build("Warning", "car", [])["sections"][0]["items"]:
+    for item in trip_checklist.build("High", "car", [])["sections"][0]["items"]:
         assert item not in texts[0]  # the draft checklist is never sent
-    _, texts = await _plan_check(session_factory, monkeypatch, ["Warning"] * 7, TODAY)
+    _, texts = await _plan_check(session_factory, monkeypatch, ["High"] * 7, TODAY)
     assert texts == []  # no repeat
-    summary, texts = await _plan_check(session_factory, monkeypatch, ["Watch"] * 7, TODAY)
-    assert summary["trip_all_clears_sent"] == 1 and texts[0].startswith("Trip: Hill country")  # below Warning
+    summary, texts = await _plan_check(session_factory, monkeypatch, ["Elevated"] * 7, TODAY)
+    assert summary["trip_all_clears_sent"] == 1 and texts[0].startswith("Trip: Hill country")  # below High
 
 
 @pytest.mark.asyncio
 async def test_plan_trip_below_its_warning_level_sends_nothing(session_factory, monkeypatch, plan_alert_trip):
-    summary, texts = await _plan_check(session_factory, monkeypatch, ["Watch"] * 7, TODAY)
+    summary, texts = await _plan_check(session_factory, monkeypatch, ["Elevated"] * 7, TODAY)
     assert texts == [] and summary["trip_alerts_sent"] == 0
 
 
@@ -370,7 +370,7 @@ async def test_plan_trip_alerts_switch_off_after_the_trip(session_factory, monke
 
 @pytest.mark.asyncio
 async def test_no_all_clear_while_rivers_on_the_route_are_unchecked(session_factory, monkeypatch, plan_alert_trip):
-    summary, texts = await _plan_check(session_factory, monkeypatch, ["Warning"] * 7, TODAY)
+    summary, texts = await _plan_check(session_factory, monkeypatch, ["High"] * 7, TODAY)
     assert summary["trip_alerts_sent"] == 1
     summary, texts = await _plan_check(session_factory, monkeypatch, ["Low"] * 7, TODAY, unchecked=2)
     assert texts == [] and summary["trip_all_clears_sent"] == 0
@@ -558,13 +558,13 @@ async def test_a_higher_level_still_shows_when_some_rivers_are_unchecked(monkeyp
                 "label": ROUTE_LABEL, "source": "road", "note": None, "attribution": "x", "path": []}
 
     async def fake_risk(db, lat, lon):
-        return {"days": _risk_days(TODAY, ["Low", "Warning", "Low", "Low", "Low", "Low", "Low"])}
+        return {"days": _risk_days(TODAY, ["Low", "High", "Low", "Low", "Low", "Low", "Low"])}
 
     monkeypatch.setattr(trip_plan, "route_crossings", fake_route)
     monkeypatch.setattr(trip_data, "cell_risk", fake_risk)
     trip, stops = _trip(TODAY, TODAY + timedelta(days=2))
     out = await trip_plan.plan_outlook(None, trip, stops, TODAY)
-    assert out["worst"] == {"date": "2027-01-11", "level": "Warning"} and out["complete"] is False
+    assert out["worst"] == {"date": "2027-01-11", "level": "High"} and out["complete"] is False
 
 
 # --- API: planner trips and share links -------------------------------------------------
@@ -588,7 +588,7 @@ def _plan_body(**extra) -> dict:
         "end_date": (start + timedelta(days=2)).isoformat(),
         "travel_mode": "bus_train",
         "travelers": ["adults", "older"],
-        "alert_level": "Warning",
+        "alert_level": "High",
         **extra,
     }
 

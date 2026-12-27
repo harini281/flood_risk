@@ -89,7 +89,7 @@ describe("theme file", () => {
       ]);
       const d = DONUT[scheme];
       expect([d.alert, d.all_clear, d.test, d.failed]).toEqual([v["donut-alert"], v["donut-all-clear"], v["donut-test"], v["donut-failed"]]);
-      expect([COLOURS.Low, COLOURS.Watch, COLOURS.Warning, COLOURS.Severe, COLOURS.unknown]).toEqual([
+      expect([COLOURS.Low, COLOURS.Elevated, COLOURS.High, COLOURS.Severe, COLOURS.unknown]).toEqual([
         v["risk-low"], v["risk-watch"], v["risk-warning"], v["risk-severe"], v["risk-unknown"],
       ]);
     }

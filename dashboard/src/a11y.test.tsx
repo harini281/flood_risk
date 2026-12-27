@@ -22,7 +22,7 @@ const days = [0, 1, 2, 3, 4, 5, 6].map((i) => ({
   p2: i === 2 ? 0.7 : 0.1,
   p5: i === 2 ? 0.2 : 0,
   p20: 0,
-  level: i === 2 ? "Warning" : "Low",
+  level: i === 2 ? "High" : "Low",
   closest_approach_pct: 90,
   discharge: { mean: 400 + i * 10, max: 600, p25: 350, p75: 450 },
 }));
@@ -45,7 +45,7 @@ const place = (id: number, name: string, level: string) => ({
   peak_pct_2y: 104,
 });
 const detail = {
-  ...place(1, "Kelani Ganga at Kaduwela", "Warning"),
+  ...place(1, "Kelani Ganga at Kaduwela", "High"),
   flood_levels: { level_2y: 475, level_5y: 607, level_20y: 777 },
   days,
   series: {
@@ -65,7 +65,7 @@ const ROUTES: Record<string, unknown> = {
   "/auth/me": { user: null },
   "/auth/config": { telegram_login: false, telegram_bot: null },
   "/public/brand": { name: "Flood Intelligence", logo_url: "", primary_colour: "#1f8fb3", contact: "" },
-  "/public/locations": [place(1, "Kelani Ganga at Kaduwela", "Warning"), place(2, "Rhine at Dusseldorf", "Low")],
+  "/public/locations": [place(1, "Kelani Ganga at Kaduwela", "High"), place(2, "Rhine at Dusseldorf", "Low")],
   "/public/locations/1": detail,
   "/public/overview": {
     last_updated: new Date().toISOString(),
@@ -82,7 +82,7 @@ const ROUTES: Record<string, unknown> = {
     regular: false,
     travel_mode: "car",
     travelers: ["adults", "children"],
-    alert_level: "Warning",
+    alert_level: "High",
     places: [
       { name: "Colombo", region: "Western", country: "Sri Lanka", lat: 6.93, lon: 79.85 },
       { name: "Kandy", region: "Central", country: "Sri Lanka", lat: 7.29, lon: 80.63 },
@@ -99,14 +99,14 @@ const ROUTES: Record<string, unknown> = {
           mean_discharge_m3s: 120,
           km: 25,
           name: "River at km 25 from Colombo",
-          days: { [iso(0)]: "Low", [iso(1)]: "Watch", [iso(2)]: "Low" },
+          days: { [iso(0)]: "Low", [iso(1)]: "Elevated", [iso(2)]: "Low" },
           history: null,
           error: null,
         },
       ],
       error: null,
-      day_levels: { [iso(0)]: "Low", [iso(1)]: "Watch", [iso(2)]: "Low" },
-      worst: { date: iso(1), level: "Watch" },
+      day_levels: { [iso(0)]: "Low", [iso(1)]: "Elevated", [iso(2)]: "Low" },
+      worst: { date: iso(1), level: "Elevated" },
       best_day: { date: iso(0), level: "Low" },
       history_title: null,
       history_note: null,
@@ -114,7 +114,7 @@ const ROUTES: Record<string, unknown> = {
     checklist: {
       reviewed: false,
       label: "Draft, waiting for expert review",
-      level: "Watch",
+      level: "Elevated",
       sections: [{ title: "For everyone", items: ["Check official warnings before you leave."] }],
     },
     official_line: "Follow official warnings from your national disaster authority",
@@ -155,7 +155,7 @@ const PAGES: [string, string][] = [
   ["#/report", "Flood situation report"],
   ["#/replay", "Historical replay"],
   ["#/transparency", "Model Transparency"],
-  ["#/about", "From a rain cloud to a warning on your phone"],
+  ["#/about", "From a rain cloud to an alert on your phone"],
   ["#/shared/abcdefghijklmnop", "Hill country"],
   ["#/shared/abcdefghijklmnop/report", "Trip report: Hill country"],
   ["#/privacy", "Privacy"],

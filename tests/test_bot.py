@@ -56,7 +56,7 @@ async def places(session_factory) -> dict[str, int]:
             session.add(loc)
             await session.flush()
             ids[name] = loc.id
-        session.add(LocationRisk(location_id=ids["Riverton"], level="Warning", risk_date=date(2026, 12, 21),
+        session.add(LocationRisk(location_id=ids["Riverton"], level="High", risk_date=date(2026, 12, 21),
                                  scored_at=utcnow()))
         await session.commit()
     return ids
@@ -211,7 +211,7 @@ async def test_status_shows_level_and_date_for_followed_places(session_factory, 
     await _say(session_factory, f"/subscribe {places['Riverton']}")
     await _say(session_factory, f"/subscribe {places['Lakeside']}")
     reply = await _say(session_factory, "/status")
-    assert "Riverton: Warning (on 2026-12-21" in reply
+    assert "Riverton: High (on 2026-12-21" in reply
     assert "Lakeside: not scored yet" in reply
     assert "Follow official warnings" in reply
 
@@ -291,9 +291,9 @@ async def test_poll_once_answers_and_remembers_the_offset(session_factory, place
 
 def _all(language: str, hint: str | None, render: bool) -> list[str]:
     if render:  # the draft text itself, as a reviewer would see it
-        alerts = [render_alert(language, "Town", lvl, "2026-12-19", 0.6, 0.3, 120, hint) for lvl in ("Watch", "Warning", "Severe")]
+        alerts = [render_alert(language, "Town", lvl, "2026-12-19", 0.6, 0.3, 120, hint) for lvl in ("Elevated", "High", "Severe")]
         return [*alerts, render_all_clear(language, "Town", hint), render_test(language, "Town", hint)]
-    alerts = [build_alert_message("Town", lvl, "2026-12-19", 0.6, 0.3, 120, hint, language) for lvl in ("Watch", "Warning", "Severe")]
+    alerts = [build_alert_message("Town", lvl, "2026-12-19", 0.6, 0.3, 120, hint, language) for lvl in ("Elevated", "High", "Severe")]
     return [*alerts, build_all_clear_message("Town", hint, language), build_test_message("Town", hint, language)]
 
 
@@ -360,3 +360,11 @@ def test_translation_review_page_is_up_to_date():
     for language in LANGUAGES:
         for text in translations()[language]["strings"].values():
             assert text.replace("|", "\\|") in DOC.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("old", "new"), [("Watch", "Elevated"), ("Warning", "High")])
+def test_buttons_on_messages_from_before_the_rename_still_work(old, new):
+    from app.bot.commands import what_to_do
+
+    assert what_to_do(old) == what_to_do(new)
+    assert what_to_do(new).startswith(f"What to do at {new}:")

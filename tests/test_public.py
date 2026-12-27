@@ -219,7 +219,7 @@ async def test_public_stale_flag(client, session_factory, showcase, age_hours, s
             RiskSnapshot(
                 location_id=showcase,
                 computed_at=utcnow() - timedelta(hours=age_hours),
-                highest_level="Watch",
+                highest_level="Elevated",
                 highest_level_date=utcnow().date(),
                 level_2y=100.0,
                 level_5y=200.0,
@@ -231,7 +231,7 @@ async def test_public_stale_flag(client, session_factory, showcase, age_hours, s
     [row] = (await client.get("/public/locations")).json()
     detail = (await client.get(f"/public/locations/{showcase}")).json()
     assert row["stale"] is stale and detail["stale"] is stale
-    assert row["highest_level"] == "Watch"  # the last level is still shown, flagged
+    assert row["highest_level"] == "Elevated"  # the last level is still shown, flagged
 
 
 # --- rate limit and CORS -------------------------------------------------------------------
@@ -367,10 +367,10 @@ async def test_overview_gives_counts_and_check_status_only(client, session_facto
         await session.flush()
         now = utcnow()
         session.add_all([
-            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Watch", kind="alert", status="sent", sent_at=now),
+            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Elevated", kind="alert", status="sent", sent_at=now),
             AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Low", kind="all_clear", status="sent", sent_at=now),
-            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Watch", kind="alert", status="failed", sent_at=now),
-            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Watch", kind="alert", status="sent",
+            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Elevated", kind="alert", status="failed", sent_at=now),
+            AlertSent(subscriber_id=sub.id, location_id=loc.id, level="Elevated", kind="alert", status="sent",
                       sent_at=now - timedelta(days=9)),
             JobRun(job_name="scheduled_alert_check", status="success", started_at=now, finished_at=now),
         ])

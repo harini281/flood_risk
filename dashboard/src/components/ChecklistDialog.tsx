@@ -9,7 +9,7 @@ export function ChecklistDialog({ level, onClose }: { level: string; onClose: ()
   const [state] = useAsync(fetchChecklist, []);
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<Element | null>(typeof document !== "undefined" ? document.activeElement : null);
-  const lvl = isRiskLevel(level) ? level : "Watch";
+  const lvl = isRiskLevel(level) ? level : "Elevated";
 
   useEffect(() => {
     heading.current?.focus();

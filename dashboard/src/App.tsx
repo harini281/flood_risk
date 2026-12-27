@@ -148,7 +148,7 @@ function MainNav({ route, open, signedIn }: { route: Route; open: boolean; signe
   );
 }
 
-/** How many of the user's places, trip stops or location are at Watch or above. */
+/** How many of the user's places, trip stops or location are at Elevated or above. */
 function useWarningCount(signedIn: boolean): number {
   const [count, setCount] = useState(0);
   useEffect(() => {

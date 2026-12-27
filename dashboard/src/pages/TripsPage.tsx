@@ -36,9 +36,9 @@ function addDays(d: Date, n: number): Date {
 /** What signed-out visitors see: one example trip, clearly labelled. */
 export function ExampleTrip() {
   const days = ["Day 1", "Day 2", "Day 3"];
-  const rows: { river: string; levels: ("Low" | "Watch")[] }[] = [
+  const rows: { river: string; levels: ("Low" | "Elevated")[] }[] = [
     { river: "River at km 20 from Colombo", levels: ["Low", "Low", "Low"] },
-    { river: "River at km 65 from Colombo", levels: ["Low", "Watch", "Low"] },
+    { river: "River at km 65 from Colombo", levels: ["Low", "Elevated", "Low"] },
   ];
   return (
     <figure className="example-trip">
@@ -47,7 +47,7 @@ export function ExampleTrip() {
         get.
       </figcaption>
       <p className="trip-banner trip-banner-example">
-        Highest on this trip: <LevelBadge level="Watch" /> on Day 2, at the river at km 65.
+        Highest on this trip: <LevelBadge level="Elevated" /> on Day 2, at the river at km 65.
       </p>
       <p>
         <strong>Best day to travel:</strong> Day 1 (Low).
@@ -208,7 +208,7 @@ export function PlannerForm({ search = searchPlaces }: { search?: (q: string) =>
   const [end, setEnd] = useState(isoDay(addDays(today, 2)));
   const [mode, setMode] = useState<TravelMode>("car");
   const [travelers, setTravelers] = useState<Traveler[]>(["adults"]);
-  const [level, setLevel] = useState<AlertLevel>("Warning");
+  const [level, setLevel] = useState<AlertLevel>("High");
   const [regular, setRegular] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

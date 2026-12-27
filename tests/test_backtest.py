@@ -141,10 +141,10 @@ def test_missing_field_and_duplicate_ids_are_refused():
     [
         (0.0, "Low"),
         (100.0, "Low"),  # equal to the 2 year level is not above it
-        (100.1, "Watch"),
-        (150.0, "Watch"),
-        (150.1, "Warning"),
-        (200.0, "Warning"),
+        (100.1, "Elevated"),
+        (150.0, "Elevated"),
+        (150.1, "High"),
+        (200.0, "High"),
         (200.1, "Severe"),
         (None, None),
     ],
@@ -171,21 +171,21 @@ def test_window_is_the_events_start_to_end_inclusive():
 def test_flood_above_the_2_year_level_is_detected_on_the_right_day():
     flows = [20.0, LV[2] + 1, 20.0, LV[5] + 1, LV[20] + 1, 20.0]
     result = backtest_event(EVENT, (6.5, 80.5), *_history(_window(*flows)))
-    assert [d.level for d in result.days[:6]] == ["Low", "Watch", "Low", "Warning", "Severe", "Low"]
-    assert result.first_day("Watch") == date(2017, 5, 11)
-    assert result.first_day("Warning") == date(2017, 5, 13)
+    assert [d.level for d in result.days[:6]] == ["Low", "Elevated", "Low", "High", "Severe", "Low"]
+    assert result.first_day("Elevated") == date(2017, 5, 11)
+    assert result.first_day("High") == date(2017, 5, 13)
     assert result.first_day("Severe") == date(2017, 5, 14)
 
 
 def test_a_higher_level_also_counts_as_reaching_the_lower_ones():
     result = backtest_event(EVENT, (6.5, 80.5), *_history(_window(20.0, 20.0, LV[20] + 50)))
-    assert result.first_day("Watch") == result.first_day("Warning") == date(2017, 5, 12)
+    assert result.first_day("Elevated") == result.first_day("High") == date(2017, 5, 12)
 
 
 def test_levels_never_reached_and_peak_percentage():
     peak = round(LV[2] * 0.3, 1)
     result = backtest_event(EVENT, (6.5, 80.5), *_history(_window(10.0, peak, 12.0)))
-    assert result.first_day("Watch") is None
+    assert result.first_day("Elevated") is None
     assert (result.peak.day, result.peak.discharge) == (date(2017, 5, 11), peak)
     assert result.peak_pct_of_2y == pytest.approx(30.0, abs=0.1)
 
@@ -193,7 +193,7 @@ def test_levels_never_reached_and_peak_percentage():
 def test_days_without_data_have_no_level_and_are_skipped():
     result = backtest_event(EVENT, (6.5, 80.5), *_history(_window(None, LV[2] + 1)))
     assert result.days[0].level is None
-    assert result.first_day("Watch") == date(2017, 5, 11)
+    assert result.first_day("Elevated") == date(2017, 5, 11)
 
 
 def test_too_little_history_raises():
@@ -208,7 +208,7 @@ def test_negative_control_stays_low():
     result = backtest_event(CONTROL, (6.5, 80.5), *_history(_window(*flows)))
     assert result.stayed_low
     assert all(d.level == "Low" for d in result.days)
-    assert result.first_day("Watch") is None
+    assert result.first_day("Elevated") is None
     assert result.rise_ratio is None  # no flood dates to check
     assert "Negative control" in render_markdown([result])
     assert "stayed Low on every day" in render_markdown([result])
@@ -254,8 +254,8 @@ def test_results_markdown_has_one_summary_table_and_a_section_per_event():
     assert "| Event | River cell | 2 / 5 / 20 year levels (m³/s) |" in text
     assert "### Test Ganga near Testville" in text
     assert "### Other Ganga near Elsewhere" in text
-    assert "| Watch (above 2 year level) | 11 May 2017 |" in text
-    assert "| Warning (above 5 year level) | 11 May 2017 |" in text
+    assert "| Elevated (above 2 year level) | 11 May 2017 |" in text
+    assert "| High (above 5 year level) | 11 May 2017 |" in text
     assert text.count("| Severe (above 20 year level) | never reached |") == 2
     assert "no archived ensemble forecasts" in text
     assert "![Test floods: Test Ganga near Testville](backtest/test_may2017.png)" in text
@@ -321,12 +321,12 @@ def test_replay_export_rows_follow_the_backtest_levels():
         start=date(2020, 5, 1), end=date(2020, 5, 3), flood_periods=((date(2020, 5, 2), date(2020, 5, 2)),),
     )
     levels = {2: 100.0, 5: 200.0, 20: 300.0}
-    days = [DayResult(date(2020, 5, 1), 50.0, "Low"), DayResult(date(2020, 5, 2), 250.0, "Warning"), DayResult(date(2020, 5, 3), None, None)]
+    days = [DayResult(date(2020, 5, 1), 50.0, "Low"), DayResult(date(2020, 5, 2), 250.0, "High"), DayResult(date(2020, 5, 3), None, None)]
     r = EventResult(event, 1.0, 2.0, levels, 26, days, {date(2020, 5, 2): 80.0})
     p = replay_payload(r)
     assert p["label"] == LABEL == "REPLAY: historical model data"
-    assert [d["level"] for d in p["days"]] == ["Low", "Warning", None]
-    assert p["days"][1] == {"date": "2020-05-02", "discharge": 250.0, "pct_2y": 250.0, "level": "Warning", "rain_mm": 80.0}
+    assert [d["level"] for d in p["days"]] == ["Low", "High", None]
+    assert p["days"][1] == {"date": "2020-05-02", "discharge": 250.0, "pct_2y": 250.0, "level": "High", "rain_mm": 80.0}
     assert p["days"][2]["pct_2y"] is None
     assert p["known_flood_periods"] == [["2020-05-02", "2020-05-02"]]
     assert "not gauge readings" in p["source"]

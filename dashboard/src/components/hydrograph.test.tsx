@@ -15,7 +15,7 @@ const days: ForecastDay[] = Array.from({ length: 7 }, (_, i) => ({
   p2: 0,
   p5: 0,
   p20: 0,
-  level: i === 3 ? "Watch" : "Low",
+  level: i === 3 ? "Elevated" : "Low",
   closest_approach_pct: 50,
   discharge: { mean: 40, max: 80, p25: 35, p75: 45 },
 }));
@@ -36,7 +36,7 @@ describe("Hydrograph", () => {
   it("labels the shaded forecast days with their level in words", () => {
     render(<Hydrograph name="Hanwella" series={sampleSeries()} days={days} levels={levels} width={900} />);
     expect(screen.getAllByText("● Low").length).toBe(6);
-    expect(screen.getAllByText("▲ Watch").length).toBe(1);
+    expect(screen.getAllByText("▲ Elevated").length).toBe(1);
   });
 
   it("names its units and says the past is a model estimate, not a gauge", () => {
@@ -55,7 +55,7 @@ describe("SummaryCards", () => {
     expect(screen.getByText("40.0 m³/s")).toBeTruthy();
     expect(screen.getByText("12.5 mm in 24 h")).toBeTruthy();
     expect(screen.getByText("60.0 mm")).toBeTruthy();
-    expect(screen.getByLabelText("Risk level: Watch")).toBeTruthy();
+    expect(screen.getByLabelText("Risk level: Elevated")).toBeTruthy();
     expect(screen.getByText(/of a normal flood\./)).toBeTruthy();
     expect(screen.getAllByText(/↑|↓|→/).length).toBeGreaterThanOrEqual(4);
   });
@@ -68,7 +68,7 @@ describe("RiskStrip", () => {
     const list = screen.getByRole("list", { name: "Risk for Hanwella over the next 7 days" });
     expect(list.querySelectorAll("li")).toHaveLength(7);
     expect(screen.getAllByText(/: Low$/)).toHaveLength(6);
-    expect(screen.getAllByText(/: Watch$/)).toHaveLength(1);
+    expect(screen.getAllByText(/: Elevated$/)).toHaveLength(1);
   });
 
   it("says so when there is no forecast yet", () => {

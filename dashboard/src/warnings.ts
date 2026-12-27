@@ -2,8 +2,8 @@
 import type { WarningItem } from "./account";
 import { dayLabel, isRiskLevel, LEVELS, type RiskLevel } from "./risk";
 
-/** The banner shows Watch and above. */
-export const BANNER_FROM: RiskLevel = "Watch";
+/** The banner shows Elevated and above. */
+export const BANNER_FROM: RiskLevel = "Elevated";
 
 const rank = (level: string) => (isRiskLevel(level) ? LEVELS.indexOf(level) : -1);
 
@@ -11,7 +11,7 @@ export function atOrAbove(level: string | null | undefined, floor: RiskLevel = B
   return !!level && rank(level) >= LEVELS.indexOf(floor);
 }
 
-/** Saved places, trip stops and the current location, at Watch or above: worst first, then soonest. */
+/** Saved places, trip stops and the current location, at Elevated or above: worst first, then soonest. */
 export function bannerItems(items: WarningItem[], current: WarningItem | null): WarningItem[] {
   const all = current ? [...items, current] : [...items];
   return all
@@ -19,12 +19,12 @@ export function bannerItems(items: WarningItem[], current: WarningItem | null): 
     .sort((a, b) => rank(b.level) - rank(a.level) || a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
 }
 
-/** Warning and Severe get the bold treatment and a gentle pulse (unless reduced motion). */
+/** High and Severe get the bold treatment and a gentle pulse (unless reduced motion). */
 export function isUrgent(level: string): boolean {
-  return level === "Warning" || level === "Severe";
+  return level === "High" || level === "Severe";
 }
 
-/** "Warning on Fri 25 Dec": the level and the day it is forecast for. */
+/** "High on Fri 25 Dec": the level and the day it is forecast for. */
 export function statusTitle(level: string, date: string): string {
   return `${level} on ${dayLabel(date)}`;
 }
@@ -36,8 +36,8 @@ export function statusTitle(level: string, date: string): string {
 export function statusLine(level: string, day: { p2: number; p5: number; p20: number }): string {
   const pct = (p: number) => `${Math.round(p * 100)}%`;
   if (level === "Severe") return `${pct(day.p20)} of forecasts put the river above a flood seen about every 20 years.`;
-  if (level === "Warning" && day.p5 >= 0.3) return `${pct(day.p5)} of forecasts put the river above a flood seen about every 5 years.`;
-  if (level === "Warning" || level === "Watch") return `${pct(day.p2)} of forecasts put the river above a flood seen about every 2 years.`;
+  if (level === "High" && day.p5 >= 0.3) return `${pct(day.p5)} of forecasts put the river above a flood seen about every 5 years.`;
+  if (level === "High" || level === "Elevated") return `${pct(day.p2)} of forecasts put the river above a flood seen about every 2 years.`;
   return "No flood expected in the next 7 days.";
 }
 

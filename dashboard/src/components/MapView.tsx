@@ -91,7 +91,7 @@ export function MapLegend({ heightNote, threeD }: { heightNote?: string; threeD:
         {threeD
           ? (heightNote ?? "Column height: how high the river may get in the next 7 days, compared with a normal flood (one seen about every 2 years).")
           : "Turn on 3D view to see how high each river may get."}{" "}
-        Every marker shows its level; rivers at Watch or above also show their name. Select a marker to see its river.
+        Every marker shows its level; rivers at Elevated or above also show their name. Select a marker to see its river.
       </p>
     </div>
   );

@@ -8,13 +8,13 @@
       "Save the local emergency number and your accommodation's address in your phone.",
       "Keep your phone charged."
     ],
-    "Watch": [
+    "Elevated": [
       "Check official warnings at least twice a day.",
       "Keep your phone charged and carry a power bank.",
       "Avoid camping or staying close to riverbanks.",
       "Know a second route in case roads are closed."
     ],
-    "Warning": [
+    "High": [
       "Follow official warnings and the advice of local authorities.",
       "Keep your phone charged and tell someone your plans.",
       "Stay away from riverbanks and low-lying ground.",

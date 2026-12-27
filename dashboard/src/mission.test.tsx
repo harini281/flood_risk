@@ -28,7 +28,7 @@ describe("KPI cards", () => {
   const places = [
     { highest_level: "Low", stale: false },
     { highest_level: "Low", stale: false },
-    { highest_level: "Warning", stale: false },
+    { highest_level: "High", stale: false },
     { highest_level: "Severe", stale: true },
     { highest_level: null, stale: true },
   ];
@@ -36,14 +36,14 @@ describe("KPI cards", () => {
   it("counts places by level, treating stale or unchecked places as no data", () => {
     const k = kpis(places);
     expect(k.total).toBe(5);
-    expect(k.counts).toEqual({ Low: 2, Watch: 0, Warning: 1, Severe: 0, unknown: 2 });
+    expect(k.counts).toEqual({ Low: 2, Elevated: 0, High: 1, Severe: 0, unknown: 2 });
     expect(k.shares.Low).toBeCloseTo(0.4);
   });
 
   it("shows each count with its level name and share", () => {
     render(<KpiCards kpi={kpis(places)} caption="test" />);
     expect(screen.getByText("Monitored rivers").nextSibling?.textContent).toBe("5");
-    const warning = screen.getAllByText("Warning").find((el) => el.closest(".kpi"));
+    const warning = screen.getAllByText("High").find((el) => el.closest(".kpi"));
     expect(warning?.closest(".kpi")?.textContent).toContain("20% of rivers");
     // The levels are explained next to the counts.
     expect(screen.getByText(/highest level forecast in the next 7 days/)).toBeTruthy();
@@ -131,11 +131,11 @@ describe("replay units", () => {
 });
 
 describe("3D map labels", () => {
-  it("names only rivers at Watch or above, plus the selected one", async () => {
+  it("names only rivers at Elevated or above, plus the selected one", async () => {
     const { labelled } = await import("./mission");
     const cols = [
       { id: 1, level: "Low" },
-      { id: 2, level: "Warning" },
+      { id: 2, level: "High" },
       { id: 3, level: null },
       { id: 4, level: "Low" },
     ];

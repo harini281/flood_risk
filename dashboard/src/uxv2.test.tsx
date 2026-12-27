@@ -27,7 +27,7 @@ const item = (over: Partial<WarningItem>): WarningItem => ({
   source: "place",
   id: 1,
   name: "Home",
-  level: "Watch",
+  level: "Elevated",
   date: "2026-12-24",
   lat: 6.9,
   lon: 79.9,
@@ -87,11 +87,11 @@ describe("check my location", () => {
 });
 
 describe("warning banner", () => {
-  it("shows only Watch and above, worst first, including the current location", () => {
+  it("shows only Elevated and above, worst first, including the current location", () => {
     const items = [
       item({ name: "Work", level: "Low" }),
-      item({ name: "Home", level: "Watch" }),
-      item({ source: "trip", name: "Galle stop", level: "Warning" }),
+      item({ name: "Home", level: "Elevated" }),
+      item({ source: "trip", name: "Galle stop", level: "High" }),
     ];
     const here = item({ source: "location", id: null, name: "Your location", level: "Severe" });
     expect(bannerItems(items, here).map((i) => i.name)).toEqual(["Your location", "Galle stop", "Home"]);
@@ -99,14 +99,14 @@ describe("warning banner", () => {
     expect(bannerItems([item({ level: "Low" })], item({ source: "location", level: "Low" }))).toEqual([]);
   });
 
-  it("names the level with text and an icon, and marks Warning and Severe as urgent", () => {
-    render(<WarningBannerView items={[item({ name: "Galle stop", level: "Warning", source: "trip" })]} />);
+  it("names the level with text and an icon, and marks High and Severe as urgent", () => {
+    render(<WarningBannerView items={[item({ name: "Galle stop", level: "High", source: "trip" })]} />);
     const banner = screen.getByRole("region");
-    expect(banner.textContent).toContain("Warning");
+    expect(banner.textContent).toContain("High");
     expect(banner.textContent).toContain("Galle stop");
     expect(banner.className).toContain("warning-urgent");
     expect(screen.getByRole("button", { name: /what to do/i })).toBeTruthy();
-    expect(isUrgent("Watch")).toBe(false);
+    expect(isUrgent("Elevated")).toBe(false);
     expect(isUrgent("Severe")).toBe(true);
   });
 
@@ -116,9 +116,9 @@ describe("warning banner", () => {
   });
 
   it("describes the status in plain words", () => {
-    expect(statusTitle("Warning", "2026-12-25")).toMatch(/^Warning on /);
-    expect(statusLine("Warning", { p2: 0.9, p5: 0.4, p20: 0 })).toContain("a flood seen about every 5 years");
-    expect(statusLine("Watch", { p2: 0.35, p5: 0, p20: 0 })).toContain("a flood seen about every 2 years");
+    expect(statusTitle("High", "2026-12-25")).toMatch(/^High on /);
+    expect(statusLine("High", { p2: 0.9, p5: 0.4, p20: 0 })).toContain("a flood seen about every 5 years");
+    expect(statusLine("Elevated", { p2: 0.35, p5: 0, p20: 0 })).toContain("a flood seen about every 2 years");
     expect(statusLine("Severe", { p2: 1, p5: 0.8, p20: 0.5 })).toContain("a flood seen about every 20 years");
   });
 });

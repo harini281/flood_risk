@@ -12,7 +12,7 @@ from pathlib import Path
 
 from app.alerts.authorities import SRI_LANKA, UNITED_STATES, country_hint_for  # noqa: F401 (re-exported)
 from app.branding import sign_off
-from app.risk.levels import SEVERE, WARNING, WATCH
+from app.risk.levels import SEVERE, HIGH, ELEVATED
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +23,9 @@ OFFICIAL_WARNINGS = "Follow official warnings from your national disaster author
 STOP_LINE = "Send /stop to stop these alerts."
 TEST_PREFIX = "TEST, not a real warning"
 
-ALERT_LEVELS = (WATCH, WARNING, SEVERE)
+ALERT_LEVELS = (ELEVATED, HIGH, SEVERE)
 # The same shapes as the dashboard, so a level never depends on colour alone.
-LEVEL_SYMBOLS = {WATCH: "\u25b2", WARNING: "\u25c6", SEVERE: "\u25a0"}
+LEVEL_SYMBOLS = {ELEVATED: "\u25b2", HIGH: "\u25c6", SEVERE: "\u25a0"}
 ALL_CLEAR_SYMBOL = "\u25cf"
 
 

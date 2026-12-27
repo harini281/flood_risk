@@ -87,9 +87,9 @@ describe("summaryCards", () => {
 
   it("says when the risk is higher later in the week", () => {
     const d = days();
-    d[4] = { ...d[4], level: "Warning" };
+    d[4] = { ...d[4], level: "High" };
     const risk = summaryCards(sampleSeries(), d, levels, fmt)[3];
-    expect(risk.value).toBe("Warning");
+    expect(risk.value).toBe("High");
     expect(risk.words).toBe(`On ${d[4].date}.`);
     expect(risk.trend).toBe("up");
   });
@@ -143,8 +143,8 @@ describe("level colours", () => {
     }
   });
 
-  it("makes Watch, Warning and Severe darker in turn, so they differ without hue", () => {
-    expect(luminance(COLOURS.Watch)).toBeGreaterThan(luminance(COLOURS.Warning));
-    expect(luminance(COLOURS.Warning)).toBeGreaterThan(luminance(COLOURS.Severe));
+  it("makes Elevated, High and Severe darker in turn, so they differ without hue", () => {
+    expect(luminance(COLOURS.Elevated)).toBeGreaterThan(luminance(COLOURS.High));
+    expect(luminance(COLOURS.High)).toBeGreaterThan(luminance(COLOURS.Severe));
   });
 });

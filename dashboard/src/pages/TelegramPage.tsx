@@ -239,7 +239,7 @@ export function BrowserAlerts() {
     if (permission === "granted") {
       setBrowserAlerts(true);
       setOn(true);
-      setNote("Browser alerts are on for Warning and Severe, while this site is open.");
+      setNote("Browser alerts are on for High and Severe, while this site is open.");
     } else {
       setBrowserAlerts(false);
       setNote("Your browser blocked notifications. You can allow them in its site settings, or rely on Telegram.");
@@ -248,7 +248,7 @@ export function BrowserAlerts() {
   return (
     <section className="card" aria-labelledby="browser-alerts">
       <h2 id="browser-alerts">Browser alerts</h2>
-      <p>A notification from this browser when a saved place, trip stop or your location reaches Warning or Severe.</p>
+      <p>A notification from this browser when a saved place, trip stop or your location reaches High or Severe.</p>
       {on ? (
         <button
           type="button"

@@ -55,7 +55,7 @@ async def test_manual_run_is_recorded_with_success_and_summary(client, session_f
     assert (run.job_name, run.status, run.error) == ("manual_alert_check", "success", None)
     assert run.finished_at >= run.started_at
     assert run.summary["alerts_sent"] == 1
-    assert run.summary["locations"][0]["highest"]["level"] == "Warning"
+    assert run.summary["locations"][0]["highest"]["level"] == "High"
 
 
 @pytest.mark.asyncio

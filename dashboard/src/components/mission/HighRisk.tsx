@@ -4,7 +4,7 @@ import { PanelSource } from "../Panels";
 import { href } from "../../router";
 import { LevelBadge } from "../LevelBadge";
 
-/** Places at Watch or above in the next 7 days, worst first. */
+/** Places at Elevated or above in the next 7 days, worst first. */
 export function HighRiskList({ places, time }: { places: PublicLocation[]; time?: string | null }) {
   const high = places
     .filter((p) => !p.stale && isRiskLevel(p.highest_level) && p.highest_level !== "Low")
@@ -15,9 +15,9 @@ export function HighRiskList({ places, time }: { places: PublicLocation[]; time?
     );
   return (
     <section className="panel" aria-labelledby="high-heading">
-      <h2 id="high-heading">Rivers at Watch or above</h2>
+      <h2 id="high-heading">Rivers at Elevated or above</h2>
       {high.length === 0 ? (
-        <p>No monitored place is at Watch or above in the next 7 days.</p>
+        <p>No monitored place is at Elevated or above in the next 7 days.</p>
       ) : (
         <ul className="high-list">
           {high.map((p) => (

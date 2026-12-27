@@ -53,7 +53,7 @@ def test_every_us_showcase_river_names_the_national_weather_service():
 
 def test_us_messages_name_the_service_and_deny_being_one_of_its_warnings():
     for message in (
-        build_alert_message("Memphis", "Warning", "2026-12-27", 0.64, 0.3, None, "US"),
+        build_alert_message("Memphis", "High", "2026-12-27", 0.64, 0.3, None, "US"),
         build_all_clear_message("Memphis", "US"),
         build_test_message("Memphis", "US"),
     ):

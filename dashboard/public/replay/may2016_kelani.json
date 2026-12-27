@@ -152,42 +152,42 @@
    "date": "2016-05-19",
    "discharge": 705.3,
    "pct_2y": 148.4,
-   "level": "Warning",
+   "level": "High",
    "rain_mm": 23.8
   },
   {
    "date": "2016-05-20",
    "discharge": 644.6,
    "pct_2y": 135.6,
-   "level": "Warning",
+   "level": "High",
    "rain_mm": 18.6
   },
   {
    "date": "2016-05-21",
    "discharge": 590.6,
    "pct_2y": 124.2,
-   "level": "Watch",
+   "level": "Elevated",
    "rain_mm": 10.5
   },
   {
    "date": "2016-05-22",
    "discharge": 547.3,
    "pct_2y": 115.1,
-   "level": "Watch",
+   "level": "Elevated",
    "rain_mm": 14.0
   },
   {
    "date": "2016-05-23",
    "discharge": 513.0,
    "pct_2y": 107.9,
-   "level": "Watch",
+   "level": "Elevated",
    "rain_mm": 8.1
   },
   {
    "date": "2016-05-24",
    "discharge": 484.3,
    "pct_2y": 101.9,
-   "level": "Watch",
+   "level": "Elevated",
    "rain_mm": 15.0
   },
   {

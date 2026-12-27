@@ -11,7 +11,7 @@ from app.alerts.templates import (
     build_test_message,
     country_hint_for,
 )
-from app.risk.levels import LOW, SEVERE, WARNING, WATCH
+from app.risk.levels import LOW, SEVERE, HIGH, ELEVATED
 
 NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
 
@@ -23,20 +23,20 @@ NOW = datetime(2026, 12, 17, 12, 0, tzinfo=UTC)
     ("previous", "new", "expected"),
     [
         (LOW, LOW, "skip"),
-        (LOW, WATCH, "send"),
-        (LOW, WARNING, "send"),
+        (LOW, ELEVATED, "send"),
+        (LOW, HIGH, "send"),
         (LOW, SEVERE, "send"),
-        (WATCH, LOW, "all_clear"),
-        (WATCH, WATCH, "skip"),
-        (WATCH, WARNING, "send"),
-        (WATCH, SEVERE, "send"),
-        (WARNING, LOW, "all_clear"),
-        (WARNING, WATCH, "skip"),
-        (WARNING, WARNING, "skip"),
-        (WARNING, SEVERE, "send"),
+        (ELEVATED, LOW, "all_clear"),
+        (ELEVATED, ELEVATED, "skip"),
+        (ELEVATED, HIGH, "send"),
+        (ELEVATED, SEVERE, "send"),
+        (HIGH, LOW, "all_clear"),
+        (HIGH, ELEVATED, "skip"),
+        (HIGH, HIGH, "skip"),
+        (HIGH, SEVERE, "send"),
         (SEVERE, LOW, "all_clear"),
-        (SEVERE, WATCH, "skip"),
-        (SEVERE, WARNING, "skip"),
+        (SEVERE, ELEVATED, "skip"),
+        (SEVERE, HIGH, "skip"),
         (SEVERE, SEVERE, "skip"),
     ],
 )
@@ -45,7 +45,7 @@ def test_decide_every_level_change(previous, new, expected, hours):
 
 
 @pytest.mark.parametrize(
-    ("new", "expected"), [(LOW, "skip"), (WATCH, "send"), (WARNING, "send"), (SEVERE, "send")]
+    ("new", "expected"), [(LOW, "skip"), (ELEVATED, "send"), (HIGH, "send"), (SEVERE, "send")]
 )
 def test_decide_first_message(new, expected):
     assert decide(None, new, None, NOW) == expected
@@ -62,7 +62,7 @@ def test_decide_unknown_level_raises():
 def _messages(hint: str | None, language: str = "en") -> list[str]:
     alerts = [
         build_alert_message("Town", level, "2026-12-19", 0.64, 0.3, 131.4, hint, language)
-        for level in (WATCH, WARNING, SEVERE)
+        for level in (ELEVATED, HIGH, SEVERE)
     ]
     return [
         *alerts,
@@ -97,7 +97,7 @@ def test_country_hint_box(lat, lon, expected):
 
 def test_alert_message_has_level_date_and_forecast():
     message = _messages("LK")[1]
-    assert "Level: Warning" in message
+    assert "Level: High" in message
     assert "Date: 2026-12-19" in message
     assert "64% of forecasts" in message
     assert "131% of the 2 year level" in message

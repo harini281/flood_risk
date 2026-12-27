@@ -72,7 +72,7 @@ export interface Trip {
 
 export type TravelMode = "car" | "bus_train" | "walking" | "bike";
 export type Traveler = "adults" | "children" | "older" | "pets";
-export type AlertLevel = "Watch" | "Warning" | "Severe";
+export type AlertLevel = "Elevated" | "High" | "Severe";
 
 export interface NewPlan {
   name: string;

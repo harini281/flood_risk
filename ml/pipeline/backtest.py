@@ -6,9 +6,9 @@ best estimate of what happened. So this tests our 2, 5 and 20 year flood levels
 against that discharge. It does not test how early a forecast would have warned.
 
 A reanalysis gives one value per day, not 50 ensemble members, so a day's level is:
-Watch above the 2 year level, Warning above the 5 year level, Severe above the 20
+Elevated above the 2 year level, High above the 5 year level, Severe above the 20
 year level, otherwise Low. (The live ensemble rules would turn any single value above
-the 2 year level straight into Warning.)
+the 2 year level straight into High.)
 
 The flood levels are fitted exactly as the live system fits them: Gumbel on annual
 maxima of the whole reanalysis, which includes the event years. Daily rainfall, for
@@ -32,7 +32,7 @@ import httpx
 
 from app.config import settings
 from app.data_sources.openmeteo import OpenMeteoError, fetch_discharge_history
-from app.risk.levels import LEVEL_ORDER, LOW, SEVERE, WARNING, WATCH
+from app.risk.levels import LEVEL_ORDER, LOW, SEVERE, HIGH, ELEVATED
 from app.risk.thresholds import annual_maxima, gumbel_return_levels
 
 EVENTS_FILE = Path(__file__).resolve().parents[1] / "backtest" / "events.json"
@@ -209,9 +209,9 @@ def level_for(discharge: float | None, levels: dict[int, float]) -> str | None:
     if discharge > levels[20]:
         return SEVERE
     if discharge > levels[5]:
-        return WARNING
+        return HIGH
     if discharge > levels[2]:
-        return WATCH
+        return ELEVATED
     return LOW
 
 
@@ -309,8 +309,8 @@ def _event_section(r: EventResult, heading: str = "###") -> list[str]:
         "",
         "| Level | First day reached |",
         "|---|---|",
-        f"| Watch (above 2 year level) | {_day(r.first_day(WATCH))} |",
-        f"| Warning (above 5 year level) | {_day(r.first_day(WARNING))} |",
+        f"| Elevated (above 2 year level) | {_day(r.first_day(ELEVATED))} |",
+        f"| High (above 5 year level) | {_day(r.first_day(HIGH))} |",
         f"| Severe (above 20 year level) | {_day(r.first_day(SEVERE))} |",
         "",
     ]
@@ -363,8 +363,8 @@ def render_markdown(results: list[EventResult]) -> str:
         "**What this tests.** Open-Meteo has no archived ensemble forecasts for these "
         "years, only reanalysis discharge (GloFAS v4), the river model's estimate of what "
         "happened. So this checks our flood levels against that discharge, not how early a "
-        "forecast would have warned. With one value per day, a day is Watch above the 2 year "
-        "level, Warning above the 5 year level and Severe above the 20 year level. The flood "
+        "forecast would have warned. With one value per day, a day is Elevated above the 2 year "
+        "level, High above the 5 year level and Severe above the 20 year level. The flood "
         "levels are fitted on the whole reanalysis (1997 to 2022, event years included), as "
         "the live system does. Rainfall, where shown, is the Open-Meteo historical weather "
         "archive (ERA5 based), a grid average over tens of kilometres.",
@@ -372,7 +372,7 @@ def render_markdown(results: list[EventResult]) -> str:
         "## All events",
         "",
         "| Event | River cell | 2 / 5 / 20 year levels (m³/s) | Peak (m³/s) | Peak day "
-        "| Peak as % of 2 year level | Rise on flood dates | First Watch | First Warning | First Severe |",
+        "| Peak as % of 2 year level | Rise on flood dates | First Elevated | First High | First Severe |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
@@ -382,7 +382,7 @@ def render_markdown(results: list[EventResult]) -> str:
             f"| {r.levels[2]:.0f} / {r.levels[5]:.0f} / {r.levels[20]:.0f} "
             f"| {_num(peak.discharge if peak else None)} "
             f"| {_day(peak.day) if peak else 'no data'} | {_num(r.peak_pct_of_2y)}% "
-            f"| {_rise(r)} | {_day(r.first_day(WATCH))} | {_day(r.first_day(WARNING))} "
+            f"| {_rise(r)} | {_day(r.first_day(ELEVATED))} | {_day(r.first_day(HIGH))} "
             f"| {_day(r.first_day(SEVERE))} |"
         )
     lines += [
@@ -555,8 +555,8 @@ def main() -> None:
         print(
             f"{r.event.id}: levels {r.levels[2]:.0f}/{r.levels[5]:.0f}/{r.levels[20]:.0f}; "
             f"peak {_num(peak.discharge)} on {peak.day} = {r.peak_pct_of_2y}% of 2y; "
-            f"rise {_rise(r)}; Watch {_day(r.first_day(WATCH))}, Warning "
-            f"{_day(r.first_day(WARNING))}, Severe {_day(r.first_day(SEVERE))}"
+            f"rise {_rise(r)}; Elevated {_day(r.first_day(ELEVATED))}, High "
+            f"{_day(r.first_day(HIGH))}, Severe {_day(r.first_day(SEVERE))}"
         )
 
 

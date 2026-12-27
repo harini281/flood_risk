@@ -159,7 +159,7 @@ export function LandingPage() {
         </div>
         <figure className="message-sample">
           <pre>{`\u25c6 Flood alert for Home (your saved place)
-Level: Warning
+Level: High
 Date: 2026-12-27
 
 What this means: 64% of forecasts show the river above its 2 year flood level, and 30% above its 5 year flood level.
@@ -198,7 +198,7 @@ Send /stop to stop these alerts.`}</pre>
 
 /** A live hydrograph for the river with the highest level today. */
 function HydroPreview({ places }: { places: PublicLocation[] }) {
-  const order = ["Severe", "Warning", "Watch", "Low"];
+  const order = ["Severe", "High", "Elevated", "Low"];
   const pick = [...places]
     .filter((p) => !p.stale && p.highest_level)
     .sort((a, b) => order.indexOf(a.highest_level!) - order.indexOf(b.highest_level!))[0];

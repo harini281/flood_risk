@@ -295,10 +295,15 @@ CHECK_A_PLACE = "\n".join([
 ])
 
 
+# Buttons on messages sent before the levels were renamed (migration 0006) carry the old names.
+OLD_LEVEL_NAMES = {"Watch": "Elevated", "Warning": "High"}
+
+
 def what_to_do(level: str) -> str:
     """The fixed checklist for a level, marked as a draft until it has been reviewed."""
-    if level not in ("Low", "Watch", "Warning", "Severe"):
-        level = "Watch"
+    level = OLD_LEVEL_NAMES.get(level, level)
+    if level not in ("Low", "Elevated", "High", "Severe"):
+        level = "Elevated"
     review = prepare.review_status()
     lines = [f"What to do at {level}:"]
     lines += [f"- {step}" for step in prepare.checklist(level)]

@@ -25,8 +25,8 @@ from app.services.trip_outlook import LEVEL_ORDER, forecast_days, stop_highest, 
 # Positions are stored to 2 decimal places: about 1.1 km north to south.
 COORD_DECIMALS = 2
 MAX_PLACES_PER_USER = 10
-# The banner shows places at Watch or above.
-BANNER_FROM = "Watch"
+# The banner shows places at Elevated or above.
+BANNER_FROM = "Elevated"
 PROVIDER_ERRORS = (OpenMeteoError, NoUsableHistoryError, RiverPointMismatchError)
 
 
@@ -40,7 +40,7 @@ def at_or_above(level: str | None, floor: str = BANNER_FROM) -> bool:
 
 
 def sort_warnings(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Worst level first, then the soonest date. Only Watch and above. Pure function."""
+    """Worst level first, then the soonest date. Only Elevated and above. Pure function."""
     kept = [i for i in items if at_or_above(i.get("level"))]
     return sorted(kept, key=lambda i: (-LEVEL_ORDER.index(i["level"]), i["date"], i["name"]))
 
@@ -68,7 +68,7 @@ async def place_highest(db: AsyncSession, place: UserPlace) -> dict[str, Any] | 
 
 
 async def user_warnings(db: AsyncSession, user: User, today: date) -> dict[str, Any]:
-    """What the banner shows: saved places and trip stops at Watch or above in the next 7 days.
+    """What the banner shows: saved places and trip stops at Elevated or above in the next 7 days.
 
     A place or stop whose forecast cannot be fetched right now is counted in `unchecked`
     and left out, never guessed.

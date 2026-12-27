@@ -1,4 +1,4 @@
-// The large status card above a place's chart: "Warning on Fri 25 Dec" and what the
+// The large status card above a place's chart: "High on Fri 25 Dec" and what the
 // forecast found, in plain words. Colour always comes with the level's symbol and name.
 import { useState } from "react";
 import { COLOURS, isRiskLevel, SYMBOLS, TEXT_ON } from "../risk";

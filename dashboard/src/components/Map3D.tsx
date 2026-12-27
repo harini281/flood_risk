@@ -185,7 +185,7 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
           },
           updateTriggers: { getLineColor: [selected] },
         }),
-        // Every marker says its level in words; rivers at Watch or above, and the selected
+        // Every marker says its level in words; rivers at Elevated or above, and the selected
         // one, also show their name (naming every river would crowd the world view).
         new TextLayer<MapColumn>({
           id: "labels",

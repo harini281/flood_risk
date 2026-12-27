@@ -104,13 +104,13 @@ def test_months_between():
 def test_trip_summary_picks_the_highest_level_then_the_earliest_day():
     stops = [
         {"id": 1, "name": "Colombo", "position": 1, "mode": "forecast",
-         "days": [{"date": "2027-01-11", "level": "Watch"}, {"date": "2027-01-12", "level": "Warning"}]},
+         "days": [{"date": "2027-01-11", "level": "Elevated"}, {"date": "2027-01-12", "level": "High"}]},
         {"id": 2, "name": "Galle", "position": 2, "mode": "forecast",
-         "days": [{"date": "2027-01-11", "level": "Warning"}]},
+         "days": [{"date": "2027-01-11", "level": "High"}]},
         {"id": 3, "name": "Kandy", "position": 3, "mode": "history"},
     ]
     summary = trip_summary(stops)
-    assert summary["highest"] == {"level": "Warning", "date": "2027-01-11", "stop_id": 2, "stop_name": "Galle"}
+    assert summary["highest"] == {"level": "High", "date": "2027-01-11", "stop_id": 2, "stop_name": "Galle"}
     assert summary["stops_beyond_forecast"] == 1
     assert trip_summary([stops[2]])["highest"] is None
 
@@ -199,7 +199,7 @@ async def test_outlook_forecast_history_summary_and_official_lines(client, ana, 
     today = date.today()
 
     async def fake_risk(db, lat, lon):
-        return {"days": _risk_days(today, ["Low", "Watch", "Warning", "Low", "Low", "Low", "Low"]),
+        return {"days": _risk_days(today, ["Low", "Elevated", "High", "Low", "Low", "Low", "Low"]),
                 "flood_levels": {"level_2y": 100.0, "level_5y": 150.0, "level_20y": 200.0}}
 
     async def fake_rain(db, lat, lon):
@@ -221,7 +221,7 @@ async def test_outlook_forecast_history_summary_and_official_lines(client, ana, 
     out = (await client.get(f"/trips/{trip['id']}/outlook")).json()
     modes = [s["mode"] for s in out["stops"]]
     assert modes == ["forecast", "forecast", "forecast", "history"]
-    assert out["summary"]["highest"]["level"] == "Warning"
+    assert out["summary"]["highest"]["level"] == "High"
     assert out["summary"]["highest"]["stop_name"] == "Ratnapura"
     assert out["summary"]["stops_beyond_forecast"] == 1
     later = out["stops"][3]
@@ -230,7 +230,7 @@ async def test_outlook_forecast_history_summary_and_official_lines(client, ana, 
     assert later["history"]["months"][0]["years_with_data"] == 22
     assert later["history"]["months"][0]["years_above_2y"] == 7  # 2001, 2004 ... 2019
     assert out["stops"][0]["days"][0]["rain_mm"] == 3.2
-    assert out["prepare"]["level"] == "Warning" and out["prepare"]["items"]
+    assert out["prepare"]["level"] == "High" and out["prepare"]["items"]
     assert out["official_line"].startswith("Follow official warnings from your national disaster authority")
     assert "Disaster Management Centre (DMC)" in out["authority_line"]
     assert all("DMC" in s["official_line"] for s in out["stops"])
@@ -323,12 +323,12 @@ async def _trip_check(session_factory, monkeypatch, levels: list[str], today: da
 
 @pytest.mark.asyncio
 async def test_trip_alerts_follow_the_send_rules(session_factory, monkeypatch, alert_trip):
-    summary, texts = await _trip_check(session_factory, monkeypatch, ["Warning"] * 7, TODAY)
+    summary, texts = await _trip_check(session_factory, monkeypatch, ["High"] * 7, TODAY)
     assert summary["trip_alerts_sent"] == 1 and len(texts) == 1
     assert "Galle (your trip: Coast)" in texts[0]
     assert "Disaster Management Centre (DMC)" in texts[0]
     # Same level again: nothing new.
-    summary, texts = await _trip_check(session_factory, monkeypatch, ["Warning"] * 7, TODAY)
+    summary, texts = await _trip_check(session_factory, monkeypatch, ["High"] * 7, TODAY)
     assert texts == [] and summary["trip_alerts_sent"] == 0
     # Back to Low: all clear.
     summary, texts = await _trip_check(session_factory, monkeypatch, ["Low"] * 7, TODAY)
@@ -360,7 +360,7 @@ async def test_trip_alerts_need_alerts_on_and_telegram_linked(session_factory, m
 @pytest.mark.asyncio
 async def test_failed_trip_alert_is_recorded_and_retried(session_factory, monkeypatch, alert_trip):
     async def fake_risk(db, lat, lon):
-        return {"days": _risk_days(TODAY, ["Warning"] * 7)}
+        return {"days": _risk_days(TODAY, ["High"] * 7)}
 
     monkeypatch.setattr(trip_data, "cell_risk", fake_risk)
     with respx.mock(assert_all_called=False) as mock:
@@ -368,7 +368,7 @@ async def test_failed_trip_alert_is_recorded_and_retried(session_factory, monkey
         async with session_factory() as s:
             summary = await trip_alert_service.run_trip_alerts(s, TODAY)
     assert summary["trip_alerts_failed"] == 1
-    summary, texts = await _trip_check(session_factory, monkeypatch, ["Warning"] * 7, TODAY)
+    summary, texts = await _trip_check(session_factory, monkeypatch, ["High"] * 7, TODAY)
     assert len(texts) == 1
     async with session_factory() as s:
         statuses = (await s.execute(select(TripAlertSent.status).order_by(TripAlertSent.id))).scalars().all()

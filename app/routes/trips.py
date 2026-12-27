@@ -109,7 +109,7 @@ class TripPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     alerts_enabled: bool | None = None
     regular: bool | None = None
-    alert_level: Literal["Watch", "Warning", "Severe"] | None = None
+    alert_level: Literal["Elevated", "High", "Severe"] | None = None
 
 
 class PlaceIn(BaseModel):
@@ -130,7 +130,7 @@ class PlanIn(BaseModel):
     end_date: date
     travel_mode: Literal["car", "bus_train", "walking", "bike"]
     travelers: list[Literal["adults", "children", "older", "pets"]] = Field(default_factory=list, max_length=4)
-    alert_level: Literal["Watch", "Warning", "Severe"] = "Warning"
+    alert_level: Literal["Elevated", "High", "Severe"] = "High"
     regular: bool = False
 
     @field_validator("name")

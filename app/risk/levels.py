@@ -3,20 +3,20 @@
 from collections.abc import Mapping, Sequence
 
 LOW = "Low"
-WATCH = "Watch"
-WARNING = "Warning"
+ELEVATED = "Elevated"
+HIGH = "High"
 SEVERE = "Severe"
 
 # Ordered from least to most severe; used to find the highest level across days.
-LEVEL_ORDER = (LOW, WATCH, WARNING, SEVERE)
+LEVEL_ORDER = (LOW, ELEVATED, HIGH, SEVERE)
 
 # Share of ensemble members (0 to 1) that must exceed a return level to trigger
-# a risk level. Rules are checked from the top: Severe, Warning, Watch, Low.
+# a risk level. Rules are checked from the top: Severe, High, Elevated, Low.
 RULE_THRESHOLDS = {
     "severe_p20": 0.30,
-    "warning_p2": 0.60,
-    "warning_p5": 0.30,
-    "watch_p2": 0.30,
+    "high_p2": 0.60,
+    "high_p5": 0.30,
+    "elevated_p2": 0.30,
 }
 
 
@@ -39,10 +39,10 @@ def classify(p2: float, p5: float, p20: float) -> str:
     t = RULE_THRESHOLDS
     if p20 >= t["severe_p20"]:
         return SEVERE
-    if p2 >= t["warning_p2"] or p5 >= t["warning_p5"]:
-        return WARNING
-    if p2 >= t["watch_p2"]:
-        return WATCH
+    if p2 >= t["high_p2"] or p5 >= t["high_p5"]:
+        return HIGH
+    if p2 >= t["elevated_p2"]:
+        return ELEVATED
     return LOW
 
 
@@ -85,13 +85,13 @@ def explain(level: str, p2: float, p5: float, p20: float) -> str:
     """One short plain English sentence describing why a level was given."""
     if level == SEVERE:
         return f"Severe: {_pct(p20)} of forecasts exceed the 20 year flood level"
-    if level == WARNING:
+    if level == HIGH:
         # Name the rarer flood level when that is what triggered the warning.
-        if p5 >= RULE_THRESHOLDS["warning_p5"]:
-            return f"Warning: {_pct(p5)} of forecasts exceed the 5 year flood level"
-        return f"Warning: {_pct(p2)} of forecasts exceed the 2 year flood level"
-    if level == WATCH:
-        return f"Watch: {_pct(p2)} of forecasts exceed the 2 year flood level"
+        if p5 >= RULE_THRESHOLDS["high_p5"]:
+            return f"High: {_pct(p5)} of forecasts exceed the 5 year flood level"
+        return f"High: {_pct(p2)} of forecasts exceed the 2 year flood level"
+    if level == ELEVATED:
+        return f"Elevated: {_pct(p2)} of forecasts exceed the 2 year flood level"
     if level == LOW:
         return f"Low: {_pct(p2)} of forecasts exceed the 2 year flood level"
     raise ValueError(f"Unknown risk level: {level}")

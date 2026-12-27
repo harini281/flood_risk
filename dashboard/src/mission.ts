@@ -12,7 +12,7 @@ export interface Kpi {
 
 /** Counts of places by their highest level in the next 7 days ("unknown" before a check or when stale). */
 export function kpis(places: { highest_level: string | null; stale?: boolean }[]): Kpi {
-  const counts = { Low: 0, Watch: 0, Warning: 0, Severe: 0, unknown: 0 } as Record<RiskLevel | "unknown", number>;
+  const counts = { Low: 0, Elevated: 0, High: 0, Severe: 0, unknown: 0 } as Record<RiskLevel | "unknown", number>;
   for (const p of places) {
     const level = !p.stale && isRiskLevel(p.highest_level) ? p.highest_level : "unknown";
     counts[level] += 1;
@@ -62,7 +62,7 @@ export function detectDevice(): DeviceInfo {
   };
 }
 
-/** Which columns get a name label: rivers at Watch or above, and the selected one. Labelling
+/** Which columns get a name label: rivers at Elevated or above, and the selected one. Labelling
  *  every river crowds the world view until names overlap and get cut off. */
 export function labelled<T extends { id: number; level: string | null }>(columns: T[], selected?: number | null): T[] {
   return columns.filter((c) => c.id === selected || (c.level !== null && c.level !== "Low"));

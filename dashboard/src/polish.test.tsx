@@ -49,7 +49,7 @@ describe("languages", () => {
 
   it("level words are never in the translation files", () => {
     for (const l of LANGS) {
-      for (const level of ["Low", "Watch", "Warning", "Severe"]) {
+      for (const level of ["Low", "Elevated", "High", "Severe"]) {
         expect(Object.values(LOCALES[l].strings)).not.toContain(level);
       }
     }
@@ -61,7 +61,7 @@ const p = (id: number, level: string | null, pct: number | null, stale = false):
 
 describe("situation report", () => {
   it("ranks the top risks by level, then by flow, and leaves out stale rivers", () => {
-    const top = topRisks([p(1, "Low", 90), p(2, "Warning", 50), p(3, "Watch", 120), p(4, "Severe", 10, true), p(5, "Low", 95)]);
+    const top = topRisks([p(1, "Low", 90), p(2, "High", 50), p(3, "Elevated", 120), p(4, "Severe", 10, true), p(5, "Low", 95)]);
     expect(top.map((x) => x.id)).toEqual([2, 3, 5, 1]);
   });
 
@@ -69,7 +69,7 @@ describe("situation report", () => {
     render(
       <BrandProvider initial={{ name: "River Agency", logo_url: "", primary_colour: "#0a5c36", contact: "Duty desk 117" }}>
         <Report
-          places={[p(1, "Warning", 104), p(2, "Low", 20)]}
+          places={[p(1, "High", 104), p(2, "Low", 20)]}
           place={null}
           dataTime="2026-12-23T06:00:00Z"
           generated="2026-12-23T07:00:00Z"

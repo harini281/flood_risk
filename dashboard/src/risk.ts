@@ -1,8 +1,8 @@
 // Risk levels, colours, labels and the stale rule (pure functions, tested in risk.test.ts).
 
-export type RiskLevel = "Low" | "Watch" | "Warning" | "Severe";
+export type RiskLevel = "Low" | "Elevated" | "High" | "Severe";
 
-export const LEVELS: RiskLevel[] = ["Low", "Watch", "Warning", "Severe"];
+export const LEVELS: RiskLevel[] = ["Low", "Elevated", "High", "Severe"];
 
 export const STALE_AFTER_HOURS = 12;
 
@@ -14,14 +14,14 @@ export const DMC_LINE = "In Sri Lanka, follow the Disaster Management Centre (DM
 
 /**
  * Fill colours, the same in light and dark mode: the familiar traffic-light order, Low green,
- * Watch yellow, Warning orange and Severe red. They also differ in brightness (the light
+ * Elevated yellow, High orange and Severe red. They also differ in brightness (the light
  * yellow and orange sit between a dark green and a dark red), and every use shows the level
  * as a word and a shape too, so colour is never the only cue for colour-blind readers.
  */
 export const COLOURS: Record<RiskLevel | "unknown", string> = {
   Low: "#1e7a46",
-  Watch: "#f5c342",
-  Warning: "#e8772e",
+  Elevated: "#f5c342",
+  High: "#e8772e",
   Severe: "#b3261e",
   unknown: "#8a8f98",
 };
@@ -29,8 +29,8 @@ export const COLOURS: Record<RiskLevel | "unknown", string> = {
 /** Text colour that stays readable on each fill (contrast 4.5:1 or more). */
 export const TEXT_ON: Record<RiskLevel | "unknown", string> = {
   Low: "#ffffff",
-  Watch: "#1a1a1a",
-  Warning: "#1a1a1a",
+  Elevated: "#1a1a1a",
+  High: "#1a1a1a",
   Severe: "#ffffff",
   unknown: "#111111",
 };
@@ -38,8 +38,8 @@ export const TEXT_ON: Record<RiskLevel | "unknown", string> = {
 /** A short marker shape per level, as a second cue next to the colour. */
 export const SYMBOLS: Record<RiskLevel | "unknown", string> = {
   Low: "●",
-  Watch: "▲",
-  Warning: "◆",
+  Elevated: "▲",
+  High: "◆",
   Severe: "■",
   unknown: "?",
 };
@@ -47,15 +47,15 @@ export const SYMBOLS: Record<RiskLevel | "unknown", string> = {
 /** What each level asks of you, in two or three words (the legend). */
 export const PLAIN: Record<RiskLevel, string> = {
   Low: "normal",
-  Watch: "keep an eye on it",
-  Warning: "get ready",
+  Elevated: "keep an eye on it",
+  High: "get ready",
   Severe: "act now",
 };
 
 export const MEANINGS: Record<RiskLevel, string> = {
   Low: "No flood expected in the next 7 days.",
-  Watch: "A flood is possible: 3 in 10 forecasts or more reach a flood seen about every 2 years.",
-  Warning:
+  Elevated: "A flood is possible: 3 in 10 forecasts or more reach a flood seen about every 2 years.",
+  High:
     "A flood is likely: 6 in 10 forecasts or more reach a flood seen about every 2 years, or 3 in 10 a flood seen about every 5 years.",
   Severe: "A large flood is possible: 3 in 10 forecasts or more reach a flood seen about every 20 years.",
 };
@@ -86,7 +86,7 @@ function nameList(names: string[]): string {
 }
 
 /**
- * One sentence for the top of the home page: "1 river at Warning: Parana at Rosario. All
+ * One sentence for the top of the home page: "1 river at High: Parana at Rosario. All
  * others normal." Rivers without a recent forecast are named as such, never counted as normal.
  */
 export function statusSentence(places: { name: string; highest_level: string | null; stale: boolean }[]): string {
@@ -94,7 +94,7 @@ export function statusSentence(places: { name: string; highest_level: string | n
   const fresh = places.filter((p) => !p.stale && isRiskLevel(p.highest_level));
   const unknown = places.length - fresh.length;
   const parts: string[] = [];
-  for (const level of ["Severe", "Warning", "Watch"] as const) {
+  for (const level of ["Severe", "High", "Elevated"] as const) {
     const names = fresh.filter((p) => p.highest_level === level).map((p) => p.name);
     if (names.length) parts.push(`${names.length} ${names.length === 1 ? "river" : "rivers"} at ${level}: ${nameList(names)}.`);
   }
@@ -170,7 +170,7 @@ export interface WorldSummary {
 
 /** How many places are at each level today (the first forecast day), stale ones as unknown. */
 export function worldSummary(places: { strip: { level: string }[]; stale: boolean }[]): WorldSummary {
-  const counts: Record<RiskLevel | "unknown", number> = { Low: 0, Watch: 0, Warning: 0, Severe: 0, unknown: 0 };
+  const counts: Record<RiskLevel | "unknown", number> = { Low: 0, Elevated: 0, High: 0, Severe: 0, unknown: 0 };
   for (const p of places) {
     const today = p.strip[0]?.level;
     counts[!p.stale && isRiskLevel(today) ? today : "unknown"] += 1;

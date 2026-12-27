@@ -3,8 +3,8 @@ import pytest
 from app.risk.levels import (
     LOW,
     SEVERE,
-    WARNING,
-    WATCH,
+    HIGH,
+    ELEVATED,
     classify,
     closest_approach_pct,
     exceedance_probabilities,
@@ -47,27 +47,27 @@ def test_severe_at_exactly_030_p20():
 
 
 def test_just_below_severe_falls_to_warning():
-    assert classify(1.0, 1.0, 0.29) == WARNING
+    assert classify(1.0, 1.0, 0.29) == HIGH
 
 
 def test_warning_at_exactly_060_p2():
-    assert classify(0.60, 0.0, 0.0) == WARNING
+    assert classify(0.60, 0.0, 0.0) == HIGH
 
 
 def test_just_below_060_p2_is_watch():
-    assert classify(0.59, 0.0, 0.0) == WATCH
+    assert classify(0.59, 0.0, 0.0) == ELEVATED
 
 
 def test_warning_at_exactly_030_p5():
-    assert classify(0.30, 0.30, 0.0) == WARNING
+    assert classify(0.30, 0.30, 0.0) == HIGH
 
 
 def test_just_below_030_p5_is_watch():
-    assert classify(0.30, 0.29, 0.0) == WATCH
+    assert classify(0.30, 0.29, 0.0) == ELEVATED
 
 
 def test_watch_at_exactly_030_p2():
-    assert classify(0.30, 0.0, 0.0) == WATCH
+    assert classify(0.30, 0.0, 0.0) == ELEVATED
 
 
 def test_just_below_030_p2_is_low():
@@ -82,23 +82,23 @@ def test_all_zero_is_low():
 
 
 def test_severe_wins_over_warning():
-    # Warning conditions are also met, but Severe is checked first.
+    # High conditions are also met, but Severe is checked first.
     assert classify(0.90, 0.80, 0.30) == SEVERE
 
 
 def test_warning_wins_over_watch():
-    assert classify(0.70, 0.0, 0.0) == WARNING
+    assert classify(0.70, 0.0, 0.0) == HIGH
 
 
 # --- explain ----------------------------------------------------------------
 
 
 def test_explain_example_from_spec():
-    assert explain(WARNING, 0.64, 0.10, 0.0) == "Warning: 64% of forecasts exceed the 2 year flood level"
+    assert explain(HIGH, 0.64, 0.10, 0.0) == "High: 64% of forecasts exceed the 2 year flood level"
 
 
 def test_explain_warning_triggered_by_5_year_level():
-    assert explain(WARNING, 0.40, 0.34, 0.0) == "Warning: 34% of forecasts exceed the 5 year flood level"
+    assert explain(HIGH, 0.40, 0.34, 0.0) == "High: 34% of forecasts exceed the 5 year flood level"
 
 
 def test_explain_severe_mentions_20_year_level():
@@ -106,7 +106,7 @@ def test_explain_severe_mentions_20_year_level():
 
 
 def test_explain_watch_and_low():
-    assert explain(WATCH, 0.36, 0.0, 0.0) == "Watch: 36% of forecasts exceed the 2 year flood level"
+    assert explain(ELEVATED, 0.36, 0.0, 0.0) == "Elevated: 36% of forecasts exceed the 2 year flood level"
     assert explain(LOW, 0.0, 0.0, 0.0) == "Low: 0% of forecasts exceed the 2 year flood level"
 
 

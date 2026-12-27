@@ -107,7 +107,7 @@ async def test_switching_to_the_larger_river(client, levels):
     data = resp.json()
     assert (data["river_latitude"], data["river_longitude"]) == RIVER
     assert data["small_stream"] is None
-    assert data["highest_level"] == "Warning"  # every run at 150: above the 2 year level, below the 20 year
+    assert data["highest_level"] == "High"  # every run at 150: above the 2 year level, below the 20 year
 
 
 @pytest.mark.asyncio

@@ -145,9 +145,9 @@ async def test_deleting_the_account_deletes_saved_places(client, ana, session_fa
 def test_banner_keeps_watch_and_above_worst_first_then_soonest():
     items = [
         {"name": "A", "level": "Low", "date": "2027-01-01"},
-        {"name": "B", "level": "Watch", "date": "2027-01-01"},
+        {"name": "B", "level": "Elevated", "date": "2027-01-01"},
         {"name": "C", "level": "Severe", "date": "2027-01-05"},
-        {"name": "D", "level": "Warning", "date": "2027-01-03"},
+        {"name": "D", "level": "High", "date": "2027-01-03"},
         {"name": "E", "level": "Severe", "date": "2027-01-02"},
     ]
     assert [i["name"] for i in sort_warnings(items)] == ["E", "C", "D", "B"]
@@ -161,7 +161,7 @@ async def test_warnings_cover_saved_places_and_trip_stops(client, ana, forecast)
         json={"label": "Work", "lat": 6.93, "lon": 79.85, "river_lat": 6.925, "river_lon": 79.875},
         headers=ana,
     )
-    forecast.levels[(6.925, 79.825)] = ["Low", "Watch", "Low", "Low", "Low", "Low", "Low"]  # Home: nearest cell
+    forecast.levels[(6.925, 79.825)] = ["Low", "Elevated", "Low", "Low", "Low", "Low", "Low"]  # Home: nearest cell
     forecast.levels[(6.925, 79.875)] = ["Low", "Low", "Low", "Severe", "Low", "Low", "Low"]  # Work: chosen cell
     trip = (await client.post("/trips", json={"name": "Coast"}, headers=ana)).json()
     arrive = date.today() + timedelta(days=4)  # days 5 and 6: Low on every cell above
@@ -171,15 +171,15 @@ async def test_warnings_cover_saved_places_and_trip_stops(client, ana, forecast)
 
     body = (await client.get("/me/warnings")).json()
     got = [(i["source"], i["name"], i["level"]) for i in body["items"]]
-    assert got == [("place", "Work", "Severe"), ("place", "Home", "Watch")]  # the Low trip stop is left out
+    assert got == [("place", "Work", "Severe"), ("place", "Home", "Elevated")]  # the Low trip stop is left out
     assert body["unchecked"] == 0
 
-    forecast.levels[(6.925, 79.825)] = ["Low", "Watch", "Low", "Low", "Low", "Warning", "Low"]
+    forecast.levels[(6.925, 79.825)] = ["Low", "Elevated", "Low", "Low", "Low", "High", "Low"]
     body = (await client.get("/me/warnings")).json()
     sources = {i["source"] for i in body["items"]}
-    assert sources == {"place", "trip"}  # the stop follows Home's cell, now at Warning on its day
+    assert sources == {"place", "trip"}  # the stop follows Home's cell, now at High on its day
     trip_item = next(i for i in body["items"] if i["source"] == "trip")
-    assert trip_item["name"] == "Galle (Coast)" and trip_item["level"] == "Warning"
+    assert trip_item["name"] == "Galle (Coast)" and trip_item["level"] == "High"
 
 
 @pytest.mark.asyncio
@@ -231,14 +231,14 @@ def _buttons(rows):
 
 def test_alert_buttons_skip_links_telegram_cannot_open(monkeypatch):
     monkeypatch.setattr(settings, "dashboard_url", "http://localhost:5173")
-    texts = [b["text"] for b in _buttons(telegram.alert_buttons("Warning", location_id=3))]
+    texts = [b["text"] for b in _buttons(telegram.alert_buttons("High", location_id=3))]
     assert texts == ["What to do", "Stop alerts"]
     monkeypatch.setattr(settings, "dashboard_url", "https://floods.example.org/")
-    buttons = _buttons(telegram.alert_buttons("Warning", location_id=3))
+    buttons = _buttons(telegram.alert_buttons("High", location_id=3))
     assert buttons[0] == {"text": "Open on map", "url": "https://floods.example.org/#/locations/3"}
-    assert {"text": "What to do", "callback_data": "prepare:Warning"} in buttons
+    assert {"text": "What to do", "callback_data": "prepare:High"} in buttons
     assert {"text": "Stop alerts", "callback_data": "stop"} in buttons
-    explore = _buttons(telegram.alert_buttons("Watch", explore=(6.9123, 80.0811)))[0]
+    explore = _buttons(telegram.alert_buttons("Elevated", explore=(6.9123, 80.0811)))[0]
     assert explore["url"] == "https://floods.example.org/#/explore?lat=6.9123&lon=80.0811"
 
 
@@ -253,13 +253,13 @@ def test_what_to_do_is_the_checklist_marked_as_a_draft():
     text = what_to_do("Severe")
     assert text.startswith("What to do at Severe:")
     assert "draft" in text and OFFICIAL_WARNINGS in text
-    assert what_to_do("nonsense").startswith("What to do at Watch:")
+    assert what_to_do("nonsense").startswith("What to do at Elevated:")
 
 
 @pytest.mark.asyncio
 async def test_button_presses_get_replies(session_factory):
     async with session_factory() as s:
-        assert (await handle_callback(s, "1", "prepare:Warning")).startswith("What to do at Warning:")
+        assert (await handle_callback(s, "1", "prepare:High")).startswith("What to do at High:")
         assert "Commands:" in await handle_callback(s, "1", "help")
         assert "/locations" in await handle_callback(s, "1", "check")
         assert "Nothing to stop" in await handle_callback(s, "1", "stop")
@@ -303,7 +303,7 @@ async def test_place_alerts_send_on_a_rise_and_record_failures(client, ana, fore
     await client.post("/me/places", json={"label": "Home", "lat": 6.9, "lon": 80.0}, headers=ana)
     await client.post("/me/places", json={"label": "Work", "lat": 6.9, "lon": 80.0}, headers=ana)
     await _link_telegram(session_factory, "ana@example.com", "4242")
-    forecast.levels[(6.925, 79.825)] = ["Low", "Warning", "Low", "Low", "Low", "Low", "Low"]
+    forecast.levels[(6.925, 79.825)] = ["Low", "High", "Low", "Low", "Low", "Low", "Low"]
 
     calls = {"n": 0}
 
@@ -319,7 +319,7 @@ async def test_place_alerts_send_on_a_rise_and_record_failures(client, ana, fore
             summary = await place_service.run_place_alerts(s)
     assert summary["place_alerts_failed"] == 1 and summary["place_alerts_sent"] == 1  # one failure, the other still sent
     second = json.loads(route.calls[1].request.content)
-    assert "Level: Warning" in second["text"] and second["text"].startswith("\u25c6 ")
+    assert "Level: High" in second["text"] and second["text"].startswith("\u25c6 ")
     assert [b["text"] for b in _buttons(second["reply_markup"]["inline_keyboard"])] == ["What to do", "Stop alerts"]
     async with session_factory() as s:
         rows = (await s.execute(select(PlaceAlertSent).order_by(PlaceAlertSent.id))).scalars().all()
@@ -356,5 +356,5 @@ async def test_places_outlook_shows_every_level(client, ana, forecast):
 @pytest.mark.asyncio
 async def test_public_checklist_says_whether_it_was_reviewed(client):
     body = (await client.get("/public/prepare")).json()
-    assert set(body["levels"]) == {"Low", "Watch", "Warning", "Severe"}
+    assert set(body["levels"]) == {"Low", "Elevated", "High", "Severe"}
     assert body["reviewed_by"] is None  # still a draft

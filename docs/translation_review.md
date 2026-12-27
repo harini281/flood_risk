@@ -15,13 +15,13 @@ When a language is correct, set its `"reviewed"` to `true` in `translations.json
 | 1 | Alert, first line (`alert_title`) | Flood alert for {name} | {name} இற்கான வெள்ள எச்சரிக்கை | {name} සඳහා ගංවතුර අනතුරු ඇඟවීම | |
 | 2 | Alert, level line (`level_line`) | Level: {level} | நிலை: {level} | මට්ටම: {level} | |
 | 3 | Alert, date line (`date_line`) | Date: {date} | திகதி: {date} | දිනය: {date} | |
-| 4 | Level name (`level_Watch`) | Watch | கண்காணிப்பு | නිරීක්ෂණය | |
-| 5 | Level name (`level_Warning`) | Warning | எச்சரிக்கை | අනතුරු ඇඟවීම | |
+| 4 | Level name (`level_Elevated`) | Elevated | சற்று அதிகம் | තරමක් ඉහළ | |
+| 5 | Level name (`level_High`) | High | அதிகம் | ඉහළ | |
 | 6 | Level name (`level_Severe`) | Severe | கடுமையானது | දැඩි | |
 | 7 | Alert, forecast (`forecast`) | What this means: {p2} of forecasts show the river above its 2 year flood level, and {p5} above its 5 year flood level. | முன்னறிவிப்புகளில் {p2} ஆற்றின் நீர்மட்டம் 2 ஆண்டு வெள்ள மட்டத்திற்கு மேலும், {p5} 5 ஆண்டு வெள்ள மட்டத்திற்கு மேலும் இருக்கும் எனக் காட்டுகின்றன. | පුරෝකථනවලින් {p2}ක් ගඟ වසර 2 ගංවතුර මට්ටමට ඉහළින් ද, {p5}ක් වසර 5 ගංවතුර මට්ටමට ඉහළින් ද පෙන්වයි. | |
 | 8 | Alert, forecast (second sentence) (`closest`) | The highest forecast reaches {pct}% of the 2 year level. | அதிகபட்ச முன்னறிவிப்பு 2 ஆண்டு வெள்ள மட்டத்தின் {pct}% ஐ அடைகிறது. | ඉහළම පුරෝකථනය වසර 2 ගංවතුර මට්ටමෙන් {pct}% දක්වා ළඟා වේ. | |
-| 9 | Alert, what to do (Watch) (`advice_Watch`) | What to do: check for updates and make sure you know your way to higher ground. | செய்ய வேண்டியது: புதிய தகவல்களைக் கவனியுங்கள், உயரமான இடத்திற்குச் செல்லும் வழியை அறிந்து கொள்ளுங்கள். | කළ යුතු දේ: යාවත්කාලීන තොරතුරු පරීක්ෂා කරන්න, උස් ස්ථානයකට යන මාර්ගය දැනගන්න. | |
-| 10 | Alert, what to do (Warning) (`advice_Warning`) | What to do: pack essentials, move valuables up and be ready to leave. | செய்ய வேண்டியது: அத்தியாவசியப் பொருட்களைத் தயார் செய்யுங்கள், பெறுமதியான பொருட்களை உயரத்தில் வையுங்கள், வெளியேறத் தயாராக இருங்கள். | කළ යුතු දේ: අත්‍යවශ්‍ය දෑ සූදානම් කරන්න, වටිනා දෑ ඉහළට ගෙන යන්න, පිටත්ව යාමට සූදානම් වන්න. | |
+| 9 | Alert, what to do (Elevated) (`advice_Elevated`) | What to do: check for updates and make sure you know your way to higher ground. | செய்ய வேண்டியது: புதிய தகவல்களைக் கவனியுங்கள், உயரமான இடத்திற்குச் செல்லும் வழியை அறிந்து கொள்ளுங்கள். | කළ යුතු දේ: යාවත්කාලීන තොරතුරු පරීක්ෂා කරන්න, උස් ස්ථානයකට යන මාර්ගය දැනගන්න. | |
+| 10 | Alert, what to do (High) (`advice_High`) | What to do: pack essentials, move valuables up and be ready to leave. | செய்ய வேண்டியது: அத்தியாவசியப் பொருட்களைத் தயார் செய்யுங்கள், பெறுமதியான பொருட்களை உயரத்தில் வையுங்கள், வெளியேறத் தயாராக இருங்கள். | කළ යුතු දේ: අත්‍යවශ්‍ය දෑ සූදානම් කරන්න, වටිනා දෑ ඉහළට ගෙන යන්න, පිටත්ව යාමට සූදානම් වන්න. | |
 | 11 | Alert, what to do (Severe) (`advice_Severe`) | What to do: stay away from the river and be ready to move to higher ground at once. | செய்ய வேண்டியது: ஆற்றிலிருந்து விலகி இருங்கள், உடனடியாக உயரமான இடத்திற்குச் செல்லத் தயாராக இருங்கள். | කළ යුතු දේ: ගඟෙන් ඈත්ව සිටින්න, වහාම උස් ස්ථානයකට යාමට සූදානම්ව සිටින්න. | |
 | 12 | Safety line, other countries (`official`) | Follow official warnings from your national disaster authority. | உங்கள் நாட்டின் தேசிய அனர்த்த முகாமைத்துவ அதிகாரசபையின் உத்தியோகபூர்வ எச்சரிக்கைகளைப் பின்பற்றுங்கள். | ඔබේ රටේ ජාතික ආපදා කළමනාකරණ අධිකාරියේ නිල අනතුරු ඇඟවීම් අනුගමනය කරන්න. | |
 | 13 | Safety line, Sri Lanka (`official_lk`) | Follow official warnings from your national disaster authority, the Disaster Management Centre (DMC). | உங்கள் நாட்டின் தேசிய அனர்த்த முகாமைத்துவ அதிகாரசபையான அனர்த்த முகாமைத்துவ நிலையத்தின் (DMC) உத்தியோகபூர்வ எச்சரிக்கைகளைப் பின்பற்றுங்கள். | ඔබේ රටේ ජාතික ආපදා කළමනාකරණ අධිකාරිය වන ආපදා කළමනාකරණ මධ්‍යස්ථානයේ (DMC) නිල අනතුරු ඇඟවීම් අනුගමනය කරන්න. | |
@@ -37,11 +37,11 @@ When a language is correct, set its `"reviewed"` to `true` in `translations.json
 
 ### English
 
-Warning alert for a place in Sri Lanka:
+Alert at High for a place in Sri Lanka:
 
 ```text
 ◆ Flood alert for Hanwella
-Level: Warning
+Level: High
 Date: 2026-12-21
 
 What this means: 64% of forecasts show the river above its 2 year flood level, and 30% above its 5 year flood level. The highest forecast reaches 131% of the 2 year level.
@@ -77,11 +77,11 @@ Send /stop to stop these alerts.
 
 ### Tamil draft
 
-Warning alert for a place in Sri Lanka:
+Alert at High for a place in Sri Lanka:
 
 ```text
 ◆ Hanwella இற்கான வெள்ள எச்சரிக்கை
-நிலை: எச்சரிக்கை
+நிலை: அதிகம்
 திகதி: 2026-12-21
 
 முன்னறிவிப்புகளில் 64% ஆற்றின் நீர்மட்டம் 2 ஆண்டு வெள்ள மட்டத்திற்கு மேலும், 30% 5 ஆண்டு வெள்ள மட்டத்திற்கு மேலும் இருக்கும் எனக் காட்டுகின்றன. அதிகபட்ச முன்னறிவிப்பு 2 ஆண்டு வெள்ள மட்டத்தின் 131% ஐ அடைகிறது.
@@ -117,11 +117,11 @@ Flood Intelligence
 
 ### Sinhala draft
 
-Warning alert for a place in Sri Lanka:
+Alert at High for a place in Sri Lanka:
 
 ```text
 ◆ Hanwella සඳහා ගංවතුර අනතුරු ඇඟවීම
-මට්ටම: අනතුරු ඇඟවීම
+මට්ටම: ඉහළ
 දිනය: 2026-12-21
 
 පුරෝකථනවලින් 64%ක් ගඟ වසර 2 ගංවතුර මට්ටමට ඉහළින් ද, 30%ක් වසර 5 ගංවතුර මට්ටමට ඉහළින් ද පෙන්වයි. ඉහළම පුරෝකථනය වසර 2 ගංවතුර මට්ටමෙන් 131% දක්වා ළඟා වේ.

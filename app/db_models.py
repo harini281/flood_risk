@@ -138,7 +138,7 @@ class LocationRisk(Base):
     location_id: Mapped[int] = mapped_column(
         ForeignKey("locations.id", ondelete="CASCADE"), primary_key=True
     )
-    level: Mapped[str] = mapped_column(String(20), nullable=False)  # Low, Watch, Warning, Severe
+    level: Mapped[str] = mapped_column(String(20), nullable=False)  # Low, Elevated, High, Severe
     risk_date: Mapped[date] = mapped_column(Date, nullable=False)
     scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -260,7 +260,7 @@ class Trip(Base):
     end_date: Mapped[date | None] = mapped_column(Date)
     travel_mode: Mapped[str | None] = mapped_column(String(20))  # car, bus_train, walking, bike
     travelers: Mapped[list | None] = mapped_column(JSONB)  # e.g. ["adults", "children"]
-    alert_level: Mapped[str | None] = mapped_column(String(20))  # Watch, Warning or Severe
+    alert_level: Mapped[str | None] = mapped_column(String(20))  # Elevated, High or Severe
     # A regular trip (a daily commute) always looks at the next 7 days.
     regular: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     # Read-only share link: only a hash of the token is kept, and it expires.

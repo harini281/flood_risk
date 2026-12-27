@@ -42,7 +42,7 @@ const STEPS: { title: string; text: string; icon: ReactNode }[] = [
   },
   {
     title: "Decide the risk",
-    text: "Low, Watch, Warning or Severe.",
+    text: "Low, Elevated, High or Severe.",
     icon: (
       <Icon label="Four risk levels, from low to severe">
         <rect x="6" y="30" width="7" height="10" rx="1" fill="currentColor" />
@@ -64,10 +64,10 @@ const STEPS: { title: string; text: string; icon: ReactNode }[] = [
   },
 ];
 
-const LEVEL_CARDS: { level: "Low" | "Watch" | "Warning" | "Severe"; title: string; text: string }[] = [
+const LEVEL_CARDS: { level: "Low" | "Elevated" | "High" | "Severe"; title: string; text: string }[] = [
   { level: "Low", title: "Normal", text: "Nothing to do." },
-  { level: "Watch", title: "Keep an eye on it", text: "The river may rise above a normal flood." },
-  { level: "Warning", title: "Get ready", text: "A bigger flood is possible. Check your plans." },
+  { level: "Elevated", title: "Keep an eye on it", text: "The river may rise above a normal flood." },
+  { level: "High", title: "Get ready", text: "A bigger flood is possible. Check your plans." },
   { level: "Severe", title: "Act now", text: "A rare, big flood is possible. Follow official warnings." },
 ];
 
@@ -75,8 +75,8 @@ function FloodScale() {
   const top = 1100;
   const at = (v: number) => `${(v / top) * 100}%`;
   const marks = [
-    { v: KELANI.level2, label: "2 year flood", level: "Watch" as const },
-    { v: KELANI.level5, label: "5 year flood", level: "Warning" as const },
+    { v: KELANI.level2, label: "2 year flood", level: "Elevated" as const },
+    { v: KELANI.level5, label: "5 year flood", level: "High" as const },
     { v: KELANI.level20, label: "20 year flood", level: "Severe" as const },
   ];
   return (
@@ -87,8 +87,8 @@ function FloodScale() {
         aria-label={`Kelani River flood levels: normal below ${KELANI.level2} cubic metres a second, 2 year flood ${KELANI.level2}, 5 year flood ${KELANI.level5}, 20 year flood ${KELANI.level20}. On ${KELANI.date} the river model reached ${KELANI.peak}, which is Severe.`}
       >
         <span className="flood-scale-zone" style={{ left: 0, width: at(KELANI.level2), background: COLOURS.Low }} />
-        <span className="flood-scale-zone" style={{ left: at(KELANI.level2), width: at(KELANI.level5 - KELANI.level2), background: COLOURS.Watch }} />
-        <span className="flood-scale-zone" style={{ left: at(KELANI.level5), width: at(KELANI.level20 - KELANI.level5), background: COLOURS.Warning }} />
+        <span className="flood-scale-zone" style={{ left: at(KELANI.level2), width: at(KELANI.level5 - KELANI.level2), background: COLOURS.Elevated }} />
+        <span className="flood-scale-zone" style={{ left: at(KELANI.level5), width: at(KELANI.level20 - KELANI.level5), background: COLOURS.High }} />
         <span className="flood-scale-zone" style={{ left: at(KELANI.level20), right: 0, background: COLOURS.Severe }} />
         <span className="flood-scale-peak" style={{ left: at(KELANI.peak) }} aria-hidden="true">
           ▼
@@ -125,7 +125,7 @@ export function AboutPage() {
   return (
     <div className="page page-about page-hiw">
       <header className="hiw-hero">
-        <h1>From a rain cloud to a warning on your phone</h1>
+        <h1>From a rain cloud to an alert on your phone</h1>
         <p className="hiw-subtitle">Four simple steps, repeated every 6 hours for every river we watch.</p>
       </header>
 
@@ -215,7 +215,7 @@ export function AboutPage() {
             <p>It shows the risk for a river, not how deep water would be at your house. It has no water depth.</p>
           </Card>
           <Card title="Not an official warning">
-            <p>{OFFICIAL_WARNINGS}. Our Watch and Warning levels are not National Weather Service watches or warnings.</p>
+            <p>{OFFICIAL_WARNINGS}. Our risk levels are not National Weather Service watches or warnings.</p>
           </Card>
         </div>
       </section>

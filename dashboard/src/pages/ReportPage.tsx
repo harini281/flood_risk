@@ -20,7 +20,7 @@ const SOURCES = [
   "These are model estimates and forecasts, not measured river levels.",
 ];
 
-/** Rivers at Watch or above first, then by how close the forecast comes to the 2 year level. */
+/** Rivers at Elevated or above first, then by how close the forecast comes to the 2 year level. */
 export function topRisks(places: PublicLocation[], limit = 10): PublicLocation[] {
   return places
     .filter((p) => !p.stale && isRiskLevel(p.highest_level))
@@ -179,8 +179,8 @@ export function Report({
           </div>
         )}
         <p className="glossary">
-          A normal flood is one a river reaches about every 2 years; above it, rivers often leave their banks. Watch,
-          Warning and Severe count how many of the 50 forecasts pass floods seen about every 2, 5 and 20 years.
+          A normal flood is one a river reaches about every 2 years; above it, rivers often leave their banks. Elevated,
+          High and Severe count how many of the 50 forecasts pass floods seen about every 2, 5 and 20 years.
         </p>
       </section>
 

@@ -1,6 +1,6 @@
 // The warning banner at the top of every page: the user's saved places, trip stops and
-// current location at Watch or above in the next 7 days. Level, place, date and a
-// "What to do" button; Warning and Severe are bold, with an icon and text, and pulse
+// current location at Elevated or above in the next 7 days. Level, place, date and a
+// "What to do" button; High and Severe are bold, with an icon and text, and pulse
 // gently unless the visitor prefers reduced motion.
 import { useCallback, useEffect, useState } from "react";
 import { getWarnings, type WarningItem } from "../account";
@@ -34,7 +34,7 @@ export function WarningBannerView({ items, sample = false }: { items: WarningIte
   const close = useCallback(() => setOpen(null), []);
   if (!items.length) return null;
   const [top, ...rest] = items;
-  const level = isRiskLevel(top.level) ? top.level : "Watch";
+  const level = isRiskLevel(top.level) ? top.level : "Elevated";
   return (
     <section
       className={`warning-banner${isUrgent(level) ? " warning-urgent" : ""}`}
@@ -96,7 +96,7 @@ export function setBrowserAlerts(on: boolean): void {
   }
 }
 
-/** One browser notification per place, level and day, for Warning and Severe only. */
+/** One browser notification per place, level and day, for High and Severe only. */
 function notify(items: WarningItem[]): void {
   if (!browserAlertsOn()) return;
   let seen: string[] = [];
@@ -108,7 +108,7 @@ function notify(items: WarningItem[]): void {
   for (const item of items.filter((i) => isUrgent(i.level))) {
     const key = notificationKey(item);
     if (seen.includes(key)) continue;
-    new Notification(`${SYMBOLS[item.level as "Warning"]} ${item.level}: ${item.name}`, {
+    new Notification(`${SYMBOLS[item.level as "High"]} ${item.level}: ${item.name}`, {
       body: `Forecast for ${dayLabel(item.date)}. Follow official warnings from your national disaster authority.`,
       tag: key,
     });

@@ -10,7 +10,7 @@ const NOW = new Date("2026-12-21T12:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
 
 describe("LevelBadge", () => {
-  it.each(["Low", "Watch", "Warning", "Severe"] as const)("shows %s as text, not only colour", (level) => {
+  it.each(["Low", "Elevated", "High", "Severe"] as const)("shows %s as text, not only colour", (level) => {
     render(<LevelBadge level={level} />);
     const badge = screen.getByLabelText(`Risk level: ${level}`);
     expect(badge.textContent).toContain(level);
@@ -54,8 +54,8 @@ describe("StaleNotice", () => {
 
 describe("LevelBadge for an old forecast", () => {
   it("says Out of date instead of the level, so an old level is never trusted", () => {
-    render(<LevelBadge level="Warning" stale />);
+    render(<LevelBadge level="High" stale />);
     expect(screen.getByLabelText("Risk level: Out of date")).toBeTruthy();
-    expect(screen.queryByText(/Warning/)).toBeNull();
+    expect(screen.queryByText(/High/)).toBeNull();
   });
 });

@@ -18,7 +18,7 @@ export function TransparencyPage() {
         <p>
           For each river cell (about 5 km), GloFAS gives 50 forecasts of river flow for the next 7 days. Each forecast is
           compared with that cell's own 2, 5 and 20 year flood levels, fitted (Gumbel) to 26 years of the same model's
-          history. The share of forecasts above each level sets the day's level: Low, Watch, Warning or Severe. Alerts go out
+          history. The share of forecasts above each level sets the day's level: Low, Elevated, High or Severe. Alerts go out
           only when the level rises, and an all clear when it is back to Low.
         </p>
       </section>

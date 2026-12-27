@@ -101,7 +101,7 @@ def route_highest(
     Levels below the trip's chosen warning level count as Low. Earliest day wins a tie,
     then the earlier crossing. Returns None when no crossing has a forecast. Pure.
     """
-    rank = {"Low": 0, "Watch": 1, "Warning": 2, "Severe": 3}
+    rank = {"Low": 0, "Elevated": 1, "High": 2, "Severe": 3}
     found = [
         ((-rank[at_or_above(d["level"], threshold)], d["date"], crossing["km"]), crossing, d)
         for crossing, days in crossing_days
@@ -139,7 +139,7 @@ async def _check_plan(session: AsyncSession, trip: Trip, stops: list[TripStop], 
             crossing_days.append((c, risk["days"]))
     except (OpenMeteoError, NoUsableHistoryError, RiverPointMismatchError, RouteTooLongError) as exc:
         return {**out, "decision": "error", "error": type(exc).__name__}
-    highest = route_highest(crossing_days, window, trip.alert_level or "Warning")
+    highest = route_highest(crossing_days, window, trip.alert_level or "High")
     if highest is None:
         return None
     last = await _last_trip_sent(session, trip)

@@ -21,13 +21,13 @@ export const TRAVELER_LABELS: Record<Traveler, string> = {
 };
 
 export const ALERT_LEVEL_LABELS: Record<AlertLevel, string> = {
-  Watch: "Watch or higher",
-  Warning: "Warning or higher",
+  Elevated: "Elevated or higher",
+  High: "High or Severe",
   Severe: "Severe only",
 };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const RANK: Record<string, number> = { Low: 0, Watch: 1, Warning: 2, Severe: 3 };
+const RANK: Record<string, number> = { Low: 0, Elevated: 1, High: 2, Severe: 3 };
 
 /** The highest level a crossing has over the trip's forecast days, or null. */
 export function crossingWorst(c: Crossing): string | null {
@@ -91,7 +91,7 @@ export function TripBanner({ view }: { view: PlanView }) {
     );
   const level = plan.worst.level;
   const where = worstCrossingOn(view, plan.worst.date, level);
-  const loud = level === "Warning" || level === "Severe";
+  const loud = level === "High" || level === "Severe";
   return (
     <div className={`trip-banner trip-banner-${level.toLowerCase()} ${loud ? "trip-banner-loud" : ""}`} role="status">
       <LevelBadge level={level} size="large" />

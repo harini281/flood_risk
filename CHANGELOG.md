@@ -14,6 +14,12 @@ All notable changes to this project. The format follows
 - Eight more US rivers for the public map, each at a USGS gauge whose GloFAS cell was checked in
   Layer 2. Run `python -m app.showcase` to place them.
 
+### Changed
+- Risk levels renamed: **Watch is now Elevated and Warning is now High**. Low and Severe stay.
+  Watch and Warning are official National Weather Service terms. The rules and thresholds are
+  the same. Migration 0006 renames the saved levels, so nobody gets a repeat alert, and buttons
+  on older Telegram messages still work. The API now returns the new names.
+
 ### Fixed
 - One overview test was skipped on every run (missing asyncio marker) and its
   test data was incomplete; it now runs and passes.

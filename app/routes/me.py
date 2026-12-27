@@ -149,7 +149,7 @@ async def delete_place(place_id: int, current: Current = Depends(require_user), 
 
 @router.get("/warnings")
 async def warnings(current: Current = Depends(require_user), db: AsyncSession = Depends(get_session)) -> dict[str, Any]:
-    """Saved places and trip stops at Watch or above in the next 7 days, worst first."""
+    """Saved places and trip stops at Elevated or above in the next 7 days, worst first."""
     _limited(warnings_limit, f"user:{current.user.id}")
     return await user_warnings(db, current.user, today_utc())
 

@@ -37,7 +37,7 @@ function view(over: Partial<PlanView["plan"]> = {}): PlanView {
     regular: false,
     travel_mode: "car",
     travelers: ["adults"],
-    alert_level: "Warning",
+    alert_level: "High",
     places: [
       { name: "Colombo", region: null, country: "Sri Lanka", lat: 6.93, lon: 79.85 },
       { name: "Kandy", region: null, country: "Sri Lanka", lat: 7.29, lon: 80.63 },
@@ -54,14 +54,14 @@ function view(over: Partial<PlanView["plan"]> = {}): PlanView {
           mean_discharge_m3s: 120,
           km: 25,
           name: "River at km 25 from Colombo",
-          days: { [D[0]]: "Low", [D[1]]: "Warning", [D[2]]: "Low" },
+          days: { [D[0]]: "Low", [D[1]]: "High", [D[2]]: "Low" },
           history: null,
           error: null,
         },
       ],
       error: null,
-      day_levels: { [D[0]]: "Low", [D[1]]: "Warning", [D[2]]: "Low" },
-      worst: { date: D[1], level: "Warning" },
+      day_levels: { [D[0]]: "Low", [D[1]]: "High", [D[2]]: "Low" },
+      worst: { date: D[1], level: "High" },
       best_day: { date: D[0], level: "Low" },
       history_title: null,
       history_note: null,
@@ -70,7 +70,7 @@ function view(over: Partial<PlanView["plan"]> = {}): PlanView {
     checklist: {
       reviewed: false,
       label: "Draft, waiting for expert review",
-      level: "Warning",
+      level: "High",
       sections: [{ title: "For everyone", items: ["Check official warnings before you leave."] }],
     },
     official_line: "Follow official warnings from your national disaster authority",
@@ -83,7 +83,7 @@ function view(over: Partial<PlanView["plan"]> = {}): PlanView {
 describe("How it works page", () => {
   it("shows the hero, four steps, four levels and the real Kelani example", () => {
     render(<AboutPage />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From a rain cloud to a warning on your phone");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From a rain cloud to an alert on your phone");
     expect(screen.getByText("Four simple steps, repeated every 6 hours for every river we watch.")).toBeTruthy();
     for (const step of ["Get the forecast", "Compare with its past", "Decide the risk", "Alert you"])
       expect(screen.getByRole("heading", { name: new RegExp(step) })).toBeTruthy();
@@ -130,10 +130,10 @@ describe("trip planner v2", () => {
     expect(await serious()).toEqual([]);
   });
 
-  it("offers only Watch, Warning and Severe as the warning level, and four travel modes", () => {
+  it("offers only Elevated, High and Severe as the warning level, and four travel modes", () => {
     render(<PlannerForm search={async () => []} />);
     const level = screen.getByLabelText("Warn me at") as HTMLSelectElement;
-    expect([...level.options].map((o) => o.value)).toEqual(["Watch", "Warning", "Severe"]);
+    expect([...level.options].map((o) => o.value)).toEqual(["Elevated", "High", "Severe"]);
     const mode = screen.getByLabelText("How are you travelling?") as HTMLSelectElement;
     expect(mode.options.length).toBe(4);
   });
@@ -172,7 +172,7 @@ describe("trip planner v2", () => {
         <BestDay view={view()} />
       </>,
     );
-    expect(screen.getAllByText(/Warning/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/High/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Best day to travel/)).toBeTruthy();
   });
 
@@ -181,7 +181,7 @@ describe("trip planner v2", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByText("River at km 25 from Colombo")).toBeTruthy();
     expect(within(table).getAllByText("Low").length).toBe(2);
-    expect(within(table).getByText("Warning")).toBeTruthy();
+    expect(within(table).getByText("High")).toBeTruthy();
   });
 
   it("labels history beyond 7 days as history, not a forecast", () => {

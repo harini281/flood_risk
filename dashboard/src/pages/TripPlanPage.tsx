@@ -121,7 +121,7 @@ function PlanSettings({ id, view, onChange }: { id: number; view: PlanView; onCh
         <label htmlFor="alert-level">Warn me at</label>
         <select
           id="alert-level"
-          value={trip.alert_level ?? "Warning"}
+          value={trip.alert_level ?? "High"}
           disabled={busy}
           onChange={(e) => void run(() => updateTrip(id, { alert_level: e.target.value as AlertLevel }))}
         >

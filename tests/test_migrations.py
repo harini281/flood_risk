@@ -171,3 +171,44 @@ async def test_snapshots_from_before_series_keep_their_rows(engine):
         rows = (await conn.execute(text("SELECT highest_level, series FROM risk_snapshots"))).all()
         assert rows == [("Low", None)]
         assert await conn.run_sync(_differences) == []
+
+
+@pytest.mark.asyncio
+async def test_0006_renames_saved_levels_and_can_be_undone(engine):
+    """Watch and Warning become Elevated and High everywhere they are saved."""
+    from alembic import command
+
+    from app.schema import alembic_config
+
+    def run(step, revision):
+        return lambda connection: step(alembic_config(connection), revision)
+
+    levels = text(
+        "SELECT (SELECT highest_level FROM risk_snapshots), (SELECT days->0->>'level' FROM risk_snapshots), "
+        "(SELECT days->1->>'level' FROM risk_snapshots), (SELECT level FROM location_risk), "
+        "(SELECT level FROM alerts_sent), (SELECT value->'days'->0->>'level' FROM api_cache), "
+        "(SELECT name FROM locations)"
+    )
+    async with engine.begin() as conn:
+        await conn.run_sync(run(command.upgrade, "0005"))
+        for sql in (
+            "INSERT INTO locations (id, name, requested_lat, requested_lon, requested_point, river_lat, river_lon, "
+            "river_point, river_confirmed, created_at) VALUES (1, 'Warning Creek', 1, 2, "
+            "'SRID=4326;POINT(2 1)', 1, 2, 'SRID=4326;POINT(2 1)', true, now())",
+            "INSERT INTO risk_snapshots (location_id, computed_at, highest_level, highest_level_date, level_2y, "
+            "level_5y, level_20y, days) VALUES (1, now(), 'Warning', current_date, 1, 2, 3, "
+            "'[{\"level\": \"Watch\"}, {\"level\": \"Warning\"}]')",
+            "INSERT INTO location_risk (location_id, level, risk_date, scored_at) VALUES (1, 'Warning', current_date, now())",
+            "INSERT INTO subscribers (id, location_id, channel, contact, language, active, unsubscribe_token, created_at) "
+            "VALUES (1, 1, 'telegram', '1', 'en', true, 'tok', now())",
+            "INSERT INTO alerts_sent (subscriber_id, location_id, level, kind, status, sent_at) "
+            "VALUES (1, 1, 'Watch', 'alert', 'sent', now())",
+            "INSERT INTO api_cache (key, value, fetched_at) VALUES ('risk:1', '{\"days\": [{\"level\": \"Watch\"}]}', now())",
+        ):
+            await conn.exec_driver_sql(sql)
+        await conn.run_sync(run(command.upgrade, "0006"))
+        row = tuple((await conn.execute(levels)).one())
+        assert row == ("High", "Elevated", "High", "High", "Elevated", "Elevated", "Warning Creek")
+        await conn.run_sync(run(command.downgrade, "0005"))
+        row = tuple((await conn.execute(levels)).one())
+        assert row == ("Warning", "Watch", "Warning", "Warning", "Watch", "Watch", "Warning Creek")

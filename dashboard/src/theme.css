@@ -6,7 +6,7 @@
    and risk colours that JavaScript needs (SVG attributes cannot read CSS variables) are
    copied in theme.tsx and risk.ts, and theme.test.ts checks those copies match this file.
 
-   Only the risk levels may be bright. Low is a quiet green tag; Watch, Warning and Severe
+   Only the risk levels may be bright. Low is a quiet green tag; Elevated, High and Severe
    stand out. Every level colour is always shown with its word and its symbol.
    ===================================================================================== */
 
@@ -184,7 +184,7 @@
   --ok-bg: #16301f;
   --ok-line: #6fcf97;
 
-  /* Low stays quiet on navy; Watch, Warning and Severe keep their bright pale tags. */
+  /* Low stays quiet on navy; Elevated, High and Severe keep their bright pale tags. */
   --tag-low-bg: #16352a;
   --tag-low-text: #8fe0b5;
   --tag-watch-bg: #fff4c7;
@@ -281,12 +281,12 @@ h4 {
   color: var(--tag-low-text);
 }
 
-.tag-level-Watch {
+.tag-level-Elevated {
   background: var(--tag-watch-bg);
   color: var(--tag-watch-text);
 }
 
-.tag-level-Warning {
+.tag-level-High {
   background: var(--tag-warning-bg);
   color: var(--tag-warning-text);
 }

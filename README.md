@@ -3,7 +3,7 @@
 Flood risk for the next 7 days at river points anywhere in the world, with a public
 risk map, a trip planner and Telegram alerts, piloted in Sri Lanka. It compares each
 river's 50-member GloFAS forecast with that river's own 2, 5 and 20 year flood levels,
-gives a level (Low, Watch, Warning or Severe), and messages people when it rises.
+gives a level (Low, Elevated, High or Severe), and messages people when it rises.
 
 **This system does not replace official warnings.** Always follow official warnings
 from your national disaster authority; in Sri Lanka, the Disaster Management Centre (DMC).
@@ -80,8 +80,8 @@ flood level:
 | Level | Rule |
 |---|---|
 | Severe | 30% or more of members above the 20 year level |
-| Warning | 60% or more above the 2 year level, or 30% or more above the 5 year level |
-| Watch | 30% or more above the 2 year level |
+| High | 60% or more above the 2 year level, or 30% or more above the 5 year level |
+| Elevated | 30% or more above the 2 year level |
 | Low | anything less |
 
 The place's risk is the highest level in the next 7 days, and the first day it occurs.
@@ -94,7 +94,8 @@ when it drops back to Low. Each check also saves a risk snapshot of every confir
 call the forecast API. Every message tells people to follow official warnings,
 and names the official service where we know it: the National Weather Service in the US,
 and the DMC in Sri Lanka. US messages also say they are not a National Weather Service
-watch or warning, because our level names Watch and Warning are also its official terms. Messages are in English for now; Tamil and
+watch or warning. For the same reason the levels are called Elevated and High, not Watch
+and Warning, which are its official terms. Messages are in English for now; Tamil and
 Sinhala wait for a native speaker's check.
 
 ## Results
@@ -132,9 +133,9 @@ We also replayed four other events, listed in
 | Event | Peak as % of 2 year level | Highest level | First flagged |
 |---|---|---|---|
 | Kelani Ganga at Hanwella, May 2016 (both candidate cells) | 216% and 211% | Severe | 15 May |
-| Rhine at Cologne, January 2003 | 121% | Watch | 3 January |
+| Rhine at Cologne, January 2003 | 121% | Elevated | 3 January |
 | Rhine at Cologne, January 2011 | 172% | Severe | 8 January |
-| Rhine at Cologne, January 2018 | 137% | Warning | 5 January |
+| Rhine at Cologne, January 2018 | 137% | High | 5 January |
 | Rhine at Cologne, November 2011 low flow (control) | 15% | Low | never |
 | May 2017, four Sri Lankan points | 30 to 47% | Low | never |
 
@@ -334,8 +335,8 @@ Recharts, plus MapLibre GL and deck.gl for the 3D map. Its public pages:
   in the page's memory only, never in browser storage, and is forgotten on reload.
 
 Every level is shown as a word and a shape as well as a colour, so it reads without
-colour. The level colours are chosen for colour-blind readers: Low is blue, and Watch,
-Warning and Severe get darker in turn, so they differ in brightness as well as hue. The
+colour. The level colours are chosen for colour-blind readers: Low is blue, and Elevated,
+High and Severe get darker in turn, so they differ in brightness as well as hue. The
 dashboard opens in a dark theme, with a Light / Dark switch in the header. On a phone the hydrograph scrolls
 sideways rather than squashing 37 days into the screen. If a place's latest check is more than 12 hours old, its page says the data may
 be stale. Every page works on a phone and has loading and error states.
@@ -433,7 +434,7 @@ The risk colours are the same colour-blind safe set, always with a word and a sy
 Signed-in users land on the Command Centre; visitors still see the landing page first.
 
 - **Command Centre** (`#/command`): cards with the number of monitored rivers and the
-  count and share at each level; the 3D map; a list of rivers at Watch or above; a donut
+  count and share at each level; the 3D map; a list of rivers at Elevated or above; a donut
   of alert messages tried in the last 7 days (alerts, all clears, tests, failures, from
   the alert logs); and, for the riskiest river, its hydrograph, a daily rain forecast and
   the 7 day strip. `GET /public/overview` gives the last update time, the latest check's
@@ -482,12 +483,12 @@ saved places (Home, Work, Parents' house…) are rounded to 2 decimals, about 1 
 managed on **My places** (`#/places`), up to 10 per account.
 
 **Warnings.** When a saved place, an active trip stop or your current location is at
-Watch or above in the next 7 days, a banner at the top of every page names the level
+Elevated or above in the next 7 days, a banner at the top of every page names the level
 (icon and word, never colour alone), the place and the day, with a **What to do** button
 that opens the checklist. The checklist is still marked as a draft until someone with
-disaster-management knowledge reviews it. Warning and Severe are bolder and pulse gently,
+disaster-management knowledge reviews it. High and Severe are bolder and pulse gently,
 unless the device asks for less motion. Place pages open with a large status card, such
-as "Warning on Friday: 30% of forecasts put the river above its 5 year flood level".
+as "High on Friday: 30% of forecasts put the river above its 5 year flood level".
 Browser notifications are optional and only asked for after **Enable browser alerts**.
 `#/demo/warnings` shows all of this with clearly labelled sample data.
 
@@ -529,7 +530,7 @@ interface text (navigation, header, status line, footer, Command Centre). The te
 `dashboard/src/locales/`. Sinhala and Tamil are drafts marked `"reviewed": false`, so until a
 native speaker checks them and sets `reviewed` to `true`, the interface stays in English with a
 small "translation under review" note. Nothing is machine-translated at runtime, and level
-words (Low, Watch, Warning, Severe) and warning text are never in the translation files.
+words (Low, Elevated, High, Severe) and warning text are never in the translation files.
 
 **Situation report.** "Download situation report (PDF)" on the Command Centre and on each
 place page opens a print-ready report (`#/report`, or `#/report/<id>` for one river) and the

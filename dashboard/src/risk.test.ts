@@ -95,9 +95,9 @@ describe("world summary and continents", () => {
   });
 
   it("counts today's level, not the week's highest", () => {
-    const s = worldSummary([place("Low"), place("Low"), place("Watch"), place("Warning")]);
+    const s = worldSummary([place("Low"), place("Low"), place("Elevated"), place("High")]);
     expect(s.total).toBe(4);
-    expect(s.counts).toEqual({ Low: 2, Watch: 1, Warning: 1, Severe: 0, unknown: 0 });
+    expect(s.counts).toEqual({ Low: 2, Elevated: 1, High: 1, Severe: 0, unknown: 0 });
   });
 
   it("counts stale or unscored places as no data", () => {

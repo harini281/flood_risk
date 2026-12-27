@@ -50,7 +50,7 @@ def test_https_logo_and_hex_colour_are_kept(brand_settings):
 def test_every_message_is_signed_and_still_ends_with_stop(brand_settings):
     brand_settings(brand_name="River Agency", brand_contact="hotline 117")
     for message in (
-        build_alert_message("Kelani Ganga", "Warning", "2026-12-24", 0.7, 0.2, 120.0, "LK"),
+        build_alert_message("Kelani Ganga", "High", "2026-12-24", 0.7, 0.2, 120.0, "LK"),
         build_all_clear_message("Kelani Ganga", "LK"),
         build_test_message("Kelani Ganga", "LK"),
     ):

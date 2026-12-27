@@ -2,7 +2,7 @@
   "language": "ta",
   "name": "தமிழ்",
   "reviewed": false,
-  "note": "DRAFT. Not shown to users until a native speaker checks every string and sets reviewed to true. Level words (Low, Watch, Warning, Severe) and warning text are never translated here.",
+  "note": "DRAFT. Not shown to users until a native speaker checks every string and sets reviewed to true. Level words (Low, Elevated, High, Severe) and warning text are never translated here.",
   "strings": {
     "nav.command": "கட்டளை மையம்",
     "nav.map3d": "முப்பரிமாண வரைபட ஆய்வி",

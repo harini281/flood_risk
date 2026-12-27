@@ -4,7 +4,7 @@
 
 export const backtestSummary = [
   "In the May 2017 floods in south-west Sri Lanka, the system would not have warned. We replayed 10 May to 10 June 2017 at four river points hit by the floods, and none rose above Low: the river model's flow barely moved on the flood days and peaked on 3 June at only 30 to 47% of the 2 year flood level.",
-  "It does see floods when the river model's flow rises. Replaying the Kelani Ganga at Hanwella in May 2016, both river points reached Severe on 15 May, at 216% and 211% of the 2 year level. The Rhine at Cologne was flagged in January 2003 (Watch), January 2011 (Severe) and January 2018 (Warning), and a dry month, November 2011, correctly stayed Low.",
+  "It does see floods when the river model's flow rises. Replaying the Kelani Ganga at Hanwella in May 2016, both river points reached Severe on 15 May, at 216% and 211% of the 2 year level. The Rhine at Cologne was flagged in January 2003 (Elevated), January 2011 (Severe) and January 2018 (High), and a dry month, November 2011, correctly stayed Low.",
   "So the May 2017 miss comes from the global river model, which smooths out short, intense rain on small, steep rivers, not from the risk rules. These replays use the river model's reconstruction of the past, not the forecasts available at the time, so they do not show how many days ahead a warning would have come.",
 ];
 
@@ -61,8 +61,8 @@ export const layer2Table: {
 export const backtestTable: { event: string; peak: string; highest: string; verdict: string }[] = [
   { event: "Kelani Ganga at Hanwella, May 2016 (Cyclone Roanu)", peak: "215.5% and 210.9%", highest: "Severe on 15 May", verdict: "Caught" },
   { event: "Kalu, Gin and Nilwala rivers, May 2017", peak: "30 to 47%", highest: "Low throughout", verdict: "Missed: the river model's flow barely rose" },
-  { event: "Rhine at Cologne, January 2003", peak: "121.1%", highest: "Watch", verdict: "Caught" },
+  { event: "Rhine at Cologne, January 2003", peak: "121.1%", highest: "Elevated", verdict: "Caught" },
   { event: "Rhine at Cologne, January 2011", peak: "172.2%", highest: "Severe", verdict: "Caught" },
-  { event: "Rhine at Cologne, January 2018", peak: "136.5%", highest: "Warning", verdict: "Caught" },
+  { event: "Rhine at Cologne, January 2018", peak: "136.5%", highest: "High", verdict: "Caught" },
   { event: "Rhine at Cologne, November 2011 (dry control)", peak: "15.1%", highest: "Low", verdict: "Correctly stayed Low" },
 ];

@@ -1653,7 +1653,7 @@ tbody th {
   font-weight: 700;
 }
 
-/* A gentle pulse on Warning and Severe, only for people who have not asked for less motion. */
+/* A gentle pulse on High and Severe, only for people who have not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   .warning-urgent .warning-icon,
   .status-urgent .status-icon {

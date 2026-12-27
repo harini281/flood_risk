@@ -113,7 +113,7 @@ async def test_alert_rise_repeat_and_all_clear(client, session_factory, watched)
 
     summary, sent = await _run(client, 150.0)  # all members above the 2 year level
     assert summary["alerts_sent"] == 1
-    assert "Level: Warning" in sent[0]["text"]
+    assert "Level: High" in sent[0]["text"]
     assert "Date: 2026-12-18" in sent[0]["text"]
     assert "DMC" in sent[0]["text"]
 
@@ -132,7 +132,7 @@ async def test_alert_rise_repeat_and_all_clear(client, session_factory, watched)
 
     rows = await _history(session_factory)
     assert [(r.kind, r.level, r.status) for r in rows] == [
-        ("alert", "Warning", "sent"),
+        ("alert", "High", "sent"),
         ("alert", "Severe", "sent"),
         ("all_clear", "Low", "sent"),
     ]
@@ -181,7 +181,7 @@ async def test_alerts_from_before_resubscribing_do_not_count(client, watched):
 
     await client.delete(f"/subscribers/unsubscribe/{sub['unsubscribe_token']}")
     assert (await client.post("/subscribers", json=body)).status_code == 201
-    assert "Level: Warning" in (await _run(client, 150.0))[1][0]["text"]
+    assert "Level: High" in (await _run(client, 150.0))[1][0]["text"]
 
 
 @pytest.mark.asyncio

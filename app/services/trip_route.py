@@ -22,7 +22,7 @@ MAX_DISPLAY_POINTS = 400
 SAMPLE_STEP_KM = 5.0
 MAX_ROUTE_KM = 500.0
 MAX_CROSSINGS = 6
-ALERT_LEVELS = ("Watch", "Warning", "Severe")
+ALERT_LEVELS = ("Elevated", "High", "Severe")
 
 
 def _interpolate(a: tuple[float, float], b: tuple[float, float], f: float) -> tuple[float, float]:

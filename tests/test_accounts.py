@@ -281,7 +281,7 @@ async def test_delete_account_removes_everything(client, session_factory, signed
         )
         s.add(stop)
         await s.flush()
-        s.add(TripAlertSent(trip_id=trip["id"], stop_id=stop.id, level="Watch", risk_date=utcnow().date(), kind="alert", status="sent"))
+        s.add(TripAlertSent(trip_id=trip["id"], stop_id=stop.id, level="Elevated", risk_date=utcnow().date(), kind="alert", status="sent"))
         s.add(Subscriber(location_id=location_id, channel="telegram", contact="555", language="en", unsubscribe_token="t1"))
         s.add(Subscriber(location_id=location_id, channel="telegram", contact="999", language="en", unsubscribe_token="t2"))
         s.add(TelegramChat(chat_id="555", first_name="Ana", last_seen_at=utcnow()))

@@ -18,7 +18,7 @@ export function PlacesPage() {
         text: "Save the places you care about, such as home, work or family, and get a Telegram message when a river near them may flood. You get another message when it is back to normal.",
         example: (
           <pre className="message-sample">{`\u25c6 Flood alert for Home (your saved place)
-Level: Warning, get ready
+Level: High, get ready
 Date: Friday
 
 A flood is likely: most forecasts put the river above a flood seen about every 2 years.
