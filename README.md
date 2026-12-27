@@ -451,15 +451,12 @@ Signed-in users land on the Command Centre; visitors still see the landing page 
   full-screen button. Without WebGL it shows the Leaflet map instead; on slow devices,
   with data saver, or when the device asks for less motion, it starts flat and does not
   animate. MapLibre and deck.gl load only on map pages.
-- **Historical Replay** (`#/replay`): the May 2016 Kelani Ganga backtest, day by day,
-  with play, pause and a timeline driving the cards, the map column and a chart of flow
-  and rain. A large "REPLAY: historical model data" label stays on screen. The replay
-  reads `GET /public/replays`.
-  rain. It never calls the live API, and the live warning banner is hidden there.
-- **Model Transparency** (`#/transparency`): how a level is made, the backtest table
-  (Kelani 2016 caught, May 2017 missed and why), the Layer 2 table (the model did not beat
-  the rule), the data sources and the limits. A test checks that every number on the
-  page appears in the docs.
+- **Historical Replay** (`#/replay`): past US floods, day by day, with play, pause and a
+  timeline driving the 3D river and a chart of flow and rain. A "REPLAY: historical model
+  data" label stays on screen, and the live warning banner is hidden there.
+- **Model Transparency** (`#/transparency`): how a level is made, how the rule did on 28 US
+  gauges, the Layer 2 table (the model did not beat the rule), the data sources and the
+  limits. A test checks that every number on the page appears in the docs.
 
 | Command Centre | 3D Map Explorer | Replay | Model Transparency |
 |---|---|---|---|
@@ -470,16 +467,11 @@ The rest of the plan, and what is left for later, is in
 
 ## Landing page, your location, warnings and Telegram
 
-**Landing page.** Visitors first see the promise ("Know when the river near you may flood,
-anywhere on Earth"), a turnable globe with every showcase river marked by its level, and
-three buttons: **Check my location**, **Search a place** and **Sign up free**. Below are
-the world summary, a live hydrograph of the river with the highest level today, a real
-trip page, an example Telegram message (labelled as made up) and the data's limits.
-Signed-in users go straight to the Command Centre; the map page (`#/map`) adds a "Your
-places, trips and alerts" panel, and the landing page stays one click away in the footer.
+**Home page.** Everyone lands on a 3D river that rises to the highest level forecast now, with a
+search box for their town. Under it are the US map and the list of rivers, highest risk first.
 
 **Your location.** "Check my location" first says why it wants the position, then asks
-the browser. The globe turns to you and the explorer opens for that point. If you say no,
+the browser, and the explorer opens for that point. If you say no,
 it suggests searching instead. Nothing is stored unless you choose **Save this place**;
 saved places (Home, Work, Parents' house…) are rounded to 2 decimals, about 1 km, and
 managed on **My places** (`#/places`), up to 10 per account.
@@ -503,7 +495,7 @@ address). `/start` welcomes you with **Check a place**, **My places** and **Help
 buttons. The BotFather steps only the bot owner can do are in
 [docs/telegram_bot_setup.md](docs/telegram_bot_setup.md).
 
-**Public map.** It shows only the showcase rivers. The Hanwella and Cologne pilot places
+**Public map.** It shows only the US showcase rivers. The Hanwella and Cologne pilot places
 were removed from the live data; their backtests and results above are unchanged.
 
 | Landing | Your location | Sample warnings | Telegram alerts |
