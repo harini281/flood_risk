@@ -89,13 +89,11 @@ async def run_alerts(session: AsyncSession = Depends(get_session)) -> dict[str, 
 
     Recorded in job_runs like a scheduled run.
     """
-    run, exc = await run_recorded_alert_check(session, MANUAL_ALERT_CHECK)
+    run, _ = await run_recorded_alert_check(session, MANUAL_ALERT_CHECK)
     if run.status == "skipped_locked":
         raise HTTPException(
             status_code=409, detail="Another alert check is running; nothing was sent"
         )
-    if isinstance(exc, TelegramNotConfiguredError):
-        raise HTTPException(status_code=503, detail=str(exc))
     if run.status == "failed":
         raise HTTPException(status_code=500, detail=f"Alert check failed: {run.error}")
     return {"job_run_id": run.id, **run.summary}

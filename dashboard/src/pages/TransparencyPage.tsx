@@ -1,6 +1,8 @@
 // Model Transparency: what the backtests and the research model found, the data sources
 // and the limits. Every number is copied from the docs, and a test checks that.
-import { backtestSummary, backtestTable, dataSources, layer2Summary, layer2Table } from "../aboutContent";
+import { backtestSummary, dataSources, layer2Summary, layer2Table, ruleTable } from "../aboutContent";
+import { SceneBand } from "../components/Scene";
+import { Tabs } from "../components/Tabs";
 import { href } from "../router";
 
 const REPO = "https://github.com/harini281/flood_risk/blob/main";
@@ -8,12 +10,13 @@ const REPO = "https://github.com/harini281/flood_risk/blob/main";
 export function TransparencyPage() {
   return (
     <div className="page">
-      <h1>Model Transparency</h1>
-      <p className="lead">
-        How the risk levels are made, how they did when replayed against past floods, and where not to trust them.
-      </p>
+      <SceneBand level="Elevated" title="Model Transparency" lead="How the levels are made, how they did on real US rivers, and where not to trust them." />
 
-      <section className="panel" aria-labelledby="how">
+      <Tabs
+        label="Model transparency"
+        tabs={[
+          { id: "how", label: "How it works", content: (
+            <section className="panel" aria-labelledby="how">
         <h2 id="how">How a level is made</h2>
         <p>
           For each river cell (about 5 km), GloFAS gives 50 forecasts of river flow for the next 7 days. Each forecast is
@@ -21,42 +24,46 @@ export function TransparencyPage() {
           history. The share of forecasts above each level sets the day's level: Low, Elevated, High or Severe. Alerts go out
           only when the level rises, and an all clear when it is back to Low.
         </p>
-      </section>
-
-      <section className="panel" aria-labelledby="bt">
-        <h2 id="bt">Backtests: replaying past floods</h2>
+            </section>
+          ) },
+          { id: "bt", label: "US results", content: (
+            <section className="panel" aria-labelledby="bt">
+        <h2 id="bt">Tests on real US rivers</h2>
         {backtestSummary.map((p) => (
           <p key={p.slice(0, 30)}>{p}</p>
         ))}
         <div className="table-scroll">
           <table>
-            <caption>Backtest events (GloFAS reanalysis, one value per day)</caption>
+            <caption>The current rule against 28 USGS gauges, 2018 to 2022</caption>
             <thead>
               <tr>
-                <th scope="col">Event</th>
-                <th scope="col">Highest flow, compared with a normal flood</th>
-                <th scope="col">Highest level</th>
-                <th scope="col">Result</th>
+                <th scope="col">Test</th>
+                <th scope="col">Flood days</th>
+                <th scope="col">Share caught</th>
+                <th scope="col">Share of flags that were false</th>
+                <th scope="col">CSI (1 is perfect)</th>
               </tr>
             </thead>
             <tbody>
-              {backtestTable.map((r) => (
-                <tr key={r.event}>
-                  <th scope="row">{r.event}</th>
-                  <td>{r.peak}</td>
-                  <td>{r.highest}</td>
-                  <td>{r.verdict}</td>
+              {ruleTable.map((r) => (
+                <tr key={r.task}>
+                  <th scope="row">{r.task}</th>
+                  <td>{r.floodDays}</td>
+                  <td>{r.hits}</td>
+                  <td>{r.falseAlarms}</td>
+                  <td>{r.csi}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p>
-          <a href={href.replay}>Replay May 2016 day by day</a> · <a href={`${REPO}/docs/results.md`}>Full backtest results</a>
+          <a href={href.replay}>Replay a past US flood day by day</a> · <a href={`${REPO}/docs/results.md`}>Tests outside the US</a>
         </p>
-      </section>
-
-      <section className="panel" aria-labelledby="l2">
+            </section>
+          ) },
+          { id: "l2", label: "Machine learning", content: (
+            <section className="panel" aria-labelledby="l2">
         <h2 id="l2">Research model (Layer 2): did machine learning beat the rule?</h2>
         {layer2Summary.map((p) => (
           <p key={p.slice(0, 30)}>{p}</p>
@@ -94,9 +101,10 @@ export function TransparencyPage() {
           <strong>Verdict:</strong> the model did not beat the rule, so live alerts use the rule.{" "}
           <a href={`${REPO}/docs/layer2_results.md`}>Full Layer 2 results</a> · <a href={`${REPO}/docs/model_card.md`}>Model card</a>
         </p>
-      </section>
-
-      <section className="panel" aria-labelledby="src">
+            </section>
+          ) },
+          { id: "src", label: "Data sources", content: (
+            <section className="panel" aria-labelledby="src">
         <h2 id="src">Data sources</h2>
         <ul>
           {dataSources.map((s) => (
@@ -109,18 +117,22 @@ export function TransparencyPage() {
             only. Not used in any flood calculation.
           </li>
         </ul>
-      </section>
-
-      <section className="panel" aria-labelledby="limits">
+            </section>
+          ) },
+          { id: "limits", label: "Limits", content: (
+            <section className="panel" aria-labelledby="limits">
         <h2 id="limits">Limits: where not to trust it</h2>
         <ul>
-          <li>Small, steep rivers: a 5 km global model can miss short, intense storms, as in May 2017.</li>
+          <li>Small, steep rivers: a 5 km global model can miss short, intense storms.</li>
           <li>Everything shown is model output (forecasts or reanalysis), not river gauge readings.</li>
           <li>No water depth, flood extent or inundation is estimated or shown.</li>
           <li>The backtests replay the model's reconstruction of the past, so they do not measure warning lead time.</li>
-          <li>The "what to do" checklist and the Tamil and Sinhala messages are drafts until reviewed by experts.</li>
+          <li>The "what to do" checklist is a draft until reviewed by experts.</li>
         </ul>
-      </section>
+            </section>
+          ) },
+        ]}
+      />
     </div>
   );
 }

@@ -13,6 +13,9 @@ os.environ["SCHEDULER_ENABLED"] = "false"
 os.environ["RUN_CHECK_ON_STARTUP"] = "false"
 os.environ["SNAPSHOT_EXTRAS_ENABLED"] = "false"
 os.environ["SCORE_SPACING_SECONDS"] = "0"
+# Most tests use places in several countries; test_us_region.py covers MAP_REGION=US.
+os.environ["MAP_REGION"] = "WORLD"
+os.environ["AUTO_PLACE_RIVERS"] = "false"
 
 import asyncpg
 import httpx

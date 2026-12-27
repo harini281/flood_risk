@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
-// UX v2: landing versus app home, the location permission path, banners, status lines,
-// the globe's geometry and the Telegram connect status.
+// UX v2: the location permission path, banners, status lines and the Telegram connect status.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WarningItem } from "./account";
-import { homeFor } from "./App";
 import { AuthProvider } from "./auth";
-import { isVisible, rotationFor } from "./components/Globe";
 import { WarningBannerView } from "./components/WarningBanner";
-import { CheckMyLocation } from "./pages/LandingPage";
+import { CheckMyLocation } from "./components/CheckMyLocation";
 import { TelegramPage } from "./pages/TelegramPage";
 import { memoryStorage } from "./testStorage";
 import { bannerItems, isUrgent, LOCATION_MESSAGES, LOCATION_WHY, locationProblem, statusLine, statusTitle } from "./warnings";
@@ -32,14 +29,6 @@ const item = (over: Partial<WarningItem>): WarningItem => ({
   lat: 6.9,
   lon: 79.9,
   ...over,
-});
-
-describe("home page by sign-in state", () => {
-  it("shows the landing page to visitors and the app to signed-in users", () => {
-    expect(homeFor(null)).toBe("landing");
-    expect(homeFor({ id: 1, email: "a@example.com" })).toBe("app");
-    expect(homeFor(undefined)).toBe("checking");
-  });
 });
 
 describe("check my location", () => {
@@ -123,14 +112,6 @@ describe("warning banner", () => {
   });
 });
 
-describe("globe geometry", () => {
-  it("turns to face a place, and hides points on the far side", () => {
-    const rot = rotationFor(6.9, 79.9);
-    expect(isVisible(rot, 6.9, 79.9)).toBe(true);
-    expect(isVisible(rot, -6.9, -100.1)).toBe(false);
-  });
-});
-
 describe("Telegram alerts page", () => {
   function api(routes: Record<string, unknown>) {
     vi.stubGlobal(
@@ -177,5 +158,19 @@ describe("Telegram alerts page", () => {
     expect(await screen.findByText("Connected")).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: /Home/ })).toHaveProperty("checked", true);
     expect(screen.getByRole("button", { name: "Send test message" })).toBeTruthy();
+  });
+
+  it("says so, and offers no button, when the server has no bot token", async () => {
+    api({
+      "/auth/me": { user: me },
+      "/me/telegram": { ready: false, connected: false, first_name: null, email_verified: true, places: [], trips: [] },
+    });
+    render(
+      <AuthProvider>
+        <TelegramPage />
+      </AuthProvider>,
+    );
+    expect(await screen.findByText(/Telegram is not switched on for this server yet/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Connect Telegram" })).toBeNull();
   });
 });

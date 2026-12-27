@@ -6,8 +6,11 @@ import { LevelBadge } from "../components/LevelBadge";
 import { RequireSignIn } from "../components/RequireSignIn";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
-import { dayLabel, OFFICIAL_WARNINGS } from "../risk";
-import { href } from "../router";
+import { CheckMyLocation } from "../components/CheckMyLocation";
+import { SceneBand } from "../components/Scene";
+import { dayLabel, OFFICIAL_WARNINGS, worstLevel } from "../risk";
+import { goTo, href } from "../router";
+import { YOUR_LOCATION } from "./ExplorePage";
 import { useAsync } from "../useAsync";
 
 export function PlacesPage() {
@@ -57,10 +60,14 @@ function Places() {
       setProblem(e instanceof Error ? e.message : "That did not work. Please try again.");
     }
   };
+  const worst = state.status === "ready" ? worstLevel(state.data.map((p) => p.level)) : "Low";
   return (
     <div className="page">
-      <h1>My alerts</h1>
-      <p>Places you saved, with the highest flood risk forecast for each in the next 7 days. Turn on Telegram alerts to get a message when the risk rises.</p>
+      <SceneBand level={worst} title="My alerts" lead="Your saved places and the highest flood risk forecast for each in the next 7 days.">
+        <a className="button button-secondary" href={href.telegram}>
+          Telegram settings
+        </a>
+      </SceneBand>
       {problem && <p role="alert" className="notice notice-error">{problem}</p>}
       {state.status === "loading" && <Skeleton what="your places" blocks={["list"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
@@ -72,13 +79,14 @@ function Places() {
             on every page and can send Telegram alerts.
           </p>
           <p className="button-row">
-            <a className="button" href={href.welcome}>
-              Check my location
-            </a>
             <a className="button button-secondary" href={href.home}>
-              Open the map
+              Search for a place
             </a>
           </p>
+          <CheckMyLocation
+            onFound={(lat, lon) => goTo(href.explore(lat, lon, { name: YOUR_LOCATION }))}
+            onSearchInstead={() => goTo(href.home)}
+          />
         </div>
       )}
       {state.status === "ready" && state.data.length > 0 && (

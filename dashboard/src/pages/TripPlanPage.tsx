@@ -23,7 +23,8 @@ import {
   BestDay,
   missingRivers,
 } from "../components/TripPlan";
-import { dayLabel } from "../risk";
+import { worstLevel, dayLabel } from "../risk";
+import { SceneBand } from "../components/Scene";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 
@@ -47,10 +48,7 @@ export function TripPlanPage({ id }: { id: number }) {
   const view = state.data;
   return (
     <div className="page page-trip page-trip-plan">
-      <p className="back">
-        <a href={href.trips}>← My trips</a>
-      </p>
-      <h1>{view.name}</h1>
+      <SceneBand level={worstLevel([view.plan.worst?.level])} title={view.name} back={<a href={href.trips}>← My trips</a>} />
       <TripFacts view={view} />
       <OfficialLine view={view} />
       <PlanResults view={view} />
@@ -200,7 +198,7 @@ export function SharedTripPage({ token, report }: { token: string; report: boole
   const view = state.data;
   return (
     <div className="page page-trip page-trip-plan">
-      <h1>{view.name}</h1>
+      <SceneBand level={worstLevel([view.plan.worst?.level])} title={view.name} />
       <p className="notice" role="note">
         Someone shared this trip with you. It is read-only
         {view.expires_at && <>, and the link stops working on {dayLabel(view.expires_at.slice(0, 10))}</>}.

@@ -7,6 +7,7 @@ import { fetchLocations, type PublicLocation } from "../api";
 import { FloodHero } from "../components/FloodHero";
 import { LevelBadge } from "../components/LevelBadge";
 import { MapView } from "../components/MapView";
+import { PlaceSearch } from "../components/PlaceSearch";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
 import { isRiskLevel, LEVELS, MEANINGS, PLAIN, type RiskLevel, statusSentence, vsNormalFlood } from "../risk";
@@ -14,9 +15,6 @@ import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { toColumns } from "./CommandCentre";
 import { PlacesMap } from "./MapPage";
-
-/** The Indian Ocean, so Asia, Africa and Australia are all in the first view. */
-const INDIAN_OCEAN: [number, number] = [70, 0];
 
 /** Highest level first, then the fullest river; rivers without a recent forecast last. */
 export function byRisk(places: PublicLocation[]): PublicLocation[] {
@@ -47,44 +45,23 @@ export function HomePage() {
             {statusSentence(places)}
           </p>
         )}
+        <PlaceSearch compact />
       </FloodHero>
-
-      <details className="help-box">
-        <summary>What am I looking at?</summary>
-        <p>
-          Each marker is a river we watch. Its colour and word say how likely a flood is in the next 7 days:{" "}
-          {LEVELS.map((l, i) => (
-            <span key={l}>
-              <strong>{l}</strong> means {PLAIN[l]}
-              {i < LEVELS.length - 2 ? ", " : i === LEVELS.length - 2 ? " and " : "."}
-            </span>
-          ))}
-        </p>
-        <p>
-          The levels come from computer forecasts of river flow, not from gauges on the river. Each river is compared with its
-          own past: a <em>normal flood</em> is one the river reaches about every 2 years. Select a marker to see its river, or
-          open a river's forecast for the details.
-        </p>
-        <p>
-          This is a research prototype. Always follow the official warnings in your country.
-        </p>
-      </details>
 
       {state.status === "loading" && <Skeleton what="the map" blocks={["map", "list"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
       {state.status === "ready" && (
         <>
+          <div className="home-grid">
+            <div>
           <MapView
             columns={columns}
             selected={selected}
             onSelect={setSelected}
-            center={INDIAN_OCEAN}
-            zoom={1.35}
             startFlat
             label="Map of the rivers we watch, each marked with its flood risk level"
             fallback={<PlacesMap places={places} selected={selected} onSelect={setSelected} />}
           />
-
           {pick && (
             <section className="panel home-pick" aria-labelledby="pick-heading">
               <div className="place-row">
@@ -109,8 +86,8 @@ export function HomePage() {
               </p>
             </section>
           )}
-
-          <section aria-labelledby="rivers-heading" className="home-rivers">
+            </div>
+          <section aria-labelledby="rivers-heading" className="home-rivers panel">
             <h2 id="rivers-heading">Rivers we watch</h2>
             <ul className="river-list">
               {sorted.map((p) => (
@@ -132,6 +109,27 @@ export function HomePage() {
               </a>
             </p>
           </section>
+          </div>
+      <details className="help-box">
+        <summary>What am I looking at?</summary>
+        <p>
+          Each marker is a river we watch. Its colour and word say how likely a flood is in the next 7 days:{" "}
+          {LEVELS.map((l, i) => (
+            <span key={l}>
+              <strong>{l}</strong> means {PLAIN[l]}
+              {i < LEVELS.length - 2 ? ", " : i === LEVELS.length - 2 ? " and " : "."}
+            </span>
+          ))}
+        </p>
+        <p>
+          The levels come from computer forecasts of river flow, not from gauges on the river. Each river is compared with its
+          own past: a <em>normal flood</em> is one the river reaches about every 2 years. Select a marker to see its river, or
+          open a river's forecast for the details.
+        </p>
+        <p>
+          This is a research prototype. Always follow the official warnings in your country.
+        </p>
+      </details>
         </>
       )}
     </div>

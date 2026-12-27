@@ -3,7 +3,7 @@ import { type Place, placeLabel, searchPlacesPublic } from "../api";
 import { href } from "../router";
 
 /** Search any town or city by name, then explore its rivers. Shows region and country. */
-export function PlaceSearch({ search = searchPlacesPublic }: { search?: (q: string) => Promise<Place[]> }) {
+export function PlaceSearch({ search = searchPlacesPublic, compact = false }: { search?: (q: string) => Promise<Place[]>; compact?: boolean }) {
   const [query, setQuery] = useState("");
   const [state, setState] = useState<
     { status: "idle" } | { status: "loading" } | { status: "done"; places: Place[] } | { status: "error"; message: string }
@@ -22,8 +22,8 @@ export function PlaceSearch({ search = searchPlacesPublic }: { search?: (q: stri
   };
 
   return (
-    <section className="place-search" aria-labelledby="explore-heading">
-      <h2 id="explore-heading">Explore any place</h2>
+    <section className={compact ? "place-search home-find" : "place-search"} aria-label="Find your town">
+      {!compact && <h2>Explore any place</h2>}
       <form className="search-row" onSubmit={(e) => void submit(e)} role="search">
         <label htmlFor="place-query" className="visually-hidden">
           Town or city
@@ -31,7 +31,7 @@ export function PlaceSearch({ search = searchPlacesPublic }: { search?: (q: stri
         <input
           id="place-query"
           type="search"
-          placeholder="Search a town or city"
+          placeholder={compact ? "Check your town, such as Memphis" : "Search a town or city"}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           minLength={2}
@@ -42,7 +42,6 @@ export function PlaceSearch({ search = searchPlacesPublic }: { search?: (q: stri
           {state.status === "loading" ? "Searching…" : "Search"}
         </button>
       </form>
-      <p className="muted small">Or click anywhere on the map to explore that point.</p>
       {state.status === "error" && (
         <p className="notice notice-warning" role="status">
           {state.message}

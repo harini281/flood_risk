@@ -2,9 +2,8 @@
 // People can also try each level, or play the rise from Low to Severe. It illustrates the
 // levels only; it never shows real water depth or where a flood would reach.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { detectDevice } from "../mission";
 import { LEVELS, SYMBOLS, type RiskLevel } from "../risk";
-import type { FloodSceneHandle } from "../scene/floodScene";
+import { SceneCanvas, useSceneMode } from "./Scene";
 
 const STORY: Record<RiskLevel, { title: string; text: string }> = {
   Low: { title: "The river is in its channel", text: "Nothing to do." },
@@ -15,42 +14,17 @@ const STORY: Record<RiskLevel, { title: string; text: string }> = {
 const STEP_MS = 5200;
 
 export function FloodHero({ current, ready, children }: { current: RiskLevel | null; ready: boolean; children: ReactNode }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<FloodSceneHandle | null>(null);
-  const [facts] = useState(detectDevice);
-  // Slow devices and data savers get the still picture too; it changes with each level.
-  const still = facts.reducedMotion || !!facts.saveData || (facts.cores !== undefined && facts.cores <= 2);
+  const { webgl, still } = useSceneMode();
   const [shown, setShown] = useState<RiskLevel>("Low");
   const [touring, setTouring] = useState(false);
   const [moving, setMoving] = useState(!still);
-  const [has3d, setHas3d] = useState(facts.webgl);
+  const [has3d, setHas3d] = useState(webgl);
   const touched = useRef(false);
-  const latest = useRef<RiskLevel>("Low");
-  latest.current = shown;
-
-  useEffect(() => {
-    if (!facts.webgl) return;
-    let live = true;
-    import("../scene/floodScene")
-      .then(({ createFloodScene }) => {
-        if (!live || !canvas.current) return;
-        scene.current = createFloodScene(canvas.current, { level: LEVELS.indexOf(latest.current), still });
-      })
-      .catch(() => live && setHas3d(false));
-    return () => {
-      live = false;
-      scene.current?.dispose();
-      scene.current = null;
-    };
-  }, [facts.webgl, still]);
 
   // Once the forecasts are in, the river rises from Low to the highest level forecast now.
   useEffect(() => {
     if (ready && current && !touched.current) setShown(current);
   }, [ready, current]);
-
-  useEffect(() => scene.current?.setLevel(LEVELS.indexOf(shown)), [shown]);
-  useEffect(() => scene.current?.setPlaying(moving), [moving]);
 
   useEffect(() => {
     if (!touring) return;
@@ -78,8 +52,8 @@ export function FloodHero({ current, ready, children }: { current: RiskLevel | n
 
   return (
     <section className={`flood-hero flood-hero-${shown.toLowerCase()}`} aria-label="Flood risk now, with a river that shows each level">
-      {has3d && <canvas ref={canvas} className="flood-hero-canvas" aria-hidden="true" />}
-      <div className="flood-hero-shade" aria-hidden="true" />
+      <SceneCanvas level={shown} moving={moving} onFail={() => setHas3d(false)} />
+      <div className="scene-shade" aria-hidden="true" />
       <div className="flood-hero-body">
         <div className="flood-hero-words">{children}</div>
         <div className="flood-hero-panel">

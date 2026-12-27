@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 import { backtestSummary, dataSources, layer2Summary } from "../aboutContent";
+import { SceneBand } from "../components/Scene";
+import { Tabs } from "../components/Tabs";
 import { LevelBadge } from "../components/LevelBadge";
 import { Legend } from "../Legend";
-import { COLOURS, DMC_LINE, NWS_LINE, OFFICIAL_WARNINGS, SYMBOLS } from "../risk";
+import { COLOURS, NOT_NWS, OFFICIAL_WARNINGS, SYMBOLS, TEXT_ON } from "../risk";
 import { href } from "../router";
 
 const REPO = "https://github.com/harini281/flood_risk/blob/main";
-
-/** Kelani Ganga near Hanwella, cell 6.925, 80.025, from docs/results.md. */
-export const KELANI = { level2: 475, level5: 607, level20: 777, peak: 1024.7, date: "15 May 2016", pct2: "215.5%" };
 
 function Icon({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -71,43 +70,25 @@ const LEVEL_CARDS: { level: "Low" | "Elevated" | "High" | "Severe"; title: strin
   { level: "Severe", title: "Act now", text: "A rare, big flood is possible. Follow official warnings." },
 ];
 
+const SIZES: { name: string; level: "Low" | "Elevated" | "High" | "Severe"; width: number }[] = [
+  { name: "Normal flow", level: "Low", width: 40 },
+  { name: "2 year flood", level: "Elevated", width: 18 },
+  { name: "5 year flood", level: "High", width: 18 },
+  { name: "20 year flood", level: "Severe", width: 24 },
+];
+
+/** The order of flood sizes, without numbers: each river has its own. */
 function FloodScale() {
-  const top = 1100;
-  const at = (v: number) => `${(v / top) * 100}%`;
-  const marks = [
-    { v: KELANI.level2, label: "2 year flood", level: "Elevated" as const },
-    { v: KELANI.level5, label: "5 year flood", level: "High" as const },
-    { v: KELANI.level20, label: "20 year flood", level: "Severe" as const },
-  ];
   return (
     <figure className="flood-scale">
-      <div
-        className="flood-scale-bar"
-        role="img"
-        aria-label={`Kelani River flood levels: normal below ${KELANI.level2} cubic metres a second, 2 year flood ${KELANI.level2}, 5 year flood ${KELANI.level5}, 20 year flood ${KELANI.level20}. On ${KELANI.date} the river model reached ${KELANI.peak}, which is Severe.`}
-      >
-        <span className="flood-scale-zone" style={{ left: 0, width: at(KELANI.level2), background: COLOURS.Low }} />
-        <span className="flood-scale-zone" style={{ left: at(KELANI.level2), width: at(KELANI.level5 - KELANI.level2), background: COLOURS.Elevated }} />
-        <span className="flood-scale-zone" style={{ left: at(KELANI.level5), width: at(KELANI.level20 - KELANI.level5), background: COLOURS.High }} />
-        <span className="flood-scale-zone" style={{ left: at(KELANI.level20), right: 0, background: COLOURS.Severe }} />
-        <span className="flood-scale-peak" style={{ left: at(KELANI.peak) }} aria-hidden="true">
-          ▼
-        </span>
-      </div>
-      <ol className="flood-scale-labels">
-        <li>
-          <strong>Normal</strong> <span className="muted">below {KELANI.level2} m³/s</span>
-        </li>
-        {marks.map((m) => (
-          <li key={m.label}>
-            <strong>{m.label}</strong> <span className="muted">{m.v} m³/s</span> <LevelBadge level={m.level} size="small" />
-          </li>
+      <div className="size-scale" role="img" aria-label="Flood sizes from small to large: normal flow, 2 year flood, 5 year flood, 20 year flood">
+        {SIZES.map((s) => (
+          <span key={s.name} style={{ flexGrow: s.width, background: COLOURS[s.level], color: TEXT_ON[s.level] }}>
+            {SYMBOLS[s.level]} {s.name}
+          </span>
         ))}
-      </ol>
-      <figcaption>
-        <strong>Real example:</strong> Kelani River near Hanwella, Sri Lanka, {KELANI.date}. The river model's flow reached{" "}
-        {KELANI.peak} m³/s, {KELANI.pct2} of its 2 year flood: <LevelBadge level="Severe" size="small" />
-      </figcaption>
+      </div>
+      <figcaption>Each river has its own sizes, worked out from 26 years of its past flow. The bar shows the order, not amounts.</figcaption>
     </figure>
   );
 }
@@ -124,13 +105,10 @@ function Card({ tone, title, children }: { tone?: "ok" | "miss" | "info"; title:
 export function AboutPage() {
   return (
     <div className="page page-about page-hiw">
-      <header className="hiw-hero">
-        <h1>From a rain cloud to an alert on your phone</h1>
-        <p className="hiw-subtitle">Four simple steps, repeated every 6 hours for every river we watch.</p>
-      </header>
+      <SceneBand level="High" title="From a rain cloud to an alert on your phone" lead="Four simple steps, repeated every 6 hours for every river we watch." />
 
       <div className="notice notice-important" role="note">
-        <strong>This is not an official warning service.</strong> {OFFICIAL_WARNINGS}. {NWS_LINE} {DMC_LINE}
+        <strong>This is not an official warning service.</strong> {OFFICIAL_WARNINGS}. {NOT_NWS}
       </div>
 
       <section aria-labelledby="steps-heading">
@@ -170,6 +148,10 @@ export function AboutPage() {
         </ul>
       </section>
 
+      <Tabs
+        label="More about how it works"
+        tabs={[
+          { id: "scale", label: "How big is a flood?", content: (
       <section aria-labelledby="scale-heading">
         <h2 id="scale-heading">How big is a flood?</h2>
         <p>
@@ -178,20 +160,19 @@ export function AboutPage() {
         </p>
         <FloodScale />
       </section>
-
+          ) },
+          { id: "works", label: "How well does it work?", content: (
       <section aria-labelledby="works-heading">
         <h2 id="works-heading">How well does it work?</h2>
         <div className="hiw-cards">
-          <Card tone="ok" title="Caught: Kelani River, May 2016">
+          <Card tone="ok" title="Tested on 28 US rivers">
             <p>
-              Replaying the past, both river points near Hanwella reached <LevelBadge level="Severe" size="small" /> on 15
-              May 2016.
+              Checked against real USGS gauges in 22 states, 2018 to 2022. On the flood days it had, the rule caught 56 in
+              every 100.
             </p>
           </Card>
-          <Card tone="miss" title="Missed: south-west Sri Lanka, May 2017">
-            <p>
-              It would not have warned. The global river model barely rose on the flood days, so every point stayed Low.
-            </p>
+          <Card tone="miss" title="What it got wrong">
+            <p>It missed the other 44, and 54 in every 100 of its flood flags were false alarms. So use it to look ahead, never alone.</p>
           </Card>
           <Card tone="info" title="Tested: a machine learning model">
             <p>
@@ -200,11 +181,12 @@ export function AboutPage() {
           </Card>
         </div>
         <p>
-          <a href={href.transparency}>See the full results</a> or <a href={href.replay}>replay a past flood</a> (nothing is
+          <a href={href.transparency}>See the full results</a> or <a href={href.replay}>replay a past US flood</a> (nothing is
           happening now).
         </p>
       </section>
-
+          ) },
+          { id: "limits", label: "What it cannot do", content: (
       <section aria-labelledby="limits-heading">
         <h2 id="limits-heading">What it cannot do</h2>
         <div className="hiw-cards">
@@ -215,11 +197,12 @@ export function AboutPage() {
             <p>It shows the risk for a river, not how deep water would be at your house. It has no water depth.</p>
           </Card>
           <Card title="Not an official warning">
-            <p>{OFFICIAL_WARNINGS}. Our risk levels are not National Weather Service watches or warnings.</p>
+            <p>{OFFICIAL_WARNINGS}. {NOT_NWS}</p>
           </Card>
         </div>
       </section>
-
+          ) },
+          { id: "data", label: "Data", content: (
       <section aria-labelledby="data-heading">
         <h2 id="data-heading">Data from</h2>
         <ul className="hiw-chips">
@@ -237,11 +220,9 @@ export function AboutPage() {
           </li>
         </ul>
       </section>
-
-      <details className="card hiw-experts">
-        <summary>
-          <h2>Details for experts</h2>
-        </summary>
+          ) },
+          { id: "experts", label: "Details for experts", content: (
+      <section className="card hiw-experts" aria-label="Details for experts">
         <div className="prose">
           <h3>How the risk levels are worked out</h3>
           <p>
@@ -286,10 +267,12 @@ export function AboutPage() {
           <ul>
             <li>The river model works on a grid of about 5 km, so small, steep rivers and short, intense storms can be missed.</li>
             <li>A place's forecast is for one river grid point, which may not match the river at your exact location.</li>
-            <li>Alert messages are in English for now. Tamil and Sinhala versions are waiting for a native speaker's check.</li>
           </ul>
         </div>
-      </details>
+      </section>
+          ) },
+        ]}
+      />
 
       <p className="official">{OFFICIAL_WARNINGS}. This map does not replace them.</p>
     </div>

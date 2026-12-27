@@ -15,7 +15,8 @@ import { useAsync } from "../useAsync";
 import { Flow } from "../units";
 import { useMapColours } from "../theme";
 
-const WORLD: [number, number] = [20, 30];
+/** The middle of the lower 48 states: [latitude, longitude]. */
+const US_CENTER: [number, number] = [38.5, -96];
 /** Half of a 0.05 degree (about 5 km) flood-model cell. */
 export const HALF_CELL = 0.025;
 
@@ -129,7 +130,7 @@ export function MapPage() {
 export function PlacesMap({ places, selected, onSelect }: { places: PublicLocation[]; selected: number | null; onSelect: (id: number) => void }) {
   const mc = useMapColours();
   return (
-    <MapContainer center={WORLD} zoom={2} minZoom={1} worldCopyJump className="map" aria-label="World map of watched places">
+    <MapContainer center={US_CENTER} zoom={4} minZoom={3} className="map" aria-label="Map of the rivers we watch">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

@@ -53,7 +53,7 @@ describe("SummaryCards", () => {
     render(<SummaryCards series={sampleSeries()} days={days} levels={levels} />);
     expect(screen.getByText("River flow today")).toBeTruthy();
     expect(screen.getByText("40.0 m³/s")).toBeTruthy();
-    expect(screen.getByText("12.5 mm in 24 h")).toBeTruthy();
+    expect(screen.getByText("12.5 mm")).toBeTruthy();
     expect(screen.getByText("60.0 mm")).toBeTruthy();
     expect(screen.getByLabelText("Risk level: Elevated")).toBeTruthy();
     expect(screen.getByText(/of a normal flood\./)).toBeTruthy();

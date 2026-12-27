@@ -81,11 +81,14 @@ export const useI18n = () => useContext(I18nContext);
 
 export function LanguageSwitcher() {
   const { lang, setLang, t } = useI18n();
+  // With one finished language there is nothing to choose.
+  const ready = LANGS.filter((l) => l === "en" || l === lang || LOCALES[l].reviewed);
+  if (ready.length < 2) return null;
   return (
     <label className="tool-select">
       <span className="tool-label">{t("header.language")}</span>
       <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-        {LANGS.map((l) => (
+        {ready.map((l) => (
           <option key={l} value={l} lang={l}>
             {LOCALES[l].name}
           </option>

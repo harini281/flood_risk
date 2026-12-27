@@ -3,7 +3,7 @@
 // separation from live data.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import replayFile from "../public/replay/may2016_kelani.json";
+import replayFile from "./testData/replay.json";
 import { AlertDonut } from "./components/mission/AlertDonut";
 import { KpiCards } from "./components/mission/KpiCards";
 import { MapView } from "./components/MapView";
@@ -89,6 +89,8 @@ describe("3D or 2D", () => {
   });
 });
 
+const label = () => document.querySelector(".replay-label") as HTMLElement;
+
 describe("historical replay", () => {
   it("matches the backtest: Severe first on 15 May 2016", () => {
     const i = replay.days.findIndex((d) => d.date === "2016-05-15");
@@ -103,10 +105,10 @@ describe("historical replay", () => {
     const fetchSpy = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetchSpy);
     render(<ReplayView replay={replay} />);
-    expect(screen.getByRole("status").textContent).toContain("REPLAY: historical model data");
-    expect(screen.getByRole("status").textContent).toContain("No alerts are sent");
+    expect(label().textContent).toContain("REPLAY: historical model data");
+    expect(label().textContent).toContain("No alerts are sent");
     fireEvent.change(screen.getByRole("slider"), { target: { value: "14" } });
-    expect(screen.getByRole("status").textContent).toContain("2016-05-15");
+    expect(label().textContent).toContain("2016-05-15");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

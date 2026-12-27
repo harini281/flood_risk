@@ -15,8 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.sessions import Current, require_user
 from app.alerts import prepare, trip_checklist
-from app.alerts.authorities import authority_line, country_hint_for
-from app.alerts.templates import OFFICIAL_WARNINGS
+from app.alerts.authorities import DMC_LINE, NWS_LINE, SRI_LANKA, UNITED_STATES, country_hint_for, official_line
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import get_session
 from app.db_models import Trip, TripStop, utcnow
@@ -185,8 +184,17 @@ async def _stops(db: AsyncSession, trip_id: int) -> list[TripStop]:
     return list(rows.scalars())
 
 
+def _hints(stops: list[TripStop]) -> list[str | None]:
+    return [country_hint_for(s.lat, s.lon, s.country_code) for s in stops]
+
+
 def _authority_line(stops: list[TripStop]) -> str | None:
-    return authority_line([country_hint_for(s.lat, s.lon, s.country_code) for s in stops])
+    """What the main line does not say: each country's service, or for the US alone, what our levels are not."""
+    hints = _hints(stops)
+    if hints and set(hints) == {UNITED_STATES}:
+        return "The levels here are not National Weather Service watches or warnings."
+    lines = [line for code, line in ((SRI_LANKA, DMC_LINE), (UNITED_STATES, NWS_LINE)) if code in hints]
+    return " ".join(lines) or None
 
 
 def stop_out(stop: TripStop) -> dict[str, Any]:
@@ -399,7 +407,7 @@ async def stop_outlook(db: AsyncSession, stop: TripStop, today: date) -> dict[st
     out = stop_out(stop)
     mode = stop_mode(stop.arrive, stop.leave, today)
     out["mode"] = mode
-    out["official_line"] = " ".join(filter(None, [OFFICIAL_WARNINGS + ".", _authority_line([stop])]))
+    out["official_line"] = " ".join(filter(None, [official_line(_hints([stop])), _authority_line([stop])]))
     try:
         if mode == "forecast":
             # One after the other: both use the same database session.
@@ -439,7 +447,7 @@ async def trip_outlook(trip_id: int, current: Current = Depends(require_user), d
         "stops": outlooks,
         "summary": summary,
         "prepare": {"level": level, "items": prepare.checklist(level) if level else [], **prepare.review_status()},
-        "official_line": OFFICIAL_WARNINGS + ".",
+        "official_line": official_line(_hints(stops)),
         "authority_line": _authority_line(stops),
         "telegram_linked": current.user.telegram_chat_id is not None,
     }
@@ -512,7 +520,7 @@ async def plan_view(db: AsyncSession, trip: Trip, stops: list[TripStop]) -> dict
         ],
         "plan": plan,
         "checklist": trip_checklist.build(worst["level"] if worst else None, trip.travel_mode, trip.travelers),
-        "official_line": OFFICIAL_WARNINGS + ".",
+        "official_line": official_line(_hints(stops)),
         "authority_line": _authority_line(stops),
         "generated_at": utcnow().isoformat(),
         "sources": ["GloFAS river model (Copernicus), via the Open-Meteo Flood API", "Open-Meteo place search", "OpenStreetMap map tiles"],

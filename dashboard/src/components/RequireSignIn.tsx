@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Me } from "../account";
 import { useAuth } from "../auth";
 import { href } from "../router";
+import { SceneBand } from "./Scene";
 import { Loading } from "./States";
 
 export interface SignedOutIntro {
@@ -28,22 +29,20 @@ export function RequireSignIn({ children, signedOut = GENERIC }: { children: (us
   if (user === null) {
     return (
       <div className="page page-narrow signed-out">
-        <h1>{signedOut.title}</h1>
-        <p className="lead">{signedOut.text}</p>
-        {signedOut.example && (
-          <figure className="example">
-            <figcaption>Example, made up for this page</figcaption>
-            {signedOut.example}
-          </figure>
-        )}
-        <p className="button-row">
+        <SceneBand level="Elevated" title={signedOut.title} lead={signedOut.text}>
           <a className="button" href={href.signup}>
             Sign up free
           </a>
           <a className="button button-secondary" href={href.signin}>
             Sign in
           </a>
-        </p>
+        </SceneBand>
+        {signedOut.example && (
+          <figure className="example">
+            <figcaption>Example, made up for this page</figcaption>
+            {signedOut.example}
+          </figure>
+        )}
       </div>
     );
   }

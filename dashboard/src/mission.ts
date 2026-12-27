@@ -131,6 +131,8 @@ export interface Replay {
   years_used: number;
   known_flood_periods: [string, string][];
   source: string;
+  /** The gauge's real crest, from the National Weather Service. */
+  crest?: { date: string; feet: number; source: string };
   days: ReplayDay[];
 }
 

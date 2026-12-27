@@ -14,7 +14,6 @@ import { getWarnings } from "./account";
 import { freshness } from "./risk";
 
 // Each page loads on demand: the map never downloads the chart library, and the reverse.
-const MapPage = lazy(() => import("./pages/MapPage").then((m) => ({ default: m.MapPage })));
 const LocationPage = lazy(() => import("./pages/LocationPage").then((m) => ({ default: m.LocationPage })));
 const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
 const AdminPage = lazy(() => import("./pages/AdminPage").then((m) => ({ default: m.AdminPage })));
@@ -29,7 +28,6 @@ const ExplorePage = lazy(() => import("./pages/ExplorePage").then((m) => ({ defa
 const TripPage = lazy(() => import("./pages/TripPage").then((m) => ({ default: m.TripPage })));
 const TripReportPage = lazy(() => import("./pages/TripPlanPage").then((m) => ({ default: m.TripReportPage })));
 const SharedTripPage = lazy(() => import("./pages/TripPlanPage").then((m) => ({ default: m.SharedTripPage })));
-const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 const PlacesPage = lazy(() => import("./pages/PlacesPage").then((m) => ({ default: m.PlacesPage })));
 const TelegramPage = lazy(() => import("./pages/TelegramPage").then((m) => ({ default: m.TelegramPage })));
 const CommandCentre = lazy(() => import("./pages/CommandCentre").then((m) => ({ default: m.CommandCentre })));
@@ -40,12 +38,6 @@ const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ defaul
 const DemoWarningsPage = lazy(() => import("./pages/DemoWarningsPage").then((m) => ({ default: m.DemoWarningsPage })));
 const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
-
-/** The first page: the landing page for visitors, the app home (the map) once signed in. */
-export function homeFor(user: unknown): "landing" | "app" | "checking" {
-  if (user === undefined) return "checking";
-  return user === null ? "landing" : "app";
-}
 
 export default function App() {
   return (
@@ -199,13 +191,11 @@ export function StatusLine() {
 function Page({ route }: { route: Route }) {
   switch (route.page) {
     case "home":
+    case "map":
+    case "welcome":
       return <HomePage />;
     case "privacy":
       return <PrivacyPage />;
-    case "welcome":
-      return <LandingPage />;
-    case "map":
-      return <MapPage />;
     case "command":
       return <CommandCentre />;
     case "map3d":

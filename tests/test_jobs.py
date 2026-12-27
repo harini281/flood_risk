@@ -75,15 +75,15 @@ async def test_failing_run_is_recorded_as_failed_with_error(client, session_fact
 
 
 @pytest.mark.asyncio
-async def test_run_without_telegram_token_is_recorded_and_returns_503(
+async def test_run_without_telegram_token_still_scores_and_is_recorded(
     client, session_factory, monkeypatch
 ):
     monkeypatch.setattr(settings, "telegram_bot_token", type(settings.telegram_bot_token)(""))
     resp = await client.post("/admin/alerts/run", headers=ADMIN)
-    assert resp.status_code == 503
+    assert resp.status_code == 200
     [run] = await _runs(session_factory)
-    assert run.status == "failed"
-    assert "TELEGRAM_BOT_TOKEN is not set" in run.error
+    assert run.status == "success"
+    assert run.summary["telegram_ready"] is False
 
 
 @pytest.mark.asyncio

@@ -14,12 +14,18 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.authorities import authority_line, country_hint_for
+from app.alerts.authorities import UNITED_STATES
+from app.alerts.telegram import is_configured
 from app.branding import brand_dict
+from app.config import settings
+from app.data_sources.openmeteo import OpenMeteoBusyError, OpenMeteoError
 from app.db import get_session
 from app.db_models import AlertSent, JobRun, Location, PlaceAlertSent, RiskSnapshot, TripAlertSent, utcnow
 from app.alerts import prepare
 from app.ratelimit import RateLimit
+from app.services import us_replay
 from app.services.continents import continent_for
+from app.services.thresholds_service import NoUsableHistoryError
 
 STALE_AFTER = timedelta(hours=12)
 
@@ -189,6 +195,8 @@ async def public_locations(session: AsyncSession = Depends(get_session)) -> list
             .order_by(Location.id)
         )
     ).scalars().all()
+    if settings.us_only:
+        locations = [loc for loc in locations if country_hint_for(loc.requested_lat, loc.requested_lon) == UNITED_STATES]
     latest = await _latest_snapshots(session, [loc.id for loc in locations])
     return [_summary(loc, latest.get(loc.id)) for loc in locations]
 
@@ -250,10 +258,30 @@ async def _activity(session: AsyncSession, since: datetime) -> dict[str, int]:
     return counts
 
 
+@router.get("/replays")
+async def replays() -> list[dict[str, str]]:
+    """The past US floods that can be replayed."""
+    return us_replay.catalogue()
+
+
+@router.get("/replays/{flood_id}")
+async def replay(flood_id: str, session: AsyncSession = Depends(get_session)) -> dict:
+    """One past flood, day by day, from the river model's record. The first visit builds it."""
+    flood = us_replay.flood_by_id(flood_id)
+    if flood is None:
+        raise HTTPException(status_code=404, detail="There is no replay with that name.")
+    try:
+        return await us_replay.replay(session, flood)
+    except OpenMeteoBusyError as exc:
+        raise HTTPException(status_code=503, detail="The data service is busy right now. Please try again in a minute.") from exc
+    except (OpenMeteoError, NoUsableHistoryError) as exc:
+        raise HTTPException(status_code=502, detail="The past data could not be loaded. Try again in a minute.") from exc
+
+
 @router.get("/brand")
-async def public_brand() -> dict[str, str]:
+async def public_brand() -> dict[str, str | bool]:
     """The client's branding: name, logo, primary colour and contact line. No secrets."""
-    return brand_dict()
+    return {**brand_dict(), "region": "US" if settings.us_only else "WORLD", "telegram_ready": is_configured()}
 
 
 @router.get("/overview")

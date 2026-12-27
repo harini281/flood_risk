@@ -8,7 +8,7 @@ import type { Place, PlanView } from "./account";
 import { PlanResults, TripBanner, BestDay, RiversTable, RiverHistory, RouteMap, TripChecklist } from "./components/TripPlan";
 
 const RouteMapProbe = RouteMap;
-import { AboutPage, KELANI } from "./pages/AboutPage";
+import { AboutPage } from "./pages/AboutPage";
 import { ExampleTrip, PlannerForm } from "./pages/TripsPage";
 
 vi.mock("react-leaflet", () => ({
@@ -81,15 +81,15 @@ function view(over: Partial<PlanView["plan"]> = {}): PlanView {
 }
 
 describe("How it works page", () => {
-  it("shows the hero, four steps, four levels and the real Kelani example", () => {
+  it("shows the hero, four steps, four levels and the order of flood sizes", () => {
     render(<AboutPage />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From a rain cloud to an alert on your phone");
     expect(screen.getByText("Four simple steps, repeated every 6 hours for every river we watch.")).toBeTruthy();
     for (const step of ["Get the forecast", "Compare with its past", "Decide the risk", "Alert you"])
       expect(screen.getByRole("heading", { name: new RegExp(step) })).toBeTruthy();
     for (const t of ["Normal", "Keep an eye on it", "Get ready", "Act now"]) expect(screen.getByRole("heading", { name: new RegExp(t) })).toBeTruthy();
-    expect(screen.getByRole("img", { name: /Kelani River flood levels/ })).toBeTruthy();
-    expect(KELANI).toEqual({ level2: 475, level5: 607, level20: 777, peak: 1024.7, date: "15 May 2016", pct2: "215.5%" });
+    fireEvent.click(screen.getByRole("tab", { name: "How big is a flood?" }));
+    expect(screen.getByRole("img", { name: /Flood sizes from small to large/ })).toBeTruthy();
   });
 
   it("gives every step icon an accessible name", () => {
@@ -100,17 +100,22 @@ describe("How it works page", () => {
 
   it("has the result and limit cards, data chips and a link to the full results", () => {
     render(<AboutPage />);
-    for (const t of ["Caught: Kelani River, May 2016", "Missed: south-west Sri Lanka, May 2017", "Tested: a machine learning model", "Small streams and sudden storms", "Not your street", "Not an official warning"])
-      expect(screen.getByRole("heading", { name: t })).toBeTruthy();
+    const open = (tab: string) => fireEvent.click(screen.getByRole("tab", { name: tab }));
+    open("What it cannot do");
+    for (const t of ["Small streams and sudden storms", "Not your street", "Not an official warning"]) expect(screen.getByRole("heading", { name: t })).toBeTruthy();
+    open("How well does it work?");
+    for (const t of ["Tested on 28 US rivers", "What it got wrong", "Tested: a machine learning model"]) expect(screen.getByRole("heading", { name: t })).toBeTruthy();
     expect(screen.getByRole("link", { name: "See the full results" }).getAttribute("href")).toBe("#/transparency");
+    open("Data");
     const chips = document.querySelector(".hiw-chips") as HTMLElement;
     for (const chip of ["GloFAS (Copernicus)", "Open-Meteo", "USGS", "OpenStreetMap"]) expect(within(chips).getByRole("link", { name: chip })).toBeTruthy();
   });
 
-  it("keeps the expert details, collapsed by default", () => {
+  it("keeps the expert details in a tab of their own", () => {
     const { container } = render(<AboutPage />);
-    const details = container.querySelector("details.hiw-experts") as HTMLDetailsElement;
-    expect(details.open).toBe(false);
+    expect(container.querySelector(".hiw-experts")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Details for experts" }));
+    const details = container.querySelector(".hiw-experts") as HTMLElement;
     expect(details.textContent).toContain("CSI");
     expect(details.textContent).toContain("Brier");
     expect(within(details).getByRole("link", { name: "model card" })).toBeTruthy();
@@ -123,10 +128,10 @@ describe("How it works page", () => {
 });
 
 describe("trip planner v2", () => {
-  it("labels the signed-out example trip as an example, Colombo to Kandy", async () => {
+  it("labels the signed-out example trip as an example, Nashville to Memphis", async () => {
     render(<ExampleTrip />);
     expect(screen.getByText("Example")).toBeTruthy();
-    expect(screen.getByText(/Colombo to Kandy/)).toBeTruthy();
+    expect(screen.getByText(/Nashville to Memphis/)).toBeTruthy();
     expect(await serious()).toEqual([]);
   });
 

@@ -65,5 +65,5 @@ async def test_public_brand_endpoint_gives_only_brand_fields(client, brand_setti
     brand_settings(brand_name="River Agency", brand_contact="hotline 117")
     r = await client.get("/public/brand")
     assert r.status_code == 200
-    assert set(r.json()) == {"name", "logo_url", "primary_colour", "contact"}
+    assert set(r.json()) == {"name", "logo_url", "primary_colour", "contact", "region", "telegram_ready"}
     assert r.json()["name"] == "River Agency"

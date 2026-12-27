@@ -349,6 +349,8 @@ export interface Warnings {
 }
 
 export interface TelegramStatus {
+  /** False when the server has no bot token, so nothing can be sent. */
+  ready?: boolean;
   connected: boolean;
   first_name: string | null;
   email_verified: boolean;

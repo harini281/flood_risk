@@ -9,6 +9,7 @@
 #   backup  nightly pg_dump into the "backups" volume, keeping 7 days
 
 x-app-env: &app-env
+  MAP_REGION: ${MAP_REGION:-US}
   ENVIRONMENT: production
   DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-flood}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/${POSTGRES_DB:-flood}
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required}

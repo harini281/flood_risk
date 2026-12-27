@@ -41,16 +41,17 @@ describe("unit toggle", () => {
         </p>
       </UnitsProvider>,
     );
-    expect(screen.getByTestId("flow").textContent).toBe("100 m³/s");
-    fireEvent.change(screen.getByLabelText("River flow unit"), { target: { value: "cfs" } });
-    fireEvent.change(screen.getByLabelText("Rain unit"), { target: { value: "in" } });
+    // US units first.
     expect(screen.getByTestId("flow").textContent).toBe("3,531 ft³/s");
     expect(screen.getByTestId("rain").textContent).toBe("1.0 in");
-    expect(JSON.parse(localStorage.getItem("flood-units")!)).toEqual({ flow: "cfs", rain: "in" });
+    fireEvent.change(screen.getByLabelText("River flow unit"), { target: { value: "m3s" } });
+    fireEvent.change(screen.getByLabelText("Rain unit"), { target: { value: "mm" } });
+    expect(screen.getByTestId("flow").textContent).toBe("100 m³/s");
+    expect(JSON.parse(localStorage.getItem("flood-units")!)).toEqual({ flow: "m3s", rain: "mm" });
   });
 
   it("starts from a saved choice and ignores junk", () => {
-    localStorage.setItem("flood-units", JSON.stringify({ flow: "cfs", rain: "gallons" }));
+    localStorage.setItem("flood-units", JSON.stringify({ flow: "m3s", rain: "gallons" }));
     render(
       <UnitsProvider>
         <p data-testid="both">
@@ -58,12 +59,12 @@ describe("unit toggle", () => {
         </p>
       </UnitsProvider>,
     );
-    expect(screen.getByTestId("both").textContent).toBe("35.3 ft³/s / 10.0 mm");
+    expect(screen.getByTestId("both").textContent).toBe("1.0 m³/s / 0.39 in");
   });
 });
 
 describe("without usable storage", () => {
-  it("still works, starting from m³/s and mm", () => {
+  it("still works, starting from US units", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => {
         throw new Error("blocked");

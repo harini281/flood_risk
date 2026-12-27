@@ -37,6 +37,14 @@ def require_token() -> str:
     return token
 
 
+def is_configured() -> bool:
+    try:
+        require_token()
+    except TelegramNotConfiguredError:
+        return False
+    return True
+
+
 async def _call(method: str, payload: dict[str, Any], timeout: float | None = None) -> Any:
     token = require_token()
     try:

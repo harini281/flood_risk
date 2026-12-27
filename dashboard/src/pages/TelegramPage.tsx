@@ -11,6 +11,7 @@ import {
   updateTrip,
 } from "../account";
 import { useAuth } from "../auth";
+import { SceneBand } from "../components/Scene";
 import { RequireSignIn } from "../components/RequireSignIn";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
@@ -37,14 +38,22 @@ function Telegram() {
   const [state, reload] = useAsync(getTelegramStatus, []);
   return (
     <div className="page">
-      <p className="back">
-        <a href={href.account}>← Your account</a>
-      </p>
-      <h1>Telegram alerts</h1>
-      <p>Get a Telegram message when flood risk rises for your saved places or trip stops, and again when it is back to Low.</p>
+      <SceneBand
+        level="High"
+        title="Telegram alerts"
+        back={<a href={href.places}>← My alerts</a>}
+        lead="A message when flood risk rises at your saved places or trip stops, and another when it is back to Low."
+      />
+      {state.status === "ready" && state.data.ready === false && (
+        <p className="notice notice-warning" role="status">
+          <strong>Telegram is not switched on for this server yet.</strong> Forecasts and browser alerts work without it. The
+          administrator can add the bot's token to turn it on.
+        </p>
+      )}
       {state.status === "loading" && <Skeleton what="your Telegram settings" blocks={["list"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
       {state.status === "ready" &&
+        state.data.ready !== false &&
         (state.data.connected ? <Connected status={state.data} reload={reload} /> : <Connect status={state.data} reload={reload} />)}
       <BrowserAlerts />
     </div>
@@ -179,8 +188,7 @@ function Connected({ status, reload }: { status: TelegramStatus; reload: () => v
         <h2 id="tg-places">Saved places</h2>
         {status.places.length === 0 ? (
           <p>
-            No saved places yet. <a href={href.welcome}>Check your location</a> or <a href={href.home}>open the map</a>, then
-            choose Save this place.
+            No saved places yet. <a href={href.home}>Search for a place</a>, then choose Save this place.
           </p>
         ) : (
           <ul className="toggle-list">

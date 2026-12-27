@@ -14,9 +14,16 @@ class Settings(BaseSettings):
     brand_logo_url: str = ""
     brand_primary_colour: str = "#1f8fb3"
     brand_contact: str = ""
+    # "US": the public map, place search and automatic river setup cover the United States.
+    # "WORLD": every showcase river and place.
+    map_region: str = "US"
+    # Place the region's well known rivers before a scheduled check, if they are not on the
+    # map yet, so a new installation fills itself. Off in tests.
+    auto_place_rivers: bool = True
     database_url: str = "postgresql+asyncpg://flood:flood@db:5432/flood"
     flood_api_url: str = "https://flood-api.open-meteo.com/v1/flood"
     weather_api_url: str = "https://api.open-meteo.com/v1/forecast"
+    weather_archive_url: str = "https://archive-api.open-meteo.com/v1/archive"
     http_timeout_seconds: float = 20.0
     # Required for admin endpoints (GET /subscribers and managing /locations). Empty = admin access disabled.
     admin_token: str = ""
@@ -66,6 +73,10 @@ class Settings(BaseSettings):
     smtp_password: SecretStr = SecretStr("")
     smtp_from: str = ""
     smtp_starttls: bool = True
+
+    @property
+    def us_only(self) -> bool:
+        return self.map_region.strip().upper() == "US"
 
     @property
     def is_production(self) -> bool:

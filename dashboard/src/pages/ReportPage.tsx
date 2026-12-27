@@ -8,7 +8,7 @@ import { Hydrograph } from "../components/Hydrograph";
 import { LevelBadge } from "../components/LevelBadge";
 import { ErrorMessage, Loading } from "../components/States";
 import { kpis } from "../mission";
-import { dayLabel, isRiskLevel, LEVELS, localTime, OFFICIAL_WARNINGS, percent } from "../risk";
+import { dayLabel, isRiskLevel, LEVELS, localTime, extraLine, OFFICIAL_WARNINGS, percent } from "../risk";
 import { href } from "../router";
 import { useUnits } from "../units";
 import { useAsync } from "../useAsync";
@@ -112,7 +112,7 @@ export function Report({
           )}
         </dl>
         <p className="report-warning">
-          <strong>{OFFICIAL_WARNINGS}.</strong>{place?.authority_line && <> {place.authority_line}</>} This report is from a research prototype; it gives model estimates and
+          <strong>{OFFICIAL_WARNINGS}.</strong> {extraLine(place?.authority_line)} This report is from a research prototype; it gives model estimates and
           forecasts, not measured river levels, and does not replace official warnings.
         </p>
       </header>

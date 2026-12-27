@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import SessionLocal
 from app.db_models import Location, geog_point
@@ -66,7 +67,7 @@ SHOWCASE_RIVERS: tuple[ShowcaseRiver, ...] = (
     ShowcaseRiver("Mississippi", "Memphis, USA", "North America", 35.15, -90.07, 5000),
     ShowcaseRiver("Columbia", "The Dalles, USA", "North America", 45.61, -121.18, 1000),
     # US rivers with a USGS gauge whose GloFAS cell we checked in Layer 2 (docs/layer2_results.md):
-    # correlation 0.81 or more and a 2 year level within about 30% of the gauge's. The points are
+    # correlation 0.76 or more and a 2 year level within about 30% of the gauge's. The points are
     # the gauges, and the minimum flow is about 2% of the GloFAS 2 year level.
     ShowcaseRiver("Potomac", "Washington DC, USA", "North America", 38.950, -77.128, 45),
     ShowcaseRiver("Delaware", "Trenton, USA", "North America", 40.222, -74.778, 45),
@@ -75,6 +76,12 @@ SHOWCASE_RIVERS: tuple[ShowcaseRiver, ...] = (
     ShowcaseRiver("Pee Dee", "Peedee, USA", "North America", 34.204, -79.548, 15),
     ShowcaseRiver("Tombigbee", "Demopolis, USA", "North America", 32.520, -87.878, 90),
     ShowcaseRiver("Salmon", "White Bird, USA", "North America", 45.750, -116.324, 35),
+    ShowcaseRiver("Allegheny", "Salamanca, USA", "North America", 42.157, -78.716, 9),
+    ShowcaseRiver("Mohawk", "Cohoes, USA", "North America", 42.785, -73.708, 23),
+    ShowcaseRiver("Oostanaula", "Rome, USA", "North America", 34.299, -85.138, 8),
+    ShowcaseRiver("Red River of the North", "Fargo, USA", "North America", 46.861, -96.784, 7),
+    ShowcaseRiver("Rio Grande", "Embudo, USA", "North America", 36.206, -105.964, 1),
+    ShowcaseRiver("Gallatin", "Logan, USA", "North America", 45.885, -111.438, 2),
     ShowcaseRiver("Willamette", "Salem, USA", "North America", 44.944, -123.043, 55),
     ShowcaseRiver("Danube", "Budapest, Hungary", "Europe", 47.50, 19.05, 1000),
     ShowcaseRiver("Rhine", "Dusseldorf, Germany", "Europe", 51.23, 6.77, 1000),
@@ -83,6 +90,15 @@ SHOWCASE_RIVERS: tuple[ShowcaseRiver, ...] = (
     ShowcaseRiver("Murray", "Mildura, Australia", "Oceania", -34.18, 142.16, 20),
     ShowcaseRiver("Waikato", "Hamilton, New Zealand", "Oceania", -37.79, 175.28, 100),
 )
+
+
+def is_us(river: ShowcaseRiver) -> bool:
+    return river.place.endswith(", USA")
+
+
+def region_rivers() -> list[ShowcaseRiver]:
+    """The rivers for MAP_REGION: the US ones, or all of them."""
+    return [r for r in SHOWCASE_RIVERS if is_us(r) or not settings.us_only]
 
 
 def choose_main_channel(candidates: list[dict[str, Any]], min_flow_m3s: float) -> tuple[dict[str, Any] | None, str]:
@@ -149,7 +165,7 @@ async def place_all(
     dry_run: bool = False, spacing: float = SPACING_SECONDS, only: set[str] | None = None
 ) -> list[dict[str, Any]]:
     rows = []
-    rivers = [r for r in SHOWCASE_RIVERS if not only or r.river in only]
+    rivers = [r for r in SHOWCASE_RIVERS if r.river in only] if only else region_rivers()
     async with SessionLocal() as session:
         for i, river in enumerate(rivers):
             if i and spacing > 0:
@@ -158,6 +174,22 @@ async def place_all(
             logger.info("%s: %s", river.river, row["status"])
             rows.append(row)
     return rows
+
+
+async def place_missing(session: AsyncSession, spacing: float = SPACING_SECONDS) -> int:
+    """Place the region's rivers that are not on the map yet; returns how many were placed.
+
+    A river that fails its check is tried again before the next scheduled check.
+    """
+    missing = [r for r in region_rivers() if await _existing(session, r) is None]
+    placed = 0
+    for i, river in enumerate(missing):
+        if i and spacing > 0:
+            await asyncio.sleep(spacing)
+        row = await place_river(session, river, dry_run=False)
+        logger.info("%s: %s", river.river, row["status"])
+        placed += row["status"] == "placed"
+    return placed
 
 
 def _print(rows: list[dict[str, Any]]) -> None:

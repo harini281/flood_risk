@@ -3,8 +3,12 @@ import { Hydrograph } from "../components/Hydrograph";
 import { LevelBadge } from "../components/LevelBadge";
 import { HourlyRain, Skeleton, SummaryCards } from "../components/Panels";
 import { StaleNotice } from "../components/StaleNotice";
+import { SceneBand } from "../components/Scene";
 import { ErrorMessage } from "../components/States";
-import { dayLabel, isRiskLevel, localTime, MEANINGS, OFFICIAL_WARNINGS, percent, vsNormalFlood } from "../risk";
+import { type Tab, Tabs } from "../components/Tabs";
+import { WeekChart } from "../components/WeekChart";
+import { useBrand } from "../brand";
+import { dayLabel, extraLine, isRiskLevel, localTime, OFFICIAL_WARNINGS, percent, vsNormalFlood } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { StatusCard } from "../components/StatusCard";
@@ -21,14 +25,11 @@ export function LocationPage({ id }: { id: number }) {
 
   return (
     <div className="page page-location">
-      <p className="back">
-        <a href={href.home}>← Back to the map</a>
-      </p>
       {state.status === "loading" && <Skeleton what="this place" />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
       {state.status === "ready" && state.data === null && (
         <div className="notice notice-error" role="alert">
-          <strong>Place not found.</strong> It may have been removed. <a href={href.map}>See all places</a>.
+          <strong>Place not found.</strong> It may have been removed. <a href={href.home}>See all rivers</a>.
         </div>
       )}
       {state.status === "ready" && state.data && <LocationDetail loc={state.data} />}
@@ -37,39 +38,31 @@ export function LocationPage({ id }: { id: number }) {
 }
 
 function LocationDetail({ loc }: { loc: PublicLocationDetail }) {
+  const { telegram_ready } = useBrand();
+  const level = !loc.stale && isRiskLevel(loc.highest_level) ? loc.highest_level : null;
   return (
     <>
-      <header className="location-header">
-        <div>
-          <h1>{loc.name}</h1>
-          <p className="muted">
-            Following the flood model's river cell (a square about 5 km across) at {loc.river_latitude.toFixed(3)},{" "}
-            {loc.river_longitude.toFixed(3)}.{" "}
-            <span className="small">
-              Last updated:{" "}
-              {loc.computed_at ? <time dateTime={loc.computed_at}>{localTime(loc.computed_at)}</time> : "not yet checked"}
-            </span>
-          </p>
-        </div>
-        <div className="header-actions">
+      <SceneBand
+        level={level ?? "Low"}
+        title={loc.name}
+        back={<a href={href.home}>← All rivers</a>}
+        lead={
+          <>
+            {level && <LevelBadge level={level} />} Last updated:{" "}
+            {loc.computed_at ? <time dateTime={loc.computed_at}>{localTime(loc.computed_at)}</time> : "not yet checked"}
+          </>
+        }
+      >
+        {telegram_ready && (
           <a className="button button-telegram" href={telegramSignUpUrl(loc.id)} target="_blank" rel="noopener noreferrer">
             Get Telegram alerts
           </a>
-          <a className="button button-secondary" href={href.report(loc.id)}>
-            Download situation report (PDF)
-          </a>
-        </div>
-      </header>
-
-      <p className="official-banner">
-        <strong>{OFFICIAL_WARNINGS}.</strong>{loc.authority_line && <> {loc.authority_line}</>} These are model estimates and forecasts, not measured river levels.
-      </p>
+        )}
+        <a className="button button-secondary" href={href.report(loc.id)}>
+          Download situation report (PDF)
+        </a>
+      </SceneBand>
       <StaleNotice computedAt={loc.computed_at} />
-      <p className="glossary">
-        A <strong>normal flood</strong> is one the river reaches about every 2 years; above it, rivers often leave their
-        banks. Floods seen about every 5 and 20 years are rarer and larger.
-      </p>
-
       <LocationBody
         name={loc.name}
         days={loc.days}
@@ -78,18 +71,17 @@ function LocationDetail({ loc }: { loc: PublicLocationDetail }) {
         highest={loc.highest_level}
         highestDate={loc.highest_level_date}
       />
-
-      <section className="card signup" aria-labelledby="signup-heading">
-        <h2 id="signup-heading">Get alerts for {loc.name}</h2>
-        <p>
-          Telegram opens a chat with our bot. Press <strong>Start</strong> and you are subscribed in English. You get
-          a message when the risk rises, and an all clear when it is back to Low. Send <code>/stop</code> any time.
-        </p>
-        <a className="button button-telegram" href={telegramSignUpUrl(loc.id)} target="_blank" rel="noopener noreferrer">
-          Get Telegram alerts
-        </a>
-      </section>
+      <SafetyLine line={loc.authority_line} />
     </>
+  );
+}
+
+/** The official services, and what our numbers are not. On every page that shows a forecast. */
+export function SafetyLine({ line }: { line?: string | null }) {
+  return (
+    <p className="official-banner">
+      <strong>{OFFICIAL_WARNINGS}.</strong> {extraLine(line)} These are model estimates and forecasts, not measured river levels.
+    </p>
   );
 }
 
@@ -100,46 +92,39 @@ interface BodyProps {
   series: PublicLocationDetail["series"];
   highest: string | null;
   highestDate: string | null;
+  /** Extra tabs, such as the choice of river on the explore page. */
+  more?: Tab[];
 }
 
-/** Cards, hydrograph, 48 hour rain and the day table: shared by place and explore pages. */
-export function LocationBody({ name, days, levels, series, highest, highestDate }: BodyProps) {
+/** The week at a glance, today's numbers, then the details in tabs: shared by river and explore pages. */
+export function LocationBody({ name, days, levels, series, highest, highestDate, more = [] }: BodyProps) {
   if (!days.length || !levels) {
     return <p className="notice">There is no forecast for this place yet. It appears after the next check.</p>;
   }
   const worst = days.find((d) => d.date === highestDate && d.level === highest);
+  const tabs: Tab[] = [
+    {
+      id: "flow",
+      label: "Rain and river flow",
+      content: (
+        <>
+          {!series && <p className="notice small">Past rain and flow are not available for this check yet, so only the forecast days are shown.</p>}
+          <Hydrograph name={name} series={series} days={days} levels={levels} height={320} />
+        </>
+      ),
+    },
+    ...(series ? [{ id: "hours", label: "Rain, next 48 hours", content: <HourlyRain series={series} /> }] : []),
+    { id: "days", label: "Day by day", content: <DayTable days={days} /> },
+    ...more,
+  ];
   return (
     <>
       {worst && isRiskLevel(highest) && highest !== "Low" && <StatusCard level={highest} day={worst} />}
-      <SummaryCards series={series} days={days} levels={levels} />
-      {isRiskLevel(highest) && (
-        <p className="level-meaning">
-          <LevelBadge level={highest} /> {highestDate && <>on {dayLabel(highestDate)}: </>}
-          {MEANINGS[highest]}
-        </p>
-      )}
-
-      <section className="card" aria-labelledby="hydro-heading">
-        <h2 id="hydro-heading">Rain and river flow</h2>
-        {!series && (
-          <p className="notice small">
-            Past rain and flow are not available for this check yet, so only the forecast days are shown.
-          </p>
-        )}
-        <Hydrograph name={name} series={series} days={days} levels={levels} />
-      </section>
-
-      {series && (
-        <section className="card" aria-labelledby="hourly-heading">
-          <h2 id="hourly-heading">Rain in the next 48 hours</h2>
-          <HourlyRain series={series} />
-        </section>
-      )}
-
-      <section className="card" aria-labelledby="days-heading">
-        <h2 id="days-heading">Day by day</h2>
-        <DayTable days={days} />
-      </section>
+      <div className="river-top">
+        <WeekChart days={days} levels={levels} />
+        <SummaryCards series={series} days={days} levels={levels} />
+      </div>
+      <Tabs label={`More about ${name}`} tabs={tabs} />
     </>
   );
 }

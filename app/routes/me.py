@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.sessions import Current, require_user
-from app.alerts.telegram import TelegramError, TelegramNotConfiguredError, send_message, welcome_buttons
+from app.alerts.telegram import TelegramError, TelegramNotConfiguredError, is_configured, send_message, welcome_buttons
 from app.alerts.templates import build_test_message, country_hint_for
 from app.db import get_session
 from app.db_models import PlaceAlertSent, TelegramChat, Trip, UserPlace, utcnow
@@ -162,6 +162,7 @@ async def telegram_status(current: Current = Depends(require_user), db: AsyncSes
     places = (await db.execute(select(UserPlace).where(UserPlace.user_id == current.user.id).order_by(UserPlace.id))).scalars()
     trips = (await db.execute(select(Trip).where(Trip.user_id == current.user.id).order_by(Trip.id))).scalars()
     return {
+        "ready": is_configured(),
         "connected": chat_id is not None,
         "first_name": chat.first_name if chat else None,
         "email_verified": current.user.email_verified_at is not None,

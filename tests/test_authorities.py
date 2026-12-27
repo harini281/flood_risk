@@ -46,7 +46,7 @@ def test_on_the_border_only_a_country_code_decides():
 
 def test_every_us_showcase_river_names_the_national_weather_service():
     us = [r for r in SHOWCASE_RIVERS if r.place.endswith(", USA")]
-    assert len(us) == 10
+    assert len(us) == 16
     for r in us:
         assert country_hint_for(r.lat, r.lon) == "US", r.river
 

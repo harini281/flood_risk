@@ -59,9 +59,10 @@ const STORAGE_KEY = "flood-units";
 function load(): { flow: FlowUnit; rain: RainUnit } {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    return { flow: saved.flow === "cfs" ? "cfs" : "m3s", rain: saved.rain === "in" ? "in" : "mm" };
+    // US units unless the visitor chose others.
+    return { flow: saved.flow === "m3s" ? "m3s" : "cfs", rain: saved.rain === "mm" ? "mm" : "in" };
   } catch {
-    return { flow: "m3s", rain: "mm" };
+    return { flow: "cfs", rain: "in" };
   }
 }
 

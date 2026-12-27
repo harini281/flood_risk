@@ -12,6 +12,8 @@ import {
 import { useAuth } from "../auth";
 import { PasswordField } from "../components/PasswordField";
 import { RequireSignIn } from "../components/RequireSignIn";
+import { SceneBand } from "../components/Scene";
+import { Tabs } from "../components/Tabs";
 import { TelegramLogin } from "../components/TelegramLogin";
 import { goTo, href } from "../router";
 
@@ -37,7 +39,7 @@ export function AccountPage() {
 function Account({ user }: { user: Me }) {
   return (
     <div className="page page-narrow">
-      <h1>Your account</h1>
+      <SceneBand title="Your account" lead={user.email} />
       <section className="card">
         <h2>Email</h2>
         <p>
@@ -47,8 +49,13 @@ function Account({ user }: { user: Me }) {
         {!user.email_verified && <ResendVerification />}
       </section>
       <TelegramSection user={user} />
-      <ChangePassword />
-      <DeleteAccount />
+      <Tabs
+        label="Account settings"
+        tabs={[
+          { id: "password", label: "Change password", content: <ChangePassword /> },
+          { id: "delete", label: "Delete account", content: <DeleteAccount /> },
+        ]}
+      />
     </div>
   );
 }

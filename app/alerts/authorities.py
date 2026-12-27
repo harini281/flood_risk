@@ -84,6 +84,13 @@ def country_hint_for(lat: float, lon: float, country_code: str | None = None) ->
     return UNITED_STATES if _in_us(round(lat, 4), round(lon, 4)) else None
 
 
+def official_line(hints: list[str | None]) -> str:
+    """The safety line for these places: in the US alone, the National Weather Service."""
+    if hints and set(hints) == {UNITED_STATES}:
+        return "Follow official warnings from the National Weather Service (weather.gov) and your local emergency officials."
+    return "Follow official warnings from your national disaster authority."
+
+
 def authority_line(hints: list[str | None]) -> str | None:
     """The extra line naming the official service of each country in the list."""
     return " ".join(line for code, line in _LINES.items() if code in hints) or None

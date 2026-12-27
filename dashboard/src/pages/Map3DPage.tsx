@@ -5,9 +5,10 @@ import { LevelBadge } from "../components/LevelBadge";
 import { MapView } from "../components/MapView";
 import { PlaceSearch } from "../components/PlaceSearch";
 import { Skeleton } from "../components/Panels";
+import { SceneBand } from "../components/Scene";
 import { StaleNotice } from "../components/StaleNotice";
 import { ErrorMessage } from "../components/States";
-import { COLOURS, LEVELS, latest, SYMBOLS, TEXT_ON, vsNormalFlood } from "../risk";
+import { COLOURS, LEVELS, latest, SYMBOLS, TEXT_ON, vsNormalFlood, worstLevel } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { toColumns } from "./CommandCentre";
@@ -36,13 +37,7 @@ export function Map3DPage() {
 
   return (
     <div className="page page-wide">
-      <div className="page-head">
-        <h1>3D Map Explorer</h1>
-        <p className="muted">
-          Each column is a monitored river: its colour and label give the highest level in the next 7 days, its height the
-          highest forecast flow compared with a normal flood (one seen about every 2 years). Terrain is for orientation only.
-        </p>
-      </div>
+      <SceneBand level={worstLevel(all.map((p) => (p.stale ? null : p.highest_level)))} title="3D Map Explorer" lead="Each column is a river. Colour: the highest level in the next 7 days. Height: the flow compared with a normal flood." />
       {state.status === "loading" && <Skeleton what="the map" blocks={["map"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
       {state.status === "ready" && (

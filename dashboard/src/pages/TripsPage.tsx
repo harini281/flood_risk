@@ -10,6 +10,7 @@ import {
   type Traveler,
 } from "../account";
 import { LevelBadge } from "../components/LevelBadge";
+import { SceneBand } from "../components/Scene";
 import { RequireSignIn } from "../components/RequireSignIn";
 import { ErrorMessage, Loading } from "../components/States";
 import { ALERT_LEVEL_LABELS, LEVEL_CHOICES, MODE_LABELS, TRAVELER_LABELS } from "../components/TripPlan";
@@ -37,13 +38,13 @@ function addDays(d: Date, n: number): Date {
 export function ExampleTrip() {
   const days = ["Day 1", "Day 2", "Day 3"];
   const rows: { river: string; levels: ("Low" | "Elevated")[] }[] = [
-    { river: "River at km 20 from Colombo", levels: ["Low", "Low", "Low"] },
-    { river: "River at km 65 from Colombo", levels: ["Low", "Elevated", "Low"] },
+    { river: "River at km 20 from Nashville", levels: ["Low", "Low", "Low"] },
+    { river: "River at km 65 from Nashville", levels: ["Low", "Elevated", "Low"] },
   ];
   return (
     <figure className="example-trip">
       <figcaption>
-        <span className="example-tag">Example</span> Colombo to Kandy by car, 3 days. Made-up levels, to show what you
+        <span className="example-tag">Example</span> Nashville to Memphis by car, 3 days. Made-up levels, to show what you
         get.
       </figcaption>
       <p className="trip-banner trip-banner-example">
@@ -269,7 +270,7 @@ export function PlannerForm({ search = searchPlaces }: { search?: (q: string) =>
       <h2 id="planner-heading">Plan a trip</h2>
       <div className="field">
         <label htmlFor="trip-name">Trip name (optional)</label>
-        <input id="trip-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="e.g. Colombo to Kandy" />
+        <input id="trip-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="e.g. Nashville to Memphis" />
       </div>
 
       <fieldset>
@@ -372,11 +373,8 @@ function Trips() {
 
   return (
     <div className="page page-trips">
-      <h1>Trips</h1>
-      <p className="page-intro">
-        Enter your route and dates. For the next 7 days you see the flood forecast for every river on the way; for later
-        days, how often those rivers flooded in that month in past years.
-      </p>
+      <SceneBand level="Elevated" title="Trips" lead={<>Enter your route and dates. For the next 7 days you see the flood forecast for every river on the way; for later
+        days, how often those rivers flooded in that month in past years.</>} />
       <PlannerForm />
 
       <h2>My trips</h2>

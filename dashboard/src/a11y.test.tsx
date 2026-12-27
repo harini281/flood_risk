@@ -59,7 +59,7 @@ const detail = {
   },
   candidates: [],
 };
-const replay = JSON.parse(readFileSync(join(__dirname, "..", "public", "replay", "may2016_kelani.json"), "utf8"));
+const replay = JSON.parse(readFileSync(join(__dirname, "testData", "replay.json"), "utf8"));
 
 const ROUTES: Record<string, unknown> = {
   "/auth/me": { user: null },
@@ -74,6 +74,8 @@ const ROUTES: Record<string, unknown> = {
     activity_days: 7,
     activity: { alert: 1, all_clear: 0, test: 2, failed: 0 },
   },
+  "/public/replays": [{ id: "test-2016", name: replay.name, river: replay.river, place: replay.place }],
+  "/public/replays/test-2016": replay,
   "/public/prepare": { levels: {}, reviewed: false },
   "/shared-trips/abcdefghijklmnop": {
     name: "Hill country",
@@ -134,7 +136,6 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string) => {
       const path = new URL(url, "http://localhost").pathname;
-      if (path.endsWith("/replay/may2016_kelani.json")) return new Response(JSON.stringify(replay));
       const body = ROUTES[path];
       return new Response(JSON.stringify(body ?? { detail: "not found" }), { status: body === undefined ? 404 : 200 });
     }),
@@ -147,9 +148,10 @@ afterEach(() => {
 
 const PAGES: [string, string][] = [
   ["#/", "River flood risk for the next 7 days"],
-  ["#/welcome", "Know when the river near you may flood"],
+  ["#/welcome", "River flood risk for the next 7 days"],
   ["#/command", "Command Centre"],
-  ["#/map", "All rivers and their forecasts"],
+  ["#/map", "River flood risk for the next 7 days"],
+  ["#/map3d", "3D Map Explorer"],
   ["#/locations/1", "Kelani Ganga at Kaduwela"],
   ["#/report/1", "Flood situation report"],
   ["#/report", "Flood situation report"],

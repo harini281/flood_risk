@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getWarnings, type WarningItem } from "../account";
 import { useAuth } from "../auth";
-import { COLOURS, dayLabel, isRiskLevel, SYMBOLS, TEXT_ON } from "../risk";
+import { OFFICIAL_WARNINGS, COLOURS, dayLabel, isRiskLevel, SYMBOLS, TEXT_ON } from "../risk";
 import { href } from "../router";
 import { bannerItems, isUrgent, notificationKey, readCurrent } from "../warnings";
 import { ChecklistDialog } from "./ChecklistDialog";
@@ -109,7 +109,7 @@ function notify(items: WarningItem[]): void {
     const key = notificationKey(item);
     if (seen.includes(key)) continue;
     new Notification(`${SYMBOLS[item.level as "High"]} ${item.level}: ${item.name}`, {
-      body: `Forecast for ${dayLabel(item.date)}. Follow official warnings from your national disaster authority.`,
+      body: `Forecast for ${dayLabel(item.date)}. ${OFFICIAL_WARNINGS}.`,
       tag: key,
     });
     seen.push(key);

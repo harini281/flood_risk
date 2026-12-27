@@ -1,6 +1,7 @@
 """Runs the alert check on a timer inside the API process."""
 
 import asyncio
+import logging
 from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -11,7 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.config import settings
 from app.db import SessionLocal
 from app.db_models import JobRun
+from app.showcase import place_missing
 from app.services.job_service import MANUAL_ALERT_CHECK, SCHEDULED_ALERT_CHECK, run_recorded_alert_check
+
+logger = logging.getLogger(__name__)
 
 ALERT_CHECK_JOB_ID = "alert_check"
 SHUTDOWN_GRACE_SECONDS = 10
@@ -33,6 +37,12 @@ async def scheduled_alert_check(
     task = asyncio.current_task()
     _running.add(task)
     try:
+        if settings.auto_place_rivers:
+            try:
+                async with session_factory() as session:
+                    await place_missing(session)
+            except Exception:  # the check below must still run
+                logger.exception("Could not place the region's rivers")
         async with session_factory() as session:
             await run_recorded_alert_check(session, SCHEDULED_ALERT_CHECK)
     finally:

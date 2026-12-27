@@ -227,9 +227,14 @@ export interface Overview {
 
 export const fetchOverview = () => request<Overview>("/public/overview");
 
-/** The exported May 2016 backtest replay (a static file built by ml/pipeline/replay_export.py). */
-export async function fetchReplay(): Promise<import("./mission").Replay> {
-  const response = await fetch(`${import.meta.env.BASE_URL}replay/may2016_kelani.json`);
-  if (!response.ok) throw new Error("The replay data could not be loaded.");
-  return response.json();
+/** A past flood that can be replayed. */
+export interface ReplayChoice {
+  id: string;
+  name: string;
+  river: string;
+  place: string;
 }
+
+/** The past US floods that can be replayed, then one of them, day by day. */
+export const fetchReplays = () => request<ReplayChoice[]>("/public/replays");
+export const fetchReplay = (id: string) => request<import("./mission").Replay>(`/public/replays/${encodeURIComponent(id)}`);

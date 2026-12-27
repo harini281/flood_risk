@@ -27,6 +27,8 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       # Road routes for trips (OpenRouteService). Server only: never passed to the dashboard.
       ORS_API_KEY: ${ORS_API_KEY:-}
+      # US: the map, place search and automatic rivers cover the United States. WORLD: everywhere.
+      MAP_REGION: ${MAP_REGION:-US}
       SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
       ALERT_CHECK_INTERVAL_HOURS: ${ALERT_CHECK_INTERVAL_HOURS:-6}
       # true: a check runs at every start, so restarts cannot keep pushing it back.

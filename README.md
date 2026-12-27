@@ -362,22 +362,25 @@ for 3 hours, so many visitors cause one set of Open-Meteo calls. Each visitor ma
 8 points and search 20 times a minute; if Open-Meteo itself is busy (429), the answer is
 a 503 asking to try again in a minute, which the page shows as a calm notice.
 
-**Rivers around the world.** The map also shows 30 well known rivers, at least one on
-every inhabited continent: the Mekong, Ganges, Brahmaputra, Indus, Yangtze, Kelani and
-Kalu in Asia; the Niger, Nile, Zambezi and Congo in Africa; the Amazon, Parana and
-Orinoco in South America; the Mississippi, Columbia, Potomac, Delaware,
-Susquehanna, Merrimack, Pee Dee, Tombigbee, Salmon and Willamette in North America; the Danube,
-Rhine, Thames and Volga in Europe; and the Murray and Waikato in Oceania.
-`python -m app.showcase` places each one: it takes the 9 river cells around a point on
-the main channel, keeps the one carrying the most water, and saves it only if that flow
-is plausibly the big river (a minimum set well below the river's usual flow). Rivers
-that fail are listed, not guessed; the Mississippi failed at Vicksburg (largest nearby
-cell 268 m³/s) and was placed at Memphis instead. The scheduled checks keep them fresh
-like any other place, and the home page shows how many places are at each level today,
-with a continent filter.
+**Rivers on the map.** The map covers the United States (`MAP_REGION=US`, the default): 16
+rivers from the Willamette to the Merrimack. The API places any that are missing before each
+scheduled check, so a new installation fills its own map in about 10 minutes; nothing needs to
+be run by hand. For each river it takes the 9 river cells around a point on the main channel,
+keeps the one carrying the most water, and saves it only if that flow is plausibly the big
+river. Fourteen of the points are USGS gauges whose cell was checked in Layer 2. Set
+`MAP_REGION=WORLD` and run `python -m app.showcase` for 20 more rivers in other countries. Place
+search also returns US places only while the region is US.
+
+**Replays.** `GET /public/replays` lists past US floods (the Mississippi at Memphis in 2011 and
+the Susquehanna at Wilkes-Barre in 2011). The first visit builds a replay from the river model's
+record and keeps it in the cache. The crest dates and heights come from the National Weather
+Service; every flow and level is the model's, whatever it shows.
+
+**Without Telegram.** With no bot token, forecasts, the map and accounts all work. Only the
+messages are left out, and the pages do not offer Telegram.
 
 **Units and time.** A switch in the header shows river flow in m³/s or cubic feet per
-second and rain in millimetres or inches; the choice is remembered in the browser. Data
+second and rain in millimetres or inches; US units come first and the choice is remembered in the browser. Data
 is stored in m³/s and mm either way. Times are shown in your own time zone, and chart
 tooltips name the place's time zone.
 
@@ -451,8 +454,7 @@ Signed-in users land on the Command Centre; visitors still see the landing page 
 - **Historical Replay** (`#/replay`): the May 2016 Kelani Ganga backtest, day by day,
   with play, pause and a timeline driving the cards, the map column and a chart of flow
   and rain. A large "REPLAY: historical model data" label stays on screen. The replay
-  reads only `dashboard/public/replay/may2016_kelani.json`, made by
-  `python -m ml.pipeline.replay_export` from GloFAS reanalysis and Open-Meteo historical
+  reads `GET /public/replays`.
   rain. It never calls the live API, and the live warning banner is hidden there.
 - **Model Transparency** (`#/transparency`): how a level is made, the backtest table
   (Kelani 2016 caught, May 2017 missed and why), the Layer 2 table (the model did not beat

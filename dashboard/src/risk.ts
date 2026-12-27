@@ -6,10 +6,14 @@ export const LEVELS: RiskLevel[] = ["Low", "Elevated", "High", "Severe"];
 
 export const STALE_AFTER_HOURS = 12;
 
-export const OFFICIAL_WARNINGS = "Follow official warnings from your national disaster authority";
+export const OFFICIAL_WARNINGS = "Follow official warnings from the National Weather Service (weather.gov) and your local emergency officials";
 // The same lines as app/alerts/authorities.py; tests/test_authorities.py checks they match.
 export const NWS_LINE =
   "In the US, follow the National Weather Service (weather.gov) and your local emergency officials. The levels here are not National Weather Service watches or warnings.";
+/** Said wherever a level is shown: Watch and Warning are the National Weather Service's words. */
+export const NOT_NWS = "The levels here are not National Weather Service watches or warnings.";
+/** What a place's own line adds to OFFICIAL_WARNINGS. */
+export const extraLine = (line: string | null | undefined) => (!line || line === NWS_LINE ? NOT_NWS : line);
 export const DMC_LINE = "In Sri Lanka, follow the Disaster Management Centre (DMC).";
 
 /**
@@ -150,6 +154,11 @@ export function localTime(iso: string): string {
 export function dayLabel(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** The highest of several levels; Low when none is known. */
+export function worstLevel(levels: (string | null | undefined)[]): RiskLevel {
+  return levels.reduce<RiskLevel>((a, l) => (isRiskLevel(l) && LEVELS.indexOf(l) > LEVELS.indexOf(a) ? l : a), "Low");
 }
 
 /** The newest of several times, or null. */

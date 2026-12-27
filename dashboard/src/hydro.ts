@@ -136,8 +136,8 @@ export function summaryCards(
   cards.push({
     key: "rain-past",
     title: "Rain so far",
-    value: last24 === null ? "–" : `${fmt.rain(last24)} in 24 h`,
-    words: `${last7 === null ? "–" : fmt.rain(last7)} in the last 7 days. ${rainWords(last7, 7)}.`,
+    value: last24 === null ? "–" : fmt.rain(last24),
+    words: `In the last 24 hours. ${last7 === null ? "–" : fmt.rain(last7)} in the last 7 days. ${rainWords(last7, 7)}.`,
     trend: change(last7, prev7, 0.25),
     trendWords: "Last 7 days compared with the 7 before",
   });

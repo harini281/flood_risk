@@ -7,6 +7,13 @@ All notable changes to this project. The format follows
 ## [Unreleased]
 
 ### Added
+- The map, place search, examples, units and safety lines are for the United States
+  (`MAP_REGION=US`). 16 US rivers are placed automatically on a new installation.
+- Replays of two past US floods, built from the river model's record on the first visit.
+- The 3D river heads every inner page, at that page's level, and stands beside the sign in and
+  sign up forms.
+- "The next 7 days": one bar per day next to a normal flood, readable at a glance.
+- Tabs on the river, explore, about, account and transparency pages, so they scroll less.
 - Home page opens with a 3D river valley that rises to the highest level forecast now: in its
   channel at Low, to its banks at Elevated, over them at High and into the town at Severe, with
   clouds and rain. People can try each level, play the rise, or pause it. It is labelled as an
@@ -26,6 +33,9 @@ All notable changes to this project. The format follows
   on older Telegram messages still work. The API now returns the new names.
 
 ### Fixed
+- **Without a Telegram token no forecast was ever saved, so the map stayed empty.** Forecasts are
+  now scored and saved either way; only the messages need the token.
+- Pages no longer offer Telegram alerts when the server cannot send them.
 - One overview test was skipped on every run (missing asyncio marker) and its
   test data was incomplete; it now runs and passes.
 

@@ -250,7 +250,9 @@ async def test_missing_token_is_a_clear_error(client, monkeypatch, token):
     monkeypatch.setattr(settings, "telegram_bot_token", SecretStr(token))
     with pytest.raises(TelegramNotConfiguredError, match="TELEGRAM_BOT_TOKEN is not set"):
         await send_message("111", "hi")
-    assert (await client.post("/admin/alerts/run", headers=ADMIN)).status_code == 503
+    # The check itself still runs, so the map has forecasts (test_us_region.py).
+    resp = await client.post("/admin/alerts/run", headers=ADMIN)
+    assert resp.status_code == 200 and resp.json()["telegram_ready"] is False
 
 
 @pytest.mark.asyncio

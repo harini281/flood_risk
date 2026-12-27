@@ -17,8 +17,8 @@ describe("branding", () => {
   });
 
   it("refuses unsafe logos and bad colours", () => {
-    const b = cleanBrand({ name: " River Agency ", logo_url: "javascript:alert(1)", primary_colour: "red", contact: "x" });
-    expect(b).toEqual({ name: "River Agency", logo_url: "", primary_colour: DEFAULT_BRAND.primary_colour, contact: "x" });
+    const b = cleanBrand({ name: " River Agency ", logo_url: "javascript:alert(1)", primary_colour: "red", contact: "x", telegram_ready: true });
+    expect(b).toEqual({ name: "River Agency", logo_url: "", primary_colour: DEFAULT_BRAND.primary_colour, contact: "x", telegram_ready: true });
     expect(cleanBrand({ logo_url: "https://example.org/l.svg", primary_colour: "#0a5c36" })).toMatchObject({
       logo_url: "https://example.org/l.svg",
       primary_colour: "#0a5c36",
@@ -67,7 +67,7 @@ describe("situation report", () => {
 
   it("carries the brand, both times, the counts, the sources and the official-warnings line", () => {
     render(
-      <BrandProvider initial={{ name: "River Agency", logo_url: "", primary_colour: "#0a5c36", contact: "Duty desk 117" }}>
+      <BrandProvider initial={{ name: "River Agency", logo_url: "", primary_colour: "#0a5c36", contact: "Duty desk 117", telegram_ready: true }}>
         <Report
           places={[p(1, "High", 104), p(2, "Low", 20)]}
           place={null}
@@ -84,6 +84,6 @@ describe("situation report", () => {
     expect(screen.getByText("Data time")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Top risks" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Data sources" })).toBeTruthy();
-    expect(screen.getAllByText(/Follow official warnings from your national disaster authority/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Follow official warnings from the National Weather Service/).length).toBeGreaterThan(0);
   });
 });

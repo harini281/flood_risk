@@ -456,7 +456,7 @@ export function createFloodScene(canvas: HTMLCanvasElement, options: { level?: n
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const narrow = camera.aspect < 1.1;
-    camera.fov = narrow ? 58 : 42;
+    camera.fov = narrow ? 58 : camera.aspect > 3 ? 27 : 42;
     camera.updateProjectionMatrix();
   }
 
@@ -465,7 +465,7 @@ export function createFloodScene(canvas: HTMLCanvasElement, options: { level?: n
     const sway = options.still ? 0 : Math.sin(time * 0.07) * 2.2;
     // The river sits right of centre on wide screens, leaving room for words on the left.
     camera.position.set((narrow ? 5 : 1) + sway, 14.5, 45);
-    camera.lookAt((narrow ? 7 : -5.5) + sway * 0.35, narrow ? 7.5 : 8.6, -12);
+    camera.lookAt((narrow ? 7 : -5.5) + sway * 0.35, narrow ? 7.5 : camera.aspect > 3 ? 7 : 8.6, -12);
     apply();
     renderer.render(scene, camera);
   }

@@ -1,35 +1,58 @@
-// Historical replay of the May 2016 Kelani Ganga floods, day by day, from the exported
-// backtest. Separate from live data: it never calls the live APIs and never sends alerts.
-import { useEffect, useMemo, useState } from "react";
+// Past US floods, day by day, from the river model's own record. Separate from the live
+// forecast: it never sends alerts, and the page always says it is a replay.
+import { type ReactNode, useEffect, useState } from "react";
 import { CartesianGrid, ComposedChart, Bar, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fetchReplay } from "../api";
+import { fetchReplay, fetchReplays } from "../api";
 import { LevelBadge } from "../components/LevelBadge";
-import { MapView } from "../components/MapView";
-import { KpiCards } from "../components/mission/KpiCards";
 import { ReplayLabel } from "../components/mission/ReplayLabel";
+import { SceneBand } from "../components/Scene";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
-import { shortDay } from "../format";
-import { kpis, type Replay, replayFrame } from "../mission";
+import { axisTick, shortDay } from "../format";
+import { type Replay, replayFrame } from "../mission";
 import { useChartColours } from "../theme";
 import { useAsync } from "../useAsync";
 import { useUnits } from "../units";
-import { vsNormalFlood } from "../risk";
+import { isRiskLevel, vsNormalFlood } from "../risk";
 
-const STEP_MS = 900;
+const STEP_MS = 450;
+
+const longDay = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+};
 
 export function ReplayPage() {
-  const [state, reload] = useAsync(fetchReplay, []);
+  const [choices, reloadChoices] = useAsync(fetchReplays, []);
+  const [id, setId] = useState<string | null>(null);
+  const picked = id ?? (choices.status === "ready" ? (choices.data[0]?.id ?? null) : null);
+  if (choices.status === "loading") return <div className="page page-wide"><h1>Historical replay</h1><Skeleton what="the replays" blocks={["cards", "chart"]} /></div>;
+  if (choices.status === "error") return <div className="page page-wide"><h1>Historical replay</h1><ErrorMessage message={choices.error} onRetry={reloadChoices} /></div>;
+  const picker = (
+    <div className="replay-choices" role="group" aria-label="Choose a flood">
+      {choices.data.map((c) => (
+        <button key={c.id} type="button" className="chip" aria-pressed={c.id === picked} onClick={() => setId(c.id)}>
+          {c.place.split(",")[0]}, {c.id.slice(-4)}
+        </button>
+      ))}
+    </div>
+  );
+  return <div className="page page-wide replay-mode">{picked && <OneReplay key={picked} id={picked} picker={picker} />}</div>;
+}
+
+function OneReplay({ id, picker }: { id: string; picker: ReactNode }) {
+  const [state, reload] = useAsync(() => fetchReplay(id), [id]);
+  if (state.status === "ready") return <ReplayView replay={state.data} picker={picker} />;
   return (
-    <div className="page page-wide replay-mode">
+    <>
+      <SceneBand title="Historical replay" lead="A past US flood, day by day. The first visit takes a little longer while the past data loads.">{picker}</SceneBand>
       {state.status === "loading" && <Skeleton what="the replay" blocks={["cards", "chart"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
-      {state.status === "ready" && <ReplayView replay={state.data} />}
-    </div>
+    </>
   );
 }
 
-export function ReplayView({ replay }: { replay: Replay }) {
+export function ReplayView({ replay, picker }: { replay: Replay; picker?: ReactNode }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const frame = replayFrame(replay, index);
@@ -47,24 +70,27 @@ export function ReplayView({ replay }: { replay: Replay }) {
   }, [playing, index, last]);
 
   const day = frame.day;
-  const kpi = kpis([{ highest_level: day.level, stale: false }]);
-  const columns = useMemo(
-    () => [{ id: 1, name: replay.river, lat: replay.cell.lat, lon: replay.cell.lon, level: day.level, pct: day.pct_2y }],
-    [replay, day.level, day.pct_2y],
-  );
-
   return (
     <>
+      <SceneBand
+        level={isRiskLevel(day.level) ? day.level : "Low"}
+        title={`Historical replay: ${replay.river} at ${replay.place.split(",")[0]}`}
+        lead={
+          <>
+            {replay.name}.
+            {replay.crest && (
+              <>
+                {" "}
+                The real river crested at <a href={replay.crest.source}>{replay.crest.feet} feet on {longDay(replay.crest.date)}</a>, says the
+                National Weather Service.
+              </>
+            )}
+          </>
+        }
+      >
+        {picker}
+      </SceneBand>
       <ReplayLabel label={replay.label} date={day.date} />
-      <div className="page-head">
-        <h1>
-          Historical replay: {replay.name}, {replay.river}
-        </h1>
-        <p className="muted">
-          {replay.place}. Each day shows what the discharge-only rule would have said from the river model's reconstruction
-          of that day. {replay.source}
-        </p>
-      </div>
 
       <div className="replay-controls" role="group" aria-label="Replay timeline">
         <button type="button" className="button" onClick={() => (index >= last ? (setIndex(0), setPlaying(true)) : setPlaying((p) => !p))}>
@@ -85,23 +111,11 @@ export function ReplayView({ replay }: { replay: Replay }) {
           />
         </label>
         <span className="replay-date">{day.date}</span>
-        {frame.inKnownFlood && <span className="tag">Known flood days</span>}
+        {frame.inKnownFlood && <span className="tag">{replay.crest ? "Day of the real crest" : "Known flood days"}</span>}
       </div>
 
-      <KpiCards kpi={kpi} caption="One river in this replay" />
-
       <div className="command-grid">
-        <div className="command-map">
-          <MapView
-            columns={columns}
-            center={[replay.cell.lon, replay.cell.lat]}
-            zoom={7.5}
-            scale={0.03}
-            label="Map of the replayed river cell"
-            heightNote="Column height: that day's reconstructed flow compared with a normal flood (one seen about every 2 years)."
-            fallback={<p className="panel">The replayed river cell is at {replay.cell.lat}, {replay.cell.lon}.</p>}
-          />
-        </div>
+        <ReplayChart replay={replay} upTo={index} />
         <aside className="command-side">
           <section className="panel" aria-live="polite">
             <h2>On {day.date}</h2>
@@ -125,7 +139,7 @@ export function ReplayView({ replay }: { replay: Replay }) {
           </section>
         </aside>
       </div>
-      <ReplayChart replay={replay} upTo={index} />
+      <p className="muted small">{replay.source} Each day shows what the rule would have said from that day's flow.</p>
     </>
   );
 }
@@ -151,7 +165,7 @@ function ReplayChart({ replay, upTo }: { replay: Replay; upTo: number }) {
           <ComposedChart data={rows} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
             <CartesianGrid stroke={c.grid} vertical={false} />
             <XAxis dataKey="day" stroke={c.muted} tick={{ fontSize: 11 }} interval="preserveStartEnd" minTickGap={28} />
-            <YAxis yAxisId="flow" stroke={c.muted} tick={{ fontSize: 11 }} width={56} label={{ value: u.flowLabel, angle: -90, position: "insideLeft", fill: c.muted, fontSize: 11 }} />
+            <YAxis yAxisId="flow" stroke={c.muted} tickFormatter={axisTick} tick={{ fontSize: 11 }} width={62} label={{ value: u.flowLabel, angle: -90, position: "insideLeft", fill: c.muted, fontSize: 11 }} />
             <YAxis yAxisId="rain" orientation="right" stroke={c.muted} tick={{ fontSize: 11 }} width={40} label={{ value: u.rainLabel, angle: 90, position: "insideRight", fill: c.muted, fontSize: 11 }} />
             <Tooltip contentStyle={{ background: "var(--card)", border: "1px solid var(--line)", color: "var(--text)" }} />
             <Bar yAxisId="rain" dataKey="rain" name={`Rain (${u.rainLabel})`} fill={c.rain} opacity={0.6} />

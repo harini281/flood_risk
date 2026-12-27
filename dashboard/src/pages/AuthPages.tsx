@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { forgotPassword, MIN_PASSWORD_LENGTH, resetPassword, signUp, telegramLogin, verifyEmail } from "../account";
 import { useAuth } from "../auth";
 import { PasswordField } from "../components/PasswordField";
+import { SceneCanvas } from "../components/Scene";
 import { TelegramLogin } from "../components/TelegramLogin";
 import { goTo, href } from "../router";
 
@@ -9,11 +10,25 @@ function message(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+const REASONS = ["See the flood risk for your rivers, 7 days ahead", "Check every river on your route before you travel", "Get a message when the risk rises"];
+
+/** The form beside the 3D river. The picture carries nothing the form needs. */
 function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="page page-narrow">
-      <h1>{title}</h1>
-      <div className="card">{children}</div>
+    <div className="auth">
+      <div className="auth-form">
+        <h1>{title}</h1>
+        {children}
+      </div>
+      <div className="auth-picture">
+        <SceneCanvas level="Elevated" />
+        <div className="scene-shade" aria-hidden="true" />
+        <ul aria-label="What an account gives you">
+          {REASONS.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -137,8 +152,7 @@ export function SignUpPage() {
   return (
     <AuthCard title="Create an account">
       <p className="muted">
-        An account lets you plan trips and see the flood risk along your route. We store only your email, a
-        scrambled form of your password and the trips you add.
+        Free. We store only your email, a scrambled form of your password, and the places and trips you add.
       </p>
       <form onSubmit={submit}>
         <FormError text={error} />

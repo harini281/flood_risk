@@ -3,10 +3,12 @@ import { CircleMarker, MapContainer, Rectangle, TileLayer, Tooltip } from "react
 import { type Cell, exploreAt, type ExploreResult } from "../api";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
-import { OFFICIAL_WARNINGS } from "../risk";
+import { LevelBadge } from "../components/LevelBadge";
+import { SceneBand } from "../components/Scene";
+import { isRiskLevel } from "../risk";
 import { href, type Route } from "../router";
 import { useAsync } from "../useAsync";
-import { LocationBody } from "./LocationPage";
+import { LocationBody, SafetyLine } from "./LocationPage";
 import { cellBounds, KeepSizeInSync } from "./MapPage";
 import { Flow } from "../units";
 import { savePlace } from "../account";
@@ -29,23 +31,14 @@ export function ExplorePage({ route }: { route: ExploreRoute }) {
 
   return (
     <div className="page page-location page-explore">
-      <p className="back">
-        <a href={href.home}>← Back to the map</a>
-      </p>
-      <header className="location-header">
-        <div>
-          <h1>{title}</h1>
-          <p className="muted small">
-            Worked out on demand for this point. Nothing is stored unless you choose Save this place.
-          </p>
-        </div>
+      <SceneBand
+        level={state.status === "ready" && isRiskLevel(state.data.highest_level) ? state.data.highest_level : "Low"}
+        title={title}
+        back={<a href={href.home}>← All rivers</a>}
+        lead={state.status === "ready" && isRiskLevel(state.data.highest_level) ? <><LevelBadge level={state.data.highest_level} /> Highest level in the next 7 days</> : "The forecast for the river nearest this place."}
+      >
         <ShareLink route={route} />
-      </header>
-      <p className="official-banner">
-        <strong>{OFFICIAL_WARNINGS}.</strong>
-        {state.status === "ready" && state.data.authority_line && <> {state.data.authority_line}</>} These are model estimates and forecasts, not measured river levels.
-      </p>
-
+      </SceneBand>
       {state.status === "loading" && <Skeleton what="this point" blocks={["cards", "chart"]} />}
       {state.status === "error" && <ExploreProblem error={state.error} onRetry={reload} />}
       {state.status === "ready" && <ExploreBody route={route} data={state.data} />}
@@ -80,35 +73,33 @@ function ExploreBody({ route, data }: { route: ExploreRoute; data: ExploreResult
       lat: route.lat, lon: route.lon, river_lat: data.river_latitude, river_lon: data.river_longitude,
     });
   }, [here, data, route.lat, route.lon]);
+  const river = (
+    <div className="explore-river-layout">
+      <ExploreMap data={data} onPick={goToCell} />
+      <div>
+        <p>
+          Following the 5 km river cell at {data.river_latitude.toFixed(3)}, {data.river_longitude.toFixed(3)}
+          {followed && <> (recent mean flow <Flow m3s={followed.mean_discharge_m3s} />, {followed.distance_km} km away)</>}.
+          Select a dashed square on the map to follow a nearby cell instead.
+        </p>
+        {data.small_stream && (
+          <div className="notice notice-warning small-stream" role="status">
+            <p>{data.small_stream.message}</p>
+            {data.small_stream.larger && (
+              <button type="button" className="button" onClick={() => goToCell(data.small_stream!.larger!)}>
+                Follow the larger river (<Flow m3s={data.small_stream.larger.mean_discharge_m3s} />,{" "}
+                {data.small_stream.larger.distance_km} km away)
+              </button>
+            )}
+          </div>
+        )}
+        {data.warning && !data.small_stream && <p className="notice notice-warning">{data.warning}</p>}
+      </div>
+    </div>
+  );
   return (
     <>
-      <SavePlace route={route} data={data} />
-      <section className="card explore-river" aria-labelledby="river-heading">
-        <h2 id="river-heading">Which river this follows</h2>
-        <div className="explore-river-layout">
-          <ExploreMap data={data} onPick={goToCell} />
-          <div>
-            <p>
-              Following the 5 km river cell at {data.river_latitude.toFixed(3)}, {data.river_longitude.toFixed(3)}
-              {followed && <> (recent mean flow <Flow m3s={followed.mean_discharge_m3s} />, {followed.distance_km} km away)</>}.
-              Select a dashed square on the map to follow a nearby cell instead.
-            </p>
-            {data.small_stream && (
-              <div className="notice notice-warning small-stream" role="status">
-                <p>{data.small_stream.message}</p>
-                {data.small_stream.larger && (
-                  <button type="button" className="button" onClick={() => goToCell(data.small_stream!.larger!)}>
-                    Follow the larger river (<Flow m3s={data.small_stream.larger.mean_discharge_m3s} />,{" "}
-                    {data.small_stream.larger.distance_km} km away)
-                  </button>
-                )}
-              </div>
-            )}
-            {data.warning && !data.small_stream && <p className="notice notice-warning">{data.warning}</p>}
-          </div>
-        </div>
-      </section>
-
+      {data.small_stream && <p className="notice notice-warning">{data.small_stream.message} See the tab "Which river this follows".</p>}
       <LocationBody
         name={route.name ?? "this point"}
         days={data.days}
@@ -116,7 +107,10 @@ function ExploreBody({ route, data }: { route: ExploreRoute; data: ExploreResult
         series={data.series}
         highest={data.highest_level}
         highestDate={data.highest_level_date}
+        more={[{ id: "river", label: "Which river this follows", content: river }]}
       />
+      <SavePlace route={route} data={data} />
+      <SafetyLine line={data.authority_line} />
     </>
   );
 }

@@ -10,8 +10,9 @@ export function tidy(n: number): string {
   return n.toFixed(abs >= 1 ? 1 : 2);
 }
 
-/** Axis ticks: whole numbers without decimals (25, not 25.0). */
+/** Axis ticks: whole numbers without decimals (25, not 25.0), long ones shortened (560K, 2.4M). */
 export function axisTick(n: number): string {
+  if (Math.abs(n) >= 10000) return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
   return Number.isInteger(n) ? n.toLocaleString("en") : tidy(n);
 }
 

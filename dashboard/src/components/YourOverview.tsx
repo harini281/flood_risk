@@ -25,7 +25,7 @@ function Overview() {
       {places.status === "ready" &&
         (places.data.length === 0 ? (
           <p>
-            No saved places yet. <a href={href.welcome}>Check your location</a> and choose <em>Save this place</em>.
+            No saved places yet. <a href={href.home}>Search for a place</a> and choose <em>Save this place</em>.
           </p>
         ) : (
           <ul className="overview-list">

@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.rules import decide
-from app.alerts.telegram import TelegramError, require_token, send_message, alert_buttons
+from app.alerts.telegram import TelegramError, is_configured, require_token, send_message, alert_buttons
 from app.alerts.templates import (
     build_alert_message,
     build_all_clear_message,
@@ -224,9 +224,10 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
     summary lists those. A failed forecast or send is reported and does not stop
     the others. Callers run
     it through job_service, which makes sure only one check runs at a time.
-    Raises TelegramNotConfiguredError if there is no bot token.
+    Without a bot token the forecasts are still scored and saved, so the map works; only
+    the messages are left out, and "telegram_ready" in the summary is false.
     """
-    require_token()
+    ready = is_configured()
     rows = await session.execute(
         select(Location, Subscriber)
         .join(Subscriber, Subscriber.location_id == Location.id)
@@ -250,20 +251,21 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         risk, error = await _score_location(session, loc)
         scored += risk is not None
         score_errors += error is not None
-        if loc.id in subscribers:
+        if ready and loc.id in subscribers:
             locations.append(
                 await _check_location(session, loc, subscribers[loc.id], risk, error)
             )
 
     outcomes = [o for loc in locations for o in loc["subscribers"]]
 
-    trips = await run_trip_alerts(session, utcnow().date())
-    places = await run_place_alerts(session)
+    trips = await run_trip_alerts(session, utcnow().date()) if ready else {}
+    places = await run_place_alerts(session) if ready else {}
 
     def sent(decision: str) -> int:
         return sum(o["decision"] == decision and o.get("status") == "sent" for o in outcomes)
 
     return {
+        "telegram_ready": ready,
         "locations_scored": scored,
         "score_errors": score_errors,
         "locations_checked": len(locations),

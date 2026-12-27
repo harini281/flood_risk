@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.alerts.authorities import US_CODES
 from app.config import settings
 from app.data_sources.openmeteo import OpenMeteoBusyError, OpenMeteoError, fetch_discharge_history, fetch_weather
 from app.services.cache import cached
@@ -17,6 +18,7 @@ from app.services.thresholds_service import get_or_compute_thresholds
 
 GEOCODE_MAX_AGE = timedelta(days=30)
 CANDIDATES_MAX_AGE = timedelta(days=7)
+MAX_PLACES = 10
 RISK_MAX_AGE = timedelta(hours=3)
 RAIN_MAX_AGE = timedelta(hours=3)
 HISTORY_MAX_AGE = timedelta(days=365)
@@ -29,7 +31,7 @@ def _cell(lat: float, lon: float) -> str:
 
 
 async def _geocode(query: str) -> list[dict[str, Any]]:
-    params = {"name": query, "count": 10, "language": "en", "format": "json"}
+    params = {"name": query, "count": 50, "language": "en", "format": "json"}
     try:
         async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
             response = await client.get(settings.geocoding_api_url, params=params)
@@ -59,8 +61,11 @@ async def _geocode(query: str) -> list[dict[str, Any]]:
 
 
 async def search_places(db: AsyncSession, query: str) -> list[dict[str, Any]]:
-    key = "geocode:" + " ".join(query.lower().split())
-    return await cached(db, key[:300], GEOCODE_MAX_AGE, lambda: _geocode(query))
+    key = "geocode50:" + " ".join(query.lower().split())
+    places = await cached(db, key[:300], GEOCODE_MAX_AGE, lambda: _geocode(query))
+    if settings.us_only:
+        places = [p for p in places if (p["country_code"] or "").upper() in US_CODES]
+    return places[:MAX_PLACES]
 
 
 async def river_candidates(db: AsyncSession, lat: float, lon: float) -> dict[str, Any]:

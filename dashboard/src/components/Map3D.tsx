@@ -91,7 +91,12 @@ function style(scheme: Scheme): maplibregl.StyleSpecification {
   };
 }
 
-export default function Map3D({ columns, threeD, reducedMotion, selected, onSelect, onFail, center = [20, 15], zoom = 1.3, label, scale = 1 }: Props) {
+/** The lower 48 states: [longitude, latitude] and zoom. */
+export const US_VIEW: { center: [number, number]; zoom: number } = { center: [-96, 38.6], zoom: 3.15 };
+/** West, south, east, north of the lower 48 states. */
+const US_BOUNDS: [number, number, number, number] = [-125.5, 24.5, -66, 49.5];
+
+export default function Map3D({ columns, threeD, reducedMotion, selected, onSelect, onFail, center = US_VIEW.center, zoom = US_VIEW.zoom, label, scale = 1 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const overlay = useRef<MapboxOverlay | null>(null);
@@ -115,6 +120,8 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
       onFail?.();
       return;
     }
+    // Show the whole country whatever the width of the page.
+    if (center === US_VIEW.center) m.fitBounds(US_BOUNDS, { padding: 16, animate: false, pitch: threeD ? 50 : 0 });
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
     m.addControl(new maplibregl.FullscreenControl(), "top-right");
     m.on("error", (e: unknown) => {
@@ -157,7 +164,7 @@ export default function Map3D({ columns, threeD, reducedMotion, selected, onSele
   // Fly (or jump) to a new centre when it changes, e.g. the replay's river.
   useEffect(() => {
     const m = map.current;
-    if (!m) return;
+    if (!m || center === US_VIEW.center) return;
     if (reducedMotion) m.jumpTo({ center, zoom });
     else m.flyTo({ center, zoom, duration: 1200 });
   }, [center[0], center[1], zoom]); // eslint-disable-line react-hooks/exhaustive-deps

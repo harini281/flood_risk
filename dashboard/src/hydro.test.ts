@@ -76,8 +76,8 @@ describe("summaryCards", () => {
     expect(flow.value).toBe("40 m³/s");
     expect(flow.words).toBe("40% of a normal flood.");
     expect(flow.trend).toBe("down"); // 40 today against 48 three days ago
-    expect(past.value).toBe("12.5 mm in 24 h");
-    expect(past.words).toBe("70 mm in the last 7 days. Heavy rain.");
+    expect(past.value).toBe("12.5 mm");
+    expect(past.words).toBe("In the last 24 hours. 70 mm in the last 7 days. Heavy rain.");
     expect(past.trend).toBe("up");
     expect(next.value).toBe("60 mm");
     expect(next.trend).toBe("up");

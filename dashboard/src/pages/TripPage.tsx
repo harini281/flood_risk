@@ -16,7 +16,8 @@ import {
 import { LevelBadge } from "../components/LevelBadge";
 import { RequireSignIn } from "../components/RequireSignIn";
 import { ErrorMessage, Loading } from "../components/States";
-import { COLOURS, dayLabel, isRiskLevel, percent, vsNormalFlood } from "../risk";
+import { worstLevel, COLOURS, dayLabel, isRiskLevel, percent, vsNormalFlood } from "../risk";
+import { SceneBand } from "../components/Scene";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { TripPlanPage } from "./TripPlanPage";
@@ -70,10 +71,7 @@ function Trip({ id }: { id: number }) {
   const data = state.data;
   return (
     <div className="page page-trip">
-      <p className="back">
-        <a href={href.trips}>← My trips</a>
-      </p>
-      <h1>{data.trip.name}</h1>
+      <SceneBand level={worstLevel([data.summary.highest?.level])} title={data.trip.name} back={<a href={href.trips}>← My trips</a>} />
       <div className="notice notice-important official">
         <strong>{data.official_line}</strong>
         {data.authority_line && <> {data.authority_line}</>} This planner is a research prototype and does not replace official

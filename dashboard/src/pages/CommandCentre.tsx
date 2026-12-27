@@ -2,18 +2,19 @@
 // forecast, rain and 7 day strip of the selected river. Every number is from the API.
 import { useMemo, useState } from "react";
 import { fetchLocation, fetchLocations, fetchOverview, type PublicLocation } from "../api";
-import { Hydrograph } from "../components/Hydrograph";
 import { MapView } from "../components/MapView";
 import type { MapColumn } from "../components/Map3D";
 import { AlertDonut } from "../components/mission/AlertDonut";
 import { HighRiskList } from "../components/mission/HighRisk";
 import { KpiCards } from "../components/mission/KpiCards";
 import { RainDays } from "../components/mission/RainDays";
-import { PanelSource, RiskStrip, Skeleton } from "../components/Panels";
+import { PanelSource, Skeleton } from "../components/Panels";
+import { SceneBand } from "../components/Scene";
+import { WeekChart } from "../components/WeekChart";
 import { useI18n } from "../i18n";
 import { ErrorMessage } from "../components/States";
 import { kpis } from "../mission";
-import { latest, LEVELS } from "../risk";
+import { isRiskLevel, latest, LEVELS, statusSentence } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { PlacesMap } from "./MapPage";
@@ -49,21 +50,18 @@ export function CommandCentre() {
   const selectedId = picked ?? firstPick(places)?.id ?? null;
   const dataTime = overview.status === "ready" ? overview.data.last_updated : latest(places.map((p) => p.computed_at));
   const { t } = useI18n();
+  const top = firstPick(places)?.highest_level;
+  const highest = isRiskLevel(top) ? top : null;
 
   return (
     <div className="page page-wide command">
-      <div className="page-head">
-        <div className="page-head-row">
-          <h1>{t("command.title")}</h1>
-          {state.status === "ready" && (
-            <a className="button button-secondary" href={href.report()}>
-              {t("report.download")}
-            </a>
-          )}
-        </div>
-        <p className="muted">{t("command.intro")}</p>
-        <p className="glossary">{t("glossary.2y")}</p>
-      </div>
+      <SceneBand level={highest ?? "Low"} title={t("command.title")} lead={state.status === "ready" ? statusSentence(places) : t("command.intro")}>
+        {state.status === "ready" && (
+          <a className="button button-secondary" href={href.report()}>
+            {t("report.download")}
+          </a>
+        )}
+      </SceneBand>
       {state.status === "loading" && <Skeleton what="the command centre" blocks={["cards", "map"]} />}
       {state.status === "error" && <ErrorMessage message={state.error} onRetry={reload} />}
       {state.status === "ready" && (
@@ -87,16 +85,6 @@ export function CommandCentre() {
             </aside>
           </div>
           {selectedId !== null && <SelectedPanels id={selectedId} />}
-          <section className="panel replay-card" aria-labelledby="replay-card-heading">
-            <h2 id="replay-card-heading">Replay a past flood: May 2016, Kelani Ganga</h2>
-            <p>
-              Step through the Cyclone Roanu floods day by day, as the river model reconstructs them, and see when the rules
-              would have raised each level. Replay of a past flood, nothing is happening now; nothing is sent.
-            </p>
-            <a className="button" href={href.replay}>
-              Open the replay
-            </a>
-          </section>
         </>
       )}
     </div>
@@ -110,27 +98,17 @@ function SelectedPanels({ id }: { id: number }) {
   const d = detail.data;
   return (
     <div className="command-bottom">
-      <section className="panel panel-wide" aria-labelledby="fc-heading">
-        <h2 id="fc-heading">
-          Forecast: <a href={href.location(d.id)}>{d.name}</a>
+      <div>
+        <h2>
+          Selected river: <a href={href.location(d.id)}>{d.name}</a>
         </h2>
-        {d.flood_levels ? (
-          <Hydrograph name={d.name} series={d.series} days={d.days} levels={d.flood_levels} height={300} />
-        ) : (
-          <p>No flood levels yet for this river.</p>
-        )}
-        <PanelSource source="GloFAS river model and forecasts, Open-Meteo rain; model estimates, not gauge readings" time={d.computed_at} />
-      </section>
+        {d.flood_levels ? <WeekChart days={d.days} levels={d.flood_levels} /> : <p>No flood levels yet for this river.</p>}
+      </div>
       <RainDays
         title="Rainfall forecast"
         kind={`Next 7 days at ${d.name}, Open-Meteo forecast`}
         days={d.series?.forecast_rain ?? []}
       />
-      <section className="panel" aria-label="7 day risk">
-        <h2>7 day risk</h2>
-        <RiskStrip name={d.name} strip={d.strip} />
-        <PanelSource source="GloFAS 50-member forecast, scored by this service" time={d.computed_at} />
-      </section>
     </div>
   );
 }

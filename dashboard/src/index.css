@@ -2311,8 +2311,8 @@ nav a:active {
   flex-wrap: wrap;
   gap: 0.3rem 1rem;
   align-items: center;
-  margin: 0 0 1rem;
-  padding: 0.75rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.4rem 0.9rem;
   border-radius: 12px;
   border: 2px dashed var(--replay-line);
   background: var(--replay-bg);
@@ -2321,8 +2321,7 @@ nav a:active {
 
 .replay-label strong {
   font-family: var(--font-head);
-  font-size: 1.35rem;
-  letter-spacing: 0.02em;
+  font-size: 1.05rem;
 }
 
 .replay-controls {
@@ -2899,22 +2898,22 @@ html {
 .flood-hero {
   position: relative;
   display: grid;
-  min-height: min(78vh, 46rem);
+  min-height: min(70vh, 40rem);
   margin: -1rem calc(50% - 50vw) 1.5rem;
   overflow: hidden;
   background: linear-gradient(var(--hero-sky), var(--hero-ground));
   color: var(--hero-text);
 }
 
-.flood-hero-canvas,
-.flood-hero-shade {
+.scene-canvas,
+.scene-shade {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.flood-hero-shade {
+.scene-shade {
   background: linear-gradient(90deg, var(--hero-shade), var(--hero-shade-mid) 34%, var(--hero-shade-end) 62%);
 }
 
@@ -3039,12 +3038,12 @@ html {
     background: var(--hero-ground);
   }
 
-  .flood-hero-canvas,
-  .flood-hero-shade {
+  .flood-hero .scene-canvas,
+  .flood-hero .scene-shade {
     height: 27rem;
   }
 
-  .flood-hero-shade {
+  .flood-hero .scene-shade {
     background: linear-gradient(var(--hero-shade), var(--hero-shade-end) 45%);
   }
 
@@ -3066,6 +3065,353 @@ html {
 
   .flood-hero-levels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The top of every inner page: the same river, at the page's level. */
+.scene-band {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 15.5rem;
+  margin: -1rem calc(50% - 50vw) 1.25rem;
+  overflow: hidden;
+  background: linear-gradient(var(--hero-sky), var(--hero-ground));
+  color: var(--hero-text);
+}
+
+.scene-band-body {
+  position: relative;
+  width: 100%;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1.25rem clamp(1rem, 4vw, 2.5rem) 1.5rem;
+}
+
+.scene-band-body > * {
+  max-width: 40rem;
+}
+
+.scene-band h1 {
+  margin: 0;
+  color: var(--hero-text);
+  font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.scene-band p {
+  margin: 0.5rem 0 0;
+}
+
+.scene-lead {
+  font-size: 1.05rem;
+}
+
+.scene-back a,
+.scene-lead a {
+  color: var(--hero-text);
+}
+
+.scene-band .scene-back {
+  margin: 0 0 0.6rem;
+}
+
+.scene-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.scene-actions .button-secondary {
+  border-color: var(--hero-line);
+  background: var(--hero-panel);
+  color: var(--hero-text);
+}
+
+.scene-pause {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--hero-line);
+  border-radius: 0.5rem;
+  background: var(--hero-panel);
+  color: var(--hero-text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.scene-pause:focus-visible {
+  outline: 3px solid var(--hero-text);
+}
+
+@media (max-width: 700px) {
+  .scene-band {
+    min-height: 17rem;
+  }
+
+  .scene-band .scene-shade {
+    background: linear-gradient(var(--hero-shade-end), var(--hero-shade) 70%);
+  }
+
+  .scene-pause {
+    top: 0.6rem;
+    bottom: auto;
+  }
+}
+
+/* Sign in, sign up and password pages: the form beside the river. */
+.auth {
+  display: grid;
+  grid-template-columns: minmax(20rem, 1fr) minmax(0, 1.35fr);
+  min-height: min(38rem, 80vh);
+  margin: -1rem calc(50% - 50vw) 0;
+}
+
+.auth-form {
+  align-self: center;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+}
+
+.auth-form h1 {
+  margin-top: 0;
+}
+
+.auth-picture {
+  position: relative;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  background: linear-gradient(var(--hero-sky), var(--hero-ground));
+  color: var(--hero-text);
+}
+
+.auth-picture .scene-shade {
+  background: linear-gradient(var(--hero-shade-end) 45%, var(--hero-shade));
+}
+
+.auth-picture ul {
+  position: relative;
+  margin: 0;
+  padding: 1.5rem clamp(1rem, 3vw, 2.25rem);
+  list-style: none;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.auth-picture li {
+  padding: 0.3rem 0;
+}
+
+@media (max-width: 800px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .auth-picture {
+    order: -1;
+    min-height: 11rem;
+  }
+
+  .auth-picture li + li {
+    display: none;
+  }
+}
+
+/* Seven bars, one per day: read the week at a glance. */
+.week {
+  margin: 0;
+}
+
+.week h2 {
+  margin-top: 0;
+}
+
+.week-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(0.25rem, 1.2vw, 0.8rem);
+  height: 12rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+}
+
+.week-bar {
+  display: grid;
+  place-items: start center;
+  min-height: 1.6rem;
+  padding-top: 0.2rem;
+  border-radius: 0.35rem 0.35rem 0 0;
+  font-weight: 700;
+}
+
+.week-line {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 2px dashed var(--text);
+  pointer-events: none;
+}
+
+.week-line span {
+  position: absolute;
+  right: 0;
+  bottom: 0.15rem;
+  padding: 0 0.3rem;
+  background: var(--card);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.week-labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(0.25rem, 1.2vw, 0.8rem);
+  margin: 0.35rem 0 0.6rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.week-labels strong {
+  display: block;
+}
+
+.river-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.river-top .card {
+  margin: 0;
+}
+
+.river-top .summary-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.size-scale {
+  display: flex;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.size-scale span {
+  flex-basis: 0;
+  padding: 0.9rem 0.6rem;
+  font-weight: 600;
+}
+
+.replay-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.save-place .button {
+  justify-self: start;
+}
+
+.page-hiw .tab-panel h2:first-child {
+  margin-top: 0;
+}
+
+/* Tabs keep a page short: one panel at a time. */
+.tabs {
+  margin-top: 1rem;
+}
+
+.tab-list {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab-list button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-list button[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--heading);
+}
+
+.tab-list button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.tab-panel {
+  padding-top: 1rem;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(17rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.home-grid .home-rivers {
+  margin: 0;
+}
+
+.home-grid .home-rivers h2 {
+  margin-top: 0;
+}
+
+.home-grid .river-list {
+  display: block;
+  max-height: 25rem;
+  overflow-y: auto;
+}
+
+.home-find {
+  max-width: 30rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+  .home-grid,
+  .river-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .scene-band canvas,
+  .scene-shade,
+  .scene-pause {
+    display: none;
   }
 }
 

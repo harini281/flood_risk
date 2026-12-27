@@ -26,7 +26,7 @@ from ml.pipeline.backtest import (
 )
 
 DEFAULT_EVENT = "may2016_kelani_hanwella_6925_80025"
-DEFAULT_OUT = Path("dashboard/public/replay/may2016_kelani.json")
+DEFAULT_OUT = Path("dashboard/src/testData/replay.json")
 LABEL = "REPLAY: historical model data"
 
 
