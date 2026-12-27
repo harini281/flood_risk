@@ -10,7 +10,7 @@ from app import production
 from app.schema import migrate
 from app.scheduler import create_scheduler, last_check_started_at, start_scheduler, stop_scheduler
 from app.services.job_service import mark_interrupted_runs
-from app.routes import accounts, admin, explore, forecast, locations, me, public, risk, rivers, subscribers, thresholds, trips
+from app.routes import accounts, admin, explore, forecast, locations, me, property, public, risk, rivers, subscribers, thresholds, trips
 
 
 @asynccontextmanager
@@ -60,6 +60,7 @@ app.include_router(subscribers.router)
 app.include_router(admin.router)
 app.include_router(public.router)
 app.include_router(explore.router)
+app.include_router(property.router)
 app.include_router(accounts.router)
 app.include_router(me.router)
 app.include_router(trips.router)

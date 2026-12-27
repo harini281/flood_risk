@@ -17,6 +17,11 @@ export function PrivacyPage() {
           Your browser remembers your settings (language, units, theme) on your own device. If you check your location, it is
           kept only until you close the tab, unless you choose to save the place.
         </li>
+        <li>
+          If you check a property, the address goes to the US Census Bureau to find it on the map, and the point goes to the
+          public services named on that page. We do not save the address. Flood data for the point is kept to answer faster
+          next time, with nothing linking it to you.
+        </li>
         <li>There are no adverts, tracking scripts or analytics.</li>
       </ul>
 

@@ -1,0 +1,255 @@
+{
+ "lat": 35.1495,
+ "lon": -90.049,
+ "computed_at": "2026-12-27T08:55:59.921360Z",
+ "layers": {
+  "county": {
+   "label": "County",
+   "kind": "official",
+   "source": "US Census Bureau",
+   "url": "https://geocoding.geo.census.gov",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "name": "Shelby County",
+    "state": "TN",
+    "state_name": "Tennessee",
+    "county_code": "157"
+   }
+  },
+  "fema_zone": {
+   "label": "Flood zone",
+   "kind": "official",
+   "source": "FEMA National Flood Hazard Layer",
+   "url": "https://msc.fema.gov",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "zone": "AE",
+    "subtype": null,
+    "special_flood_hazard_area": true,
+    "base_flood_elevation_ft": 230.0,
+    "depth_ft": null,
+    "datum": "NAVD88",
+    "map_id": "47157C",
+    "official": true
+   }
+  },
+  "elevation": {
+   "label": "Ground height",
+   "kind": "observed",
+   "source": "USGS 3D Elevation Program",
+   "url": "https://apps.nationalmap.gov/epqs/",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "ground_ft": 225.0,
+    "survey_date": "10/6/2021",
+    "above_surroundings_ft": -4.0
+   }
+  },
+  "soil": {
+   "label": "Soil",
+   "kind": "official",
+   "source": "USDA NRCS soil survey (SSURGO)",
+   "url": "https://websoilsurvey.nrcs.usda.gov",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "name": "Falaya silt loam",
+    "group": "B/D",
+    "drainage": "Somewhat poorly drained",
+    "flooding": "Occasional",
+    "water_table_ft": 1.0
+   }
+  },
+  "watershed": {
+   "label": "Watershed",
+   "kind": "official",
+   "source": "USGS Watershed Boundary Dataset",
+   "url": "https://www.usgs.gov/national-hydrography",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "code": "080101000703",
+    "name": "Loosahatchie Bar",
+    "area_sq_mi": 58.2
+   }
+  },
+  "paved": {
+   "label": "Paved ground",
+   "kind": "estimated",
+   "source": "National Land Cover Database 2021",
+   "url": "https://www.mrlc.gov",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "percent": 90
+   }
+  },
+  "alerts": {
+   "label": "Active flood alerts",
+   "kind": "official",
+   "source": "National Weather Service",
+   "url": "https://www.weather.gov",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "alerts": []
+   }
+  },
+  "gauges": {
+   "label": "River gauges",
+   "kind": "observed",
+   "source": "NOAA National Water Prediction Service",
+   "url": "https://water.noaa.gov",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.837818Z",
+   "data": {
+    "gauges": [
+     {
+      "id": "MEMT1",
+      "name": "River at MEMT1",
+      "lat": 35.123,
+      "lon": -90.0775,
+      "distance_mi": 2.4,
+      "stage": "no_flooding",
+      "observed_at": "2026-12-27T07:00:00Z",
+      "forecast": null,
+      "height_ft": 9.17,
+      "flood_stage_ft": 34.0,
+      "record_crests": [
+       {
+        "date": "1937-02-10",
+        "height_ft": 48.7
+       },
+       {
+        "date": "2011-05-10",
+        "height_ft": 48.03
+       }
+      ]
+     },
+     {
+      "id": "FARX1",
+      "name": "River at FARX1",
+      "lat": 35.4,
+      "lon": -90.0775,
+      "distance_mi": 17.4,
+      "stage": "no_flooding",
+      "observed_at": "2026-12-27T07:00:00Z",
+      "forecast": null,
+      "height_ft": 9.17
+     }
+    ]
+   }
+  },
+  "disasters": {
+   "label": "Past flood disasters",
+   "kind": "official",
+   "source": "OpenFEMA disaster declarations",
+   "url": "https://www.fema.gov/openfema",
+   "status": "ok",
+   "note": null,
+   "fetched_at": "2026-12-27T08:55:59.896348Z",
+   "data": {
+    "events": [
+     {
+      "date": "2025-04-02",
+      "title": "Severe storms and flooding",
+      "number": 3625
+     },
+     {
+      "date": "1973-05-11",
+      "title": "Severe storms & flooding",
+      "number": 382
+     }
+    ]
+   }
+  }
+ },
+ "exposure": {
+  "value": 75,
+  "band": "Very large",
+  "coverage": 1.0,
+  "confidence": "High",
+  "why_not": null,
+  "factors": [
+   {
+    "key": "fema_zone",
+    "label": "FEMA flood zone",
+    "because": "Zone AE: high risk zone",
+    "weight": 45,
+    "points": 38.2
+   },
+   {
+    "key": "low_ground",
+    "label": "Height next to its surroundings",
+    "because": "4 ft lower than the ground 1,000 ft around it",
+    "weight": 20,
+    "points": 14.0
+   },
+   {
+    "key": "soil",
+    "label": "How well the soil drains",
+    "because": "Soil group B/D (A drains fastest, D slowest)",
+    "weight": 15,
+    "points": 12.8
+   },
+   {
+    "key": "history",
+    "label": "Past flood disasters in the county",
+    "because": "1 federal disaster with flooding in 20 years",
+    "weight": 10,
+    "points": 1.2
+   },
+   {
+    "key": "paved",
+    "label": "Paved ground",
+    "because": "90% of the ground here is hard surface",
+    "weight": 10,
+    "points": 9.0
+   }
+  ],
+  "weights_version": "2026.12-1",
+  "weights_status": "Expert judgement. Not calibrated or validated against flood losses."
+ },
+ "zone_meaning": "High risk zone",
+ "flood_depth": {
+  "feet": 5.0,
+  "how": "FEMA's flood height of 230 ft minus the ground at 225 ft"
+ },
+ "estimates": [
+  {
+   "key": "flash",
+   "label": "Flash flooding from heavy rain",
+   "level": "Higher",
+   "basis": "Paved ground, soil drainage and height next to the surroundings"
+  },
+  {
+   "key": "basement",
+   "label": "Water getting into a basement",
+   "level": "Higher",
+   "basis": "Depth to the water table, soil drainage and height next to the surroundings"
+  },
+  {
+   "key": "sewer",
+   "label": "Sewer backing up",
+   "level": null,
+   "basis": "There is no national sewer dataset. This needs the city's own records."
+  }
+ ],
+ "summary": [
+  "Very large long-term exposure: 75 out of 100. The biggest reasons: Zone AE: high risk zone; 4 ft lower than the ground 1,000 ft around it.",
+  "This is a FEMA Special Flood Hazard Area: at least a 1% chance of flooding in any year. Lenders usually require flood insurance here.",
+  "In that flood, water could stand about 5 ft above the ground.",
+  "No National Weather Service flood alerts here right now."
+ ]
+}

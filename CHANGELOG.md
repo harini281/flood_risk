@@ -7,6 +7,12 @@ All notable changes to this project. The format follows
 ## [Unreleased]
 
 ### Added
+- New **Property check**: any US address, with its FEMA zone, an explainable 0 to 100 exposure score,
+  official alerts, river gauges, past floods, ground, soil and a 3D what-if on the real terrain.
+- New **Live monitor**: national flood alerts and measured river levels.
+- Every number is marked Official, Observed, Estimated, Forecast or Simulated, with its source.
+- Dark navy with cyan is now the default look. The light theme is in Settings.
+- What the brief asks for and what is still open: `docs/flood_intelligence.md`.
 - The map, place search, examples, units and safety lines are for the United States
   (`MAP_REGION=US`). 16 US rivers are placed automatically on a new installation.
 - Replays of two past US floods, built from the river model's record on the first visit.

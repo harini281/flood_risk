@@ -2,7 +2,7 @@
    Every colour in the dashboard, for both themes. Nothing else defines a colour, except
    print styles (always black on white) and the QR code (always white, so phones can read it).
 
-   "Civic light" is the default; "Calm navy" is the dark option in Settings. The chart, map
+   "Calm navy" is the default; "Civic light" is the light option in Settings. The chart, map
    and risk colours that JavaScript needs (SVG attributes cannot read CSS variables) are
    copied in theme.tsx and risk.ts, and theme.test.ts checks those copies match this file.
 
@@ -172,12 +172,12 @@
   --heading: #e8edf4;
   --muted: #8da2c0;
 
-  /* Light buttons with dark text instead of a bright accent. */
-  --accent: #e8edf4;
-  --accent-2: #c9d4e3;
+  /* Cyan buttons with dark text; electric blue for links. */
+  --accent: #46d3f0;
+  --accent-2: #7be1f6;
   --on-accent: #101826;
-  --link: #a9c3f5;
-  --telegram: #e8edf4;
+  --link: #7db8ff;
+  --telegram: #46d3f0;
   --field-line: #6a7fa0;
   --focus: #ffd166;
 

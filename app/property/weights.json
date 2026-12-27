@@ -1,0 +1,8 @@
+{
+  "version": "2026.12-1",
+  "status": "Expert judgement. Not calibrated or validated against flood losses.",
+  "weights": {"fema_zone": 45, "low_ground": 20, "soil": 15, "history": 10, "paved": 10},
+  "required": ["fema_zone"],
+  "minimum_coverage": 0.6,
+  "bands": [[0, "Small"], [25, "Medium"], [50, "Large"], [75, "Very large"]]
+}

@@ -1,4 +1,4 @@
-// Civic light (the default) and Calm navy (the dark option). Every colour lives in theme.css;
+// Calm navy (the default) and Civic light (the light option). Every colour lives in theme.css;
 // the few that JavaScript needs (chart and map SVG attributes cannot read CSS variables) are
 // copied here, and theme.test.ts checks each copy matches theme.css.
 import { useEffect, useState } from "react";
@@ -10,12 +10,12 @@ export const THEME_NAMES: Record<Scheme, string> = { light: "Civic light", dark:
 
 const STORAGE_KEY = "flood-theme";
 
-/** The saved choice, or Civic light: the app's default look. */
+/** The saved choice, or Calm navy: the app's default look. */
 export function savedScheme(): Scheme {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+    return localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
   } catch {
-    return "light";
+    return "dark";
   }
 }
 

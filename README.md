@@ -26,6 +26,9 @@ Then open these:
 - **Start:** http://localhost:5173. Press **Check my location** for the river near you,
   open the **Command Centre** (`#/command`) or the **3D Map Explorer** (`#/map3d`), or
   replay the May 2016 Kelani floods day by day (`#/replay`).
+- **Property check** (`#/property`): a US address, its FEMA zone, an explainable exposure score, official alerts,
+  river gauges, past floods and a 3D what-if. **Live monitor** (`#/monitor`): alerts and gauges now. What is done
+  and what is open against the client brief: [docs/flood_intelligence.md](docs/flood_intelligence.md).
 - **Sign up, then My trips:** plan a trip; each stop shows the forecast or, further
   ahead, the river's flood history for that month. Confirmation links are written to
   `docker compose logs api`.

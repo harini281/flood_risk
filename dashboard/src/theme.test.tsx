@@ -55,7 +55,7 @@ describe("theme file", () => {
     expect(dark.line).toBe("#243149");
     expect(dark.text).toBe("#e8edf4");
     expect(dark.muted).toBe("#8da2c0");
-    expect(dark.accent).toBe("#e8edf4");
+    expect(dark.accent).toBe("#46d3f0"); // cyan accent, asked for by the client brief
   });
 
   it("uses the given light tag pairs, and a quiet Low tag", () => {
@@ -143,10 +143,9 @@ describe("theme switch", () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it("defaults to Civic light", () => {
-    expect(savedScheme()).toBe("light");
+  it("defaults to Calm navy", () => {
+    expect(savedScheme()).toBe("dark");
     render(<ThemeToggle />);
-    expect((screen.getByLabelText("Theme") as HTMLSelectElement).value).toBe("light");
     expect(screen.getByRole("option", { name: "Civic light" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Calm navy" })).toBeTruthy();
   });

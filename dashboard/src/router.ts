@@ -6,6 +6,8 @@ export type Route =
   | { page: "command" }
   | { page: "map3d" }
   | { page: "replay" }
+  | { page: "monitor" }
+  | { page: "property"; lat?: number; lon?: number; name?: string }
   | { page: "transparency" }
   | { page: "home" }
   | { page: "welcome" }
@@ -46,6 +48,7 @@ export function parseRoute(hash: string): Route {
     "/command": { page: "command" },
     "/map3d": { page: "map3d" },
     "/replay": { page: "replay" },
+    "/monitor": { page: "monitor" },
     "/transparency": { page: "transparency" },
     "/welcome": { page: "welcome" },
     "/places": { page: "places" },
@@ -63,6 +66,12 @@ export function parseRoute(hash: string): Route {
   if (simple[path]) return simple[path];
   if (path === "/reset") return { page: "reset", token: params.get("token") ?? "" };
   if (path === "/verify") return { page: "verify", token: params.get("token") ?? "" };
+  if (path === "/property") {
+    const lat = num(params.get("lat"), -90, 90);
+    const lon = num(params.get("lon"), -180, 180);
+    const name = params.get("name")?.slice(0, 200) || undefined;
+    return lat === undefined || lon === undefined ? { page: "property" } : { page: "property", lat, lon, ...(name ? { name } : {}) };
+  }
   if (path === "/explore") {
     const lat = num(params.get("lat"), -90, 90);
     const lon = num(params.get("lon"), -180, 180);
@@ -98,6 +107,10 @@ export const href = {
   command: "#/command",
   map3d: "#/map3d",
   replay: "#/replay",
+  monitor: "#/monitor",
+  propertySearch: "#/property",
+  property: (lat: number, lon: number, name?: string) =>
+    `#/property?${new URLSearchParams({ lat: lat.toFixed(5), lon: lon.toFixed(5), ...(name ? { name } : {}) }).toString()}`,
   transparency: "#/transparency",
   welcome: "#/welcome",
   places: "#/places",

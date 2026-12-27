@@ -37,6 +37,8 @@ const TransparencyPage = lazy(() => import("./pages/TransparencyPage").then((m) 
 const ReportPage = lazy(() => import("./pages/ReportPage").then((m) => ({ default: m.ReportPage })));
 const DemoWarningsPage = lazy(() => import("./pages/DemoWarningsPage").then((m) => ({ default: m.DemoWarningsPage })));
 const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
+const PropertyPage = lazy(() => import("./pages/PropertyPage").then((m) => ({ default: m.PropertyPage })));
+const MonitorPage = lazy(() => import("./pages/MonitorPage").then((m) => ({ default: m.MonitorPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
 
 export default function App() {
@@ -51,9 +53,11 @@ export default function App() {
   );
 }
 
-/** The four places everyone can go, in this order, with the same names everywhere. */
+/** The places everyone can go, in this order, with the same names everywhere. */
 export const NAV: { label: Key; to: string; pages: Route["page"][] }[] = [
   { label: "nav.home", to: href.home, pages: ["home", "map", "command", "map3d", "location", "explore", "report"] },
+  { label: "nav.property", to: href.propertySearch, pages: ["property"] },
+  { label: "nav.monitor", to: href.monitor, pages: ["monitor"] },
   { label: "nav.alerts", to: href.places, pages: ["places", "telegram", "demo-warnings"] },
   { label: "nav.trips", to: href.trips, pages: ["trips", "trip", "trip-report", "shared-trip"] },
   { label: "nav.how", to: href.about, pages: ["about", "transparency", "replay"] },
@@ -202,6 +206,10 @@ function Page({ route }: { route: Route }) {
       return <Map3DPage />;
     case "replay":
       return <ReplayPage />;
+    case "property":
+      return <PropertyPage key={`${route.lat},${route.lon}`} route={route} />;
+    case "monitor":
+      return <MonitorPage />;
     case "transparency":
       return <TransparencyPage />;
     case "places":

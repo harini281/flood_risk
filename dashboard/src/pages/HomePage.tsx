@@ -46,6 +46,9 @@ export function HomePage() {
           </p>
         )}
         <PlaceSearch compact />
+        <p className="home-address">
+          Have an exact address? <a href={href.propertySearch}>Check a property</a>
+        </p>
       </FloodHero>
 
       {state.status === "loading" && <Skeleton what="the map" blocks={["map", "list"]} />}
