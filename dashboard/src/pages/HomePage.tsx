@@ -1,13 +1,15 @@
-// Home, for everyone: one sentence on how the rivers are doing, the map with every river
+// Home, for everyone: a 3D river that rises to the highest level forecast now, with one
+// sentence on how the rivers are doing, then the map with every river
 // coloured and labelled by level, a plain legend, and a short "What am I looking at?" box.
 // 3D is a toggle on the same map. Every name, level and number comes from the API.
 import { useMemo, useState } from "react";
 import { fetchLocations, type PublicLocation } from "../api";
+import { FloodHero } from "../components/FloodHero";
 import { LevelBadge } from "../components/LevelBadge";
 import { MapView } from "../components/MapView";
 import { Skeleton } from "../components/Panels";
 import { ErrorMessage } from "../components/States";
-import { isRiskLevel, LEVELS, MEANINGS, PLAIN, statusSentence, vsNormalFlood } from "../risk";
+import { isRiskLevel, LEVELS, MEANINGS, PLAIN, type RiskLevel, statusSentence, vsNormalFlood } from "../risk";
 import { href } from "../router";
 import { useAsync } from "../useAsync";
 import { toColumns } from "./CommandCentre";
@@ -22,6 +24,12 @@ export function byRisk(places: PublicLocation[]): PublicLocation[] {
   return [...places].sort((a, b) => rank(b) - rank(a) || (b.peak_pct_2y ?? 0) - (a.peak_pct_2y ?? 0));
 }
 
+/** The highest level any river with a recent forecast has now, or null without one. */
+export function highestNow(places: PublicLocation[]): RiskLevel | null {
+  const top = byRisk(places)[0];
+  return top && !top.stale && isRiskLevel(top.highest_level) ? top.highest_level : null;
+}
+
 export function HomePage() {
   const [state, reload] = useAsync(fetchLocations, []);
   const [selected, setSelected] = useState<number | null>(null);
@@ -32,14 +40,14 @@ export function HomePage() {
 
   return (
     <div className="page page-wide home">
-      <div className="page-head">
+      <FloodHero current={highestNow(places)} ready={state.status === "ready"}>
         <h1>River flood risk for the next 7 days</h1>
         {state.status === "ready" && (
           <p className="home-status" role="status">
             {statusSentence(places)}
           </p>
         )}
-      </div>
+      </FloodHero>
 
       <details className="help-box">
         <summary>What am I looking at?</summary>

@@ -2891,6 +2891,184 @@ small {
 }
 
 /* Home */
+/* The 3D river at the top of the home page, edge to edge. */
+html {
+  overflow-x: clip;
+}
+
+.flood-hero {
+  position: relative;
+  display: grid;
+  min-height: min(78vh, 46rem);
+  margin: -1rem calc(50% - 50vw) 1.5rem;
+  overflow: hidden;
+  background: linear-gradient(var(--hero-sky), var(--hero-ground));
+  color: var(--hero-text);
+}
+
+.flood-hero-canvas,
+.flood-hero-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.flood-hero-shade {
+  background: linear-gradient(90deg, var(--hero-shade), var(--hero-shade-mid) 34%, var(--hero-shade-end) 62%);
+}
+
+.flood-hero-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  width: 100%;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2.5rem) 1.5rem;
+}
+
+.flood-hero-words {
+  max-width: 34rem;
+}
+
+.flood-hero h1 {
+  margin: 0 0 0.75rem;
+  color: var(--hero-text);
+  font-size: clamp(2rem, 4.6vw, 3.4rem);
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.flood-hero .home-status {
+  color: var(--hero-text);
+}
+
+.flood-hero-panel {
+  max-width: 30rem;
+  padding: 1rem 1.1rem;
+  border-radius: 0.75rem;
+  background: var(--hero-panel);
+}
+
+.flood-hero-panel p {
+  margin: 0;
+}
+
+.flood-hero-story {
+  min-height: 6.6rem;
+}
+
+.flood-hero-now,
+.flood-hero-note {
+  color: var(--hero-soft);
+  font-size: 0.875rem;
+}
+
+.flood-hero-panel .flood-hero-title {
+  margin: 0.15rem 0 0.25rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.flood-hero-levels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+}
+
+.flood-hero-panel button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--hero-line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--hero-text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flood-hero-panel button:hover {
+  border-color: var(--hero-text);
+}
+
+.flood-hero-panel button:focus-visible {
+  outline: 3px solid var(--hero-text);
+  outline-offset: 2px;
+}
+
+.flood-hero-level[aria-pressed="true"].is-low {
+  background: var(--risk-low);
+}
+
+.flood-hero-level[aria-pressed="true"].is-elevated {
+  background: var(--risk-watch);
+  color: var(--hero-ink);
+}
+
+.flood-hero-level[aria-pressed="true"].is-high {
+  background: var(--risk-warning);
+  color: var(--hero-ink);
+}
+
+.flood-hero-level[aria-pressed="true"].is-severe {
+  background: var(--risk-severe);
+}
+
+.flood-hero-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.flood-hero-tools button {
+  padding-inline: 0.9rem;
+}
+
+/* On a phone the river gets its own space, with the panel under it. */
+@media (max-width: 700px) {
+  .flood-hero {
+    min-height: 0;
+    background: var(--hero-ground);
+  }
+
+  .flood-hero-canvas,
+  .flood-hero-shade {
+    height: 27rem;
+  }
+
+  .flood-hero-shade {
+    background: linear-gradient(var(--hero-shade), var(--hero-shade-end) 45%);
+  }
+
+  .flood-hero-body {
+    gap: 0;
+    padding: 1.25rem 0 0;
+  }
+
+  .flood-hero-words {
+    min-height: 25.75rem;
+    padding-inline: 1rem;
+  }
+
+  .flood-hero-panel {
+    max-width: none;
+    padding: 1rem;
+    border-radius: 0;
+  }
+
+  .flood-hero-levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .home-status {
   margin: 0.35rem 0 0;
   font-size: 1.15rem;

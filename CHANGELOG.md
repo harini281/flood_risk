@@ -7,6 +7,11 @@ All notable changes to this project. The format follows
 ## [Unreleased]
 
 ### Added
+- Home page opens with a 3D river valley that rises to the highest level forecast now: in its
+  channel at Low, to its banks at Elevated, over them at High and into the town at Severe, with
+  clouds and rain. People can try each level, play the rise, or pause it. It is labelled as an
+  illustration, not a map of real water. Slow devices and people who ask for less motion get a
+  still picture, and without WebGL the page still works.
 - US places name the National Weather Service (weather.gov) in Telegram messages, trips, place
   pages, the explorer and the situation report, and say our levels are not its watches or
   warnings. Country codes decide first; otherwise the real US outline (Natural Earth) does, and

@@ -117,6 +117,18 @@
   --donut-test: #7a889b;
   --donut-failed: #c2414b;
 
+  /* The 3D river at the top of the home page: a picture, so the same in both themes */
+  --hero-text: #ffffff;
+  --hero-soft: #dbe6f0;
+  --hero-shade: rgb(8 18 32 / 82%);
+  --hero-shade-mid: rgb(8 18 32 / 46%);
+  --hero-shade-end: rgb(8 18 32 / 0%);
+  --hero-panel: rgb(9 20 35 / 74%);
+  --hero-line: rgb(255 255 255 / 24%);
+  --hero-sky: #41688f;
+  --hero-ground: #1c3a3f;
+  --hero-ink: #1a1a1a;
+
   /* Small decorations */
   --trend-up-bg: #fff4c7;
   --trend-up-text: #5c4400;
@@ -257,6 +269,18 @@
   --globe-pin-focus: #ffd166;
   --globe-you-fill: #ffffff;
   --globe-you-line: #101826;
+
+  /* The 3D river at the top of the home page: a picture, so the same in both themes */
+  --hero-text: #ffffff;
+  --hero-soft: #dbe6f0;
+  --hero-shade: rgb(8 18 32 / 82%);
+  --hero-shade-mid: rgb(8 18 32 / 46%);
+  --hero-shade-end: rgb(8 18 32 / 0%);
+  --hero-panel: rgb(9 20 35 / 74%);
+  --hero-line: rgb(255 255 255 / 24%);
+  --hero-sky: #41688f;
+  --hero-ground: #1c3a3f;
+  --hero-ink: #1a1a1a;
 }
 
 /* Headings use the heading colour; only the risk tags are bright. */
