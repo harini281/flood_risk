@@ -1,14 +1,36 @@
-# Flood Alert System
+# Flood Intelligence
 
-Flood risk for the next 7 days at river points anywhere in the world, with a public
-risk map, a trip planner and Telegram alerts, piloted in Sri Lanka. It compares each
-river's 50-member GloFAS forecast with that river's own 2, 5 and 20 year flood levels,
-gives a level (Low, Elevated, High or Severe), and messages people when it rises.
+Flood risk for addresses and rivers in the United States. Type an address to see its FEMA
+flood zone, an explained exposure score, past floods and a 3D what-if. Watch official alerts
+and river gauges across the country, and get a Telegram message when a river near you is
+forecast to rise.
 
-**This system does not replace official warnings.** Always follow official warnings
-from your national disaster authority; in Sri Lanka, the Disaster Management Centre (DMC).
+The 7 day forecast compares each river's 50 GloFAS forecasts with that river's own 2, 5 and
+20 year flood levels, and gives one of four levels: Low, Elevated, High or Severe.
 
-![The Command Centre: live counts by level, a 3D map of rivers as columns, high risk places, alert activity and the selected river's forecast](docs/screenshots/command-centre.png)
+**This system does not replace official warnings.** Always follow the National Weather
+Service (weather.gov) and your local emergency officials.
+
+![Property check: the exposure score, FEMA zone, what is happening now and the next 7 days](docs/screenshots/us-property.png)
+
+*Screenshots in this README show sample data, not real conditions.*
+
+## What it does
+
+| Page | What you get |
+|---|---|
+| **Home** (`#/`) | A 3D river that rises to the highest level forecast now, a US map and the rivers we watch |
+| **Property check** (`#/property`) | FEMA zone, exposure score out of 100 with its reasons, alerts, gauges, past floods and a 3D what-if |
+| **Live monitor** (`#/monitor`) | National Weather Service flood alerts, and rivers near or above flood stage |
+| **My alerts** (`#/places`) | Saved places and Telegram alerts. The trip planner opens from here |
+| **How it works** (`#/about`) | How the levels are made, in plain words. Opens from the footer |
+
+| Home | 3D what-if | Live monitor |
+|---|---|---|
+| ![Home page with the 3D river](docs/screenshots/us-home.png) | ![3D what-if: water raised on a ground model](docs/screenshots/us-whatif.png) | ![Live monitor: alerts and river levels](docs/screenshots/us-monitor.png) |
+
+Of the 17 modules in the client brief, 9 are done, 6 are partly done, 1 is not started and 1 is
+not possible with national data. The full list: [docs/flood_intelligence.md](docs/flood_intelligence.md).
 
 ## Try it
 
@@ -21,22 +43,19 @@ cp .env.example .env     # set ADMIN_TOKEN; add TELEGRAM_BOT_TOKEN for alerts
 docker compose up -d --build
 ```
 
-Then open these:
+Open http://localhost:5173. The 16 US rivers appear by themselves in about 10 minutes. Then:
 
-- **Start:** http://localhost:5173. Press **Check my location** for the river near you,
-  open the **Command Centre** (`#/command`) or the **3D Map Explorer** (`#/map3d`), or
-  replay the May 2016 Kelani floods day by day (`#/replay`).
-- **Property check** (`#/property`): a US address, its FEMA zone, an explainable exposure score, official alerts,
-  river gauges, past floods and a 3D what-if. **Live monitor** (`#/monitor`): alerts and gauges now. What is done
-  and what is open against the client brief: [docs/flood_intelligence.md](docs/flood_intelligence.md).
-- **Sign up, then My trips:** plan a trip; each stop shows the forecast or, further
-  ahead, the river's flood history for that month. Confirmation links are written to
-  `docker compose logs api`.
-- **Admin:** enter `ADMIN_TOKEN` to see counts, recent checks and a "Run the alert check now" button.
+- **Check a property:** type a US address with its city and state.
+- **Replay a past flood** (`#/replay`): the Mississippi at Memphis or the Susquehanna at
+  Wilkes-Barre, both in 2011.
+- **Sign up, then plan a trip:** each stop shows the forecast or, further ahead, the river's
+  flood history for that month. Confirmation links are written to `docker compose logs api`.
+- **Admin** (`#/admin`): enter `ADMIN_TOKEN` to see counts, recent checks and a "Run the alert
+  check now" button.
 - **Telegram:** with your bot token set, press "Get Telegram alerts" on a place, or
   send `/start` to the bot.
 
-[docs/demo_script.md](docs/demo_script.md) is a 2 minute walk-through, and
+[docs/demo_script.md](docs/demo_script.md) is a short walk-through, and
 [CHANGELOG.md](CHANGELOG.md) lists what each version added.
 
 ## Architecture
@@ -47,8 +66,10 @@ Then open these:
                               └── /api/*  API (FastAPI) ──── PostgreSQL + PostGIS
                                            │  scheduler: alert check every 6 h
  Telegram <── bot worker (one copy) ──────┤  (risk snapshots, alerts, trip alerts)
-                                           └── Open-Meteo: GloFAS flood forecasts,
-                                               reanalysis, rainfall, place search
+                                           ├── Open-Meteo: GloFAS flood forecasts,
+                                           │   reanalysis, rainfall, place search
+                                           └── FEMA, USGS, NOAA, USDA, Census: property
+                                               check and live monitor
  backup: nightly pg_dump, 7 days kept
 ```
 
@@ -66,7 +87,14 @@ Then open these:
 
 ## How it works
 
-**Data.** River discharge comes from the free Open-Meteo Flood API, which serves the
+**Property score.** The exposure score, 0 to 100, adds five factors: the FEMA flood zone (45 points),
+height next to the surrounding ground (20), soil drainage (15), past federal flood disasters in
+the county (10) and paved ground (10). Unknown factors are left out and lower the confidence, and
+without a known FEMA zone there is no score. The weights are expert judgement and have not been
+tested against real flood losses, so the score is a ranking, never a chance of flooding. Every
+number is marked Official, Observed, Estimated, Forecast or Simulated, with its source.
+
+**River forecast data.** River discharge comes from the free Open-Meteo Flood API, which serves the
 GloFAS river model on a grid of about 5 km. Each place is matched to a river grid
 cell; because the nearest cell can be a side stream, the API lists nearby cells by
 flow so the right river can be chosen and confirmed.
@@ -95,75 +123,30 @@ alert only when the level rises above the last one they were sent, and an all cl
 when it drops back to Low. Each check also saves a risk snapshot of every confirmed place
 (its 7 days and flood levels), which is all the public dashboard reads, so page views never
 call the forecast API. Every message tells people to follow official warnings,
-and names the official service where we know it: the National Weather Service in the US,
-and the DMC in Sri Lanka. US messages also say they are not a National Weather Service
-watch or warning. For the same reason the levels are called Elevated and High, not Watch
-and Warning, which are its official terms. Messages are in English for now; Tamil and
-Sinhala wait for a native speaker's check.
+and names the National Weather Service. Messages also say they are not a National Weather
+Service watch or warning. For the same reason the levels are called Elevated and High, not Watch
+and Warning, which are its official terms. Messages are in English.
 
 ## Results
 
 Every number below comes from the replays and evaluations in `ml/`. None is typed in by hand.
 
-### Backtest: would it have flagged the May 2017 floods?
+### How the rule did on real US rivers
 
-No. We replayed 10 May to 10 June 2017 on four river points hit by the floods of
-25 and 26 May (the Kalu Ganga at Ratnapura and near Kalutara, the Gin Ganga and the
-Nilwala Ganga). None ever rose above Low: the river model's discharge barely moved
-during the floods and peaked only on 3 June, at 30 to 47% of the 2 year flood level,
-even on the larger Kalu Ganga near Kalutara. The gridded rainfall did not show the
-downpour either, about 9 to 31 mm a day on 25 and 26 May, so the coarse river model
-and rain grid both smooth out short, intense rain on these small, steep rivers.
+We tested the current rule against daily readings from 28 USGS gauges in 22 states, for 2018 to
+2022. It caught 56% of flood days, and 54% of the days it flagged were not flood days. For floods
+up to 3 days ahead it caught 39%, with 53% false flags.
 
-The discharge-only baseline therefore would not have warned of May 2017. Adding rainfall
-features was the planned fix (Layer 2, below); this backtest shows they would need
-rainfall finer than this grid to see a storm like this one.
-
-**Limits.** Open-Meteo has no archived forecasts for 2017, so the backtest uses the
-reanalysis (the model's estimate of what happened) instead of the forecasts the system
-would have had. It tests our flood levels, not how many days ahead a warning would
-have come. The flood levels were fitted on years that include 2017. In this river
-model, these rivers run highest in November and December rather than in the May to
-June monsoon, another sign the model misses south-west monsoon rain here.
-
-![Discharge against the flood levels, with rainfall, May to June 2017](docs/backtest_may2017.png)
-
-### Other backtests: what they show
-
-We also replayed four other events, listed in
-[ml/backtest/events.json](ml/backtest/events.json), with the same rules:
-
-| Event | Peak as % of 2 year level | Highest level | First flagged |
-|---|---|---|---|
-| Kelani Ganga at Hanwella, May 2016 (both candidate cells) | 216% and 211% | Severe | 15 May |
-| Rhine at Cologne, January 2003 | 121% | Elevated | 3 January |
-| Rhine at Cologne, January 2011 | 172% | Severe | 8 January |
-| Rhine at Cologne, January 2018 | 137% | High | 5 January |
-| Rhine at Cologne, November 2011 low flow (control) | 15% | Low | never |
-| May 2017, four Sri Lankan points | 30 to 47% | Low | never |
-
-So the baseline does not miss floods everywhere. When the river model's discharge
-rises, the rules flag it: the Kelani in May 2016 went straight to Severe a day after
-the floods began, the three Rhine high waters were flagged within one to two days of
-the approximate dates we listed, and the dry-month control stayed Low. The May 2017
-miss comes from the river model itself, whose discharge on the flood days was only 1.0
-to 1.1 times its median over the replayed weeks. River size does not explain it: the Kalu
-Ganga near Kalutara, which missed, has a higher 2 year level (629 m³/s) than the
-Kelani at Hanwella (475 m³/s), which was caught. With only two Sri Lankan events we
-cannot yet say which storms or basins the model misses; the Week 2 comparison with
-real gauge readings is the next check.
-
-Every flood date in the events file is approximate, and every result here is from the
-reanalysis, so none of them measures how many days ahead a forecast would have warned.
-
-Full tables and one chart per event: [docs/results.md](docs/results.md).
+These tests use the river model's record of the past, not the forecasts issued then, so they do
+not measure how many days ahead a warning would have come. Older tests on rivers outside the US
+include floods the model caught and one it missed completely, when short, intense rain fell on
+small, steep rivers: [docs/results.md](docs/results.md).
 
 ### Layer 2: does machine learning on gauge data do better?
 
 Can a machine learning model trained on real gauge observations detect floods better than
-the current rule (GloFAS discharge above its own 2 year level)? Sri Lankan daily gauge
-data is not openly available, so this was tested on 28 USGS gauges in 22 US states,
-training on 1997-2014 and testing on 2018-2022.
+the current rule (GloFAS discharge above its own 2 year level)? This was tested on the same
+28 USGS gauges, training on 1997-2014 and testing on 2018-2022.
 
 **Not on these data.** The model's CSI was within 0.02 of the rule's in all four tests:
 detection and 3 day lead, on the trained gauges and on 5 gauges it never saw (for example
@@ -181,21 +164,19 @@ Notes on why some gauges did better than others, as hypotheses: [docs/layer2_not
 ## Limits
 
 - **The river model is coarse.** GloFAS cells are about 5 km. They can miss short,
-  intense storms on small, steep rivers, as in May 2017, and the nearest cell can be a
+  intense storms on small, steep rivers, and the nearest cell can be a
   side stream. The app warns about side streams and lets you choose the river, but it
   cannot know which river affects a place.
 - **No forecast lead time has been measured.** Open-Meteo has no archived forecasts for
   past floods, so every backtest replays the reanalysis.
-- **Few real floods tested.** Two Sri Lankan events and three Rhine high waters; one
-  dry month as a control.
-- **Layer 2 is not used for alerts.** On 28 US gauges it did no better than the simple
-  rule, and it has not been tested on Sri Lankan gauges, whose daily data is not open.
-- **The Hanwella gauge comparison is still open.** Which Kelani cell best matches the
-  official Hanwella gauge needs daily gauge readings, which are not public. Hanwella was
-  removed from the live map; its backtests are kept.
-- **Translations and checklist are drafts.** Tamil and Sinhala messages wait for a
-  native speaker, and the trip "what to prepare" checklist waits for review by someone
-  with disaster-management knowledge.
+- **Two sources still need a live check.** FEMA's map server and the USDA soil service could not
+  be reached while the property check was built. The code follows their published formats.
+- **The property score is not validated.** Its weights have not been tested against real losses.
+- **The 3D what-if is a picture.** The water is flat and ignores levees, drains and walls.
+- **The nearest gauge may be on a different river** from the one that would flood a property.
+- **Layer 2 is not used for alerts.** On 28 US gauges it did no better than the simple rule.
+- **The trip checklist is a draft.** It waits for review by someone with disaster-management
+  knowledge.
 - **Not yet tested from a real phone.** The bot's commands, the sign-up link, Telegram
   account linking and trip alerts are only covered by automated tests so far. A TEST
   message has been delivered to a real chat.
@@ -233,22 +214,19 @@ docker compose exec api python -m ml.pipeline.backtest --out /tmp/backtest
 docker compose cp api:/tmp/backtest/. docs/
 ```
 
-To check which river cell matches a real gauge best (for Hanwella, the Week 2 check),
-save the gauge's daily readings as a CSV with a `date` column (YYYY-MM-DD) and one
-reading column, then run:
+To check which river cell matches a real gauge best, save the gauge's daily readings as a CSV
+with a `date` column (YYYY-MM-DD) and one reading column, then run:
 
 ```bash
-docker compose cp hanwella_gauge.csv api:/tmp/hanwella_gauge.csv
-docker compose exec api python -m ml.pipeline.gauge_compare /tmp/hanwella_gauge.csv --flood-level <gauge flood level> --out /tmp/gauge
+docker compose cp gauge.csv api:/tmp/gauge.csv
+docker compose exec api python -m ml.pipeline.gauge_compare /tmp/gauge.csv --cell LAT,LON --flood-level <gauge flood level> --out /tmp/gauge
 docker compose cp api:/tmp/gauge/. docs/
 ```
 
-It compares the three Hanwella candidate cells by default (`--cell LAT,LON` to choose
-others). Gauges give water level and the model gives discharge, so it scores whether
-each cell rises, falls and peaks with the gauge, and, with `--flood-level`, whether
-the cell is above its own 2 year level on the gauge's flood days. Neighbouring cells
-rise and fall almost identically, so the readings need to cover several floods
-before the cells can be told apart.
+Give `--cell` for each river cell to compare. Gauges give water level and the model gives
+discharge, so it scores whether each cell rises, falls and peaks with the gauge, and, with
+`--flood-level`, whether the cell is above its own 2 year level on the gauge's flood days.
+The readings need to cover several floods before neighbouring cells can be told apart.
 
 ## Database migrations
 
@@ -316,7 +294,7 @@ It returns whether the scheduler is on, the time of the next scheduled check
 The dashboard in `dashboard/` is built with React, Vite and TypeScript, Leaflet and
 Recharts, plus MapLibre GL and deck.gl for the 3D map. Its public pages:
 
-- **Map:** every confirmed place on a world map, with a pin that shows its highest risk
+- **Map:** every confirmed place on the map, with a pin that shows its highest risk
   level in the next 7 days as a shape and a word, and the 5 km river cell it follows as a
   square. Selecting a place zooms in and shows its nearby cells faintly, so you can see
   which river is followed. Beside the map, each place has a 7 day risk strip: one square
@@ -344,10 +322,6 @@ dashboard opens in a dark theme, with a Light / Dark switch in the header. On a 
 sideways rather than squashing 37 days into the screen. If a place's latest check is more than 12 hours old, its page says the data may
 be stale. Every page works on a phone and has loading and error states.
 
-| Map | Explore (your location) | About |
-|---|---|---|
-| ![Map](docs/screenshots/map.png) | ![Your location](docs/screenshots/my-location.png) | ![About](docs/screenshots/about.png) |
-
 **Signing up.** The button opens `https://t.me/nexor_flood_alert_bot?start=sub_<place id>`.
 Telegram then sends the bot `/start sub_<id>`, and the bot subscribes that chat to that
 place in English and confirms. Unknown or unconfirmed ids are refused, an existing
@@ -358,7 +332,7 @@ region and country, from Open-Meteo's geocoding), to open the explorer for that 
 the same summary cards, hydrograph and 48 hour rain chart, a small map of the followed
 5 km cell and its 8 neighbours, and the small-stream and larger-river warnings with a
 one-click switch to the larger river. Every explored point has a shareable link, such as
-`/#/explore?lat=6.9100&lon=80.0800&name=Kaduwela` (add `rlat` and `rlon` to pick a cell).
+`/#/explore?lat=35.1500&lon=-90.0700&name=Memphis` (add `rlat` and `rlon` to pick a cell).
 Results are worked out on demand by `GET /public/explore?lat=&lon=[&river_lat=&river_lon=]`
 and `GET /public/places/search?q=`, never saved as locations, and cached per river cell
 for 3 hours, so many visitors cause one set of Open-Meteo calls. Each visitor may explore
@@ -432,12 +406,10 @@ add it there and restart the API.
 
 ## Command Centre, 3D map, replay and Model Transparency
 
-The app has a dark command-centre layout: a sidebar (Command Centre, 3D Map Explorer,
-Forecasts, Alerts, Trips, Historical Replay, Model Transparency, Settings, Help; a menu on
-phones) and a top bar with the real time of the last update and how the latest alert
-check went. Headings use Montserrat and text uses Inter, both served from the app itself.
+The app opens on a dark navy theme. The header has four places (Home, Property check, Live
+monitor and My alerts; a menu on phones) and the time of the last update. The pages below open
+from links or by their address. Headings use Montserrat and text uses Inter, both served from the app itself.
 The risk colours are the same colour-blind safe set, always with a word and a symbol.
-Signed-in users land on the Command Centre; visitors still see the landing page first.
 
 - **Command Centre** (`#/command`): cards with the number of monitored rivers and the
   count and share at each level; the 3D map; a list of rivers at Elevated or above; a donut
@@ -460,10 +432,6 @@ Signed-in users land on the Command Centre; visitors still see the landing page 
 - **Model Transparency** (`#/transparency`): how a level is made, how the rule did on 28 US
   gauges, the Layer 2 table (the model did not beat the rule), the data sources and the
   limits. A test checks that every number on the page appears in the docs.
-
-| Command Centre | 3D Map Explorer | Replay | Model Transparency |
-|---|---|---|---|
-| ![Command Centre](docs/screenshots/command-centre.png) | ![3D Map Explorer](docs/screenshots/map3d.png) | ![Replay of May 2016](docs/screenshots/replay.png) | ![Model Transparency](docs/screenshots/transparency.png) |
 
 The rest of the plan, and what is left for later, is in
 [docs/roadmap_v2.md](docs/roadmap_v2.md).
@@ -498,12 +466,7 @@ address). `/start` welcomes you with **Check a place**, **My places** and **Help
 buttons. The BotFather steps only the bot owner can do are in
 [docs/telegram_bot_setup.md](docs/telegram_bot_setup.md).
 
-**Public map.** It shows only the US showcase rivers. The Hanwella and Cologne pilot places
-were removed from the live data; their backtests and results above are unchanged.
-
-| Landing | Your location | Sample warnings | Telegram alerts |
-|---|---|---|---|
-| ![Landing page](docs/screenshots/landing.png) | ![The explorer for your location](docs/screenshots/my-location.png) | ![Warning banner and status cards with sample data](docs/screenshots/warnings-sample.png) | ![Telegram alerts page with a QR code](docs/screenshots/telegram.png) |
+**Public map.** It shows only the US showcase rivers.
 
 ## Branding, languages, situation reports and accessibility
 
@@ -513,7 +476,7 @@ were removed from the live data; their backtests and results above are unchanged
 BRAND_NAME=Flood Intelligence        # organisation name
 BRAND_LOGO_URL=                      # an https:// URL, or a path such as /brand/logo.svg
 BRAND_PRIMARY_COLOUR=#1f8fb3         # #RRGGBB; colours the brand mark and report header
-BRAND_CONTACT=                       # e.g. "Duty desk: +94 11 000 0000"
+BRAND_CONTACT=                       # e.g. "Duty desk: 555-0100"
 ```
 
 The API serves it at `GET /public/brand`, and the dashboard header, footer, browser tab,
@@ -522,12 +485,9 @@ account emails all read it from there. Restart the API after changing it; the da
 not need rebuilding. Nothing else names the organisation. Unsafe values are dropped: only
 `https://` or same-site logo paths, and only `#RRGGBB` colours.
 
-**Languages.** A switcher in the header offers English, Sinhala and Tamil for the main
-interface text (navigation, header, status line, footer, Command Centre). The text lives in
-`dashboard/src/locales/`. Sinhala and Tamil are drafts marked `"reviewed": false`, so until a
-native speaker checks them and sets `reviewed` to `true`, the interface stays in English with a
-small "translation under review" note. Nothing is machine-translated at runtime, and level
-words (Low, Elevated, High, Severe) and warning text are never in the translation files.
+**Language.** The app and its messages are in English. The text lives in `dashboard/src/locales/`,
+so other languages can be added. A language shows only after a native speaker has checked it and
+its file says `"reviewed": true`.
 
 **Situation report.** "Download situation report (PDF)" on the Command Centre and on each
 place page opens a print-ready report (`#/report`, or `#/report/<id>` for one river) and the
@@ -538,10 +498,6 @@ Printing any page uses a white, paper-friendly layout without the app's frame.
 
 **Trust details.** Each Command Centre panel ends with its source and data time, and terms
 such as "2 year flood level" are explained in one line where they first appear.
-
-| Command Centre, light theme | Situation report |
-|---|---|
-| ![Command Centre in the light theme, with sources under each panel](docs/screenshots/command-centre-light.png) | ![Situation report for one river: brand, times, hydrograph, daily table, counts, top risks, sources](docs/screenshots/report.png) |
 
 **Accessibility (WCAG 2.1 AA).**
 - `npm test` runs axe-core on every page with sample data (names, labels, roles, headings,
@@ -556,10 +512,6 @@ such as "2 year flood level" are explained in one line where they first appear.
 
 Signed-in users can plan a trip and see the flood risk along it. Anyone can still use the
 map and place pages without an account.
-
-| Sign in | Trip page |
-|---|---|
-| ![Sign in page](docs/screenshots/signin.png) | ![A sample trip: Colombo, Ratnapura and Galle this week, Kandy next month](docs/screenshots/trip.png) |
 
 **Accounts.**
 - **Signing up and in:** you sign up and sign in with an email address and a password of at least 10 characters.
@@ -586,7 +538,7 @@ over an account with a Telegram account that was not linked to it.
 - **Later stops:** no risk level. They show how many past years (1997–2022 reanalysis) that month's river flow passed its 2-year level, labelled "History, not a forecast. Check again within 7 days of your trip."
 - **Trip summary:** the highest level across all stops and days, with its stop and day.
 - **What to prepare:** a fixed checklist for that level, from `app/alerts/prepare.json`. Nothing is written by AI at runtime. *The checklist is a draft and has not been reviewed by someone with disaster-management knowledge yet; set `reviewed_by` and `reviewed_on` in that file once it has.*
-- **Official warnings:** every trip page shows the official-warnings line, and names the Disaster Management Centre (DMC) for stops in Sri Lanka.
+- **Official warnings:** every trip page shows the official-warnings line and names the National Weather Service.
 - **Caching:** answers from Open-Meteo are cached in the `api_cache` table, so many users do not cause many calls. Place searches are kept for 30 days, river cells for 7 days, forecast risk and rain for 3 hours per river cell, and monthly history for a year.
 
 **Trip alerts.** A trip's owner can turn on "Alert me on Telegram if risk rises for my
