@@ -4,6 +4,20 @@ All notable changes to this project. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- US places name the National Weather Service (weather.gov) in Telegram messages, trips, place
+  pages, the explorer and the situation report, and say our levels are not its watches or
+  warnings. Country codes decide first; otherwise the real US outline (Natural Earth) does, and
+  within 5 km of the land border the general line is used.
+- Eight more US rivers for the public map, each at a USGS gauge whose GloFAS cell was checked in
+  Layer 2. Run `python -m app.showcase` to place them.
+
+### Fixed
+- One overview test was skipped on every run (missing asyncio marker) and its
+  test data was incomplete; it now runs and passes.
+
 ## [1.1.0] - 2026-12-23
 
 Client-grade polish for a company or government client. No features, data or honesty

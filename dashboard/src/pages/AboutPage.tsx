@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { backtestSummary, dataSources, layer2Summary } from "../aboutContent";
 import { LevelBadge } from "../components/LevelBadge";
 import { Legend } from "../Legend";
-import { COLOURS, OFFICIAL_WARNINGS, SYMBOLS } from "../risk";
+import { COLOURS, DMC_LINE, NWS_LINE, OFFICIAL_WARNINGS, SYMBOLS } from "../risk";
 import { href } from "../router";
 
 const REPO = "https://github.com/harini281/flood_risk/blob/main";
@@ -130,8 +130,7 @@ export function AboutPage() {
       </header>
 
       <div className="notice notice-important" role="note">
-        <strong>This is not an official warning service.</strong> {OFFICIAL_WARNINGS}. In Sri Lanka that is the
-        Disaster Management Centre (DMC).
+        <strong>This is not an official warning service.</strong> {OFFICIAL_WARNINGS}. {NWS_LINE} {DMC_LINE}
       </div>
 
       <section aria-labelledby="steps-heading">
@@ -216,7 +215,7 @@ export function AboutPage() {
             <p>It shows the risk for a river, not how deep water would be at your house. It has no water depth.</p>
           </Card>
           <Card title="Not an official warning">
-            <p>{OFFICIAL_WARNINGS}. In Sri Lanka, follow the Disaster Management Centre (DMC).</p>
+            <p>{OFFICIAL_WARNINGS}. Our Watch and Warning levels are not National Weather Service watches or warnings.</p>
           </Card>
         </div>
       </section>

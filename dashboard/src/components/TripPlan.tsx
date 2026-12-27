@@ -345,7 +345,7 @@ export function OfficialLine({ view }: { view: PlanView }) {
   return (
     <div className="notice notice-important official">
       <strong>{view.official_line}</strong>
-      {view.dmc_line && <> {view.dmc_line}</>} This is not an official warning. These are model forecasts and estimates.
+      {view.authority_line && <> {view.authority_line}</>} This is not an official warning. These are model forecasts and estimates.
     </div>
   );
 }

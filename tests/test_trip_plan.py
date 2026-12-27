@@ -603,7 +603,7 @@ async def test_plan_trip_is_created_and_its_plan_has_no_account_details(client, 
     plan = (await client.get(f"/trips/{trip['id']}/plan")).json()
     assert plan["plan"]["route"]["label"] == "Approximate route. Rivers on your actual road may differ."
     assert plan["checklist"]["label"] == "Draft, waiting for expert review"
-    assert "Disaster Management Centre" in plan["dmc_line"]
+    assert "Disaster Management Centre" in plan["authority_line"]
 
 
 @pytest.mark.asyncio

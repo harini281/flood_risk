@@ -118,7 +118,7 @@ const ROUTES: Record<string, unknown> = {
       sections: [{ title: "For everyone", items: ["Check official warnings before you leave."] }],
     },
     official_line: "Follow official warnings from your national disaster authority",
-    dmc_line: "In Sri Lanka, that is the Disaster Management Centre (DMC).",
+    authority_line: "In Sri Lanka, that is the Disaster Management Centre (DMC).",
     generated_at: new Date().toISOString(),
     sources: ["GloFAS river forecasts via the Open-Meteo Flood API"],
     shared: true,

@@ -15,7 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.sessions import Current, require_user
 from app.alerts import prepare, trip_checklist
-from app.alerts.templates import OFFICIAL_WARNINGS, SRI_LANKA, country_hint_for
+from app.alerts.authorities import authority_line, country_hint_for
+from app.alerts.templates import OFFICIAL_WARNINGS
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import get_session
 from app.db_models import Trip, TripStop, utcnow
@@ -42,7 +43,6 @@ MAX_TRIPS_PER_USER = 20
 MAX_STOPS_PER_TRIP = 10
 MAX_STOP_DAYS = 60
 MAX_DAYS_AHEAD = 366
-DMC_LINE = "In Sri Lanka, follow the Disaster Management Centre (DMC)."
 
 MAX_PLAN_STOPS = 5  # From, To and up to 3 stops in between
 MAX_TRIP_DAYS = 31
@@ -185,10 +185,8 @@ async def _stops(db: AsyncSession, trip_id: int) -> list[TripStop]:
     return list(rows.scalars())
 
 
-def _is_lk(stop: TripStop) -> bool:
-    if stop.country_code:
-        return stop.country_code.upper() == SRI_LANKA
-    return country_hint_for(stop.lat, stop.lon) == SRI_LANKA
+def _authority_line(stops: list[TripStop]) -> str | None:
+    return authority_line([country_hint_for(s.lat, s.lon, s.country_code) for s in stops])
 
 
 def stop_out(stop: TripStop) -> dict[str, Any]:
@@ -401,7 +399,7 @@ async def stop_outlook(db: AsyncSession, stop: TripStop, today: date) -> dict[st
     out = stop_out(stop)
     mode = stop_mode(stop.arrive, stop.leave, today)
     out["mode"] = mode
-    out["official_line"] = OFFICIAL_WARNINGS + "." + (" " + DMC_LINE if _is_lk(stop) else "")
+    out["official_line"] = " ".join(filter(None, [OFFICIAL_WARNINGS + ".", _authority_line([stop])]))
     try:
         if mode == "forecast":
             # One after the other: both use the same database session.
@@ -442,7 +440,7 @@ async def trip_outlook(trip_id: int, current: Current = Depends(require_user), d
         "summary": summary,
         "prepare": {"level": level, "items": prepare.checklist(level) if level else [], **prepare.review_status()},
         "official_line": OFFICIAL_WARNINGS + ".",
-        "dmc_line": DMC_LINE if any(_is_lk(s) for s in stops) else None,
+        "authority_line": _authority_line(stops),
         "telegram_linked": current.user.telegram_chat_id is not None,
     }
 
@@ -515,7 +513,7 @@ async def plan_view(db: AsyncSession, trip: Trip, stops: list[TripStop]) -> dict
         "plan": plan,
         "checklist": trip_checklist.build(worst["level"] if worst else None, trip.travel_mode, trip.travelers),
         "official_line": OFFICIAL_WARNINGS + ".",
-        "dmc_line": DMC_LINE if any(_is_lk(s) for s in stops) else None,
+        "authority_line": _authority_line(stops),
         "generated_at": utcnow().isoformat(),
         "sources": ["GloFAS river model (Copernicus), via the Open-Meteo Flood API", "Open-Meteo place search", "OpenStreetMap map tiles"],
     }

@@ -232,12 +232,12 @@ async def test_outlook_forecast_history_summary_and_official_lines(client, ana, 
     assert out["stops"][0]["days"][0]["rain_mm"] == 3.2
     assert out["prepare"]["level"] == "Warning" and out["prepare"]["items"]
     assert out["official_line"].startswith("Follow official warnings from your national disaster authority")
-    assert "Disaster Management Centre (DMC)" in out["dmc_line"]
+    assert "Disaster Management Centre (DMC)" in out["authority_line"]
     assert all("DMC" in s["official_line"] for s in out["stops"])
 
 
 @pytest.mark.asyncio
-async def test_no_dmc_line_outside_sri_lanka(client, ana, monkeypatch):
+async def test_no_authority_line_outside_sri_lanka(client, ana, monkeypatch):
     async def fake_history(db, lat, lon):
         return {"monthly_max": {}, "level_2y": 100.0}
 
@@ -246,7 +246,7 @@ async def test_no_dmc_line_outside_sri_lanka(client, ana, monkeypatch):
     stop = {**_stop("Cologne", 30, 2), "country": "Germany", "country_code": "DE", "lat": 50.94, "lon": 6.96}
     await client.post(f"/trips/{trip['id']}/stops", json=stop, headers=ana)
     out = (await client.get(f"/trips/{trip['id']}/outlook")).json()
-    assert out["dmc_line"] is None and "DMC" not in out["stops"][0]["official_line"]
+    assert out["authority_line"] is None and "DMC" not in out["stops"][0]["official_line"]
     assert "national disaster authority" in out["stops"][0]["official_line"]
 
 

@@ -10,6 +10,7 @@ import logging
 from functools import lru_cache
 from pathlib import Path
 
+from app.alerts.authorities import SRI_LANKA, UNITED_STATES, country_hint_for  # noqa: F401 (re-exported)
 from app.branding import sign_off
 from app.risk.levels import SEVERE, WARNING, WATCH
 
@@ -22,7 +23,6 @@ OFFICIAL_WARNINGS = "Follow official warnings from your national disaster author
 STOP_LINE = "Send /stop to stop these alerts."
 TEST_PREFIX = "TEST, not a real warning"
 
-SRI_LANKA = "LK"
 ALERT_LEVELS = (WATCH, WARNING, SEVERE)
 # The same shapes as the dashboard, so a level never depends on colour alone.
 LEVEL_SYMBOLS = {WATCH: "\u25b2", WARNING: "\u25c6", SEVERE: "\u25a0"}
@@ -54,13 +54,11 @@ def _t(language: str, key: str, **values) -> str:
     return translations()[language]["strings"][key].format(**values)
 
 
-def country_hint_for(lat: float, lon: float) -> str | None:
-    """Rough country check, used only to name the right disaster authority."""
-    return SRI_LANKA if 5.8 <= lat <= 9.9 and 79.5 <= lon <= 82.0 else None
+_OFFICIAL_KEYS = {SRI_LANKA: "official_lk", UNITED_STATES: "official_us"}
 
 
 def _official_line(language: str, country_hint: str | None) -> str:
-    return _t(language, "official_lk" if country_hint == SRI_LANKA else "official")
+    return _t(language, _OFFICIAL_KEYS.get(country_hint, "official"))
 
 
 def _one_line(name: str) -> str:

@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.alerts.authorities import authority_line, country_hint_for
 from app.branding import brand_dict
 from app.db import get_session
 from app.db_models import AlertSent, JobRun, Location, PlaceAlertSent, RiskSnapshot, TripAlertSent, utcnow
@@ -123,6 +124,7 @@ class PublicLocationDetail(PublicLocation):
     days: list[ForecastDay]
     series: Series | None  # None for snapshots saved before series existed
     candidates: list[Cell]  # nearby river cells, for the map
+    authority_line: str | None  # names the official warning service, where we know it
 
 
 # The public map shows the showcase rivers only. Other places (test and pilot places,
@@ -207,6 +209,7 @@ async def public_location(location_id: int, session: AsyncSession = Depends(get_
         "days": snap.days if snap else [],
         "series": _series(snap),
         "candidates": (snap.series or {}).get("candidates", []) if snap else [],
+        "authority_line": authority_line([country_hint_for(loc.requested_lat, loc.requested_lon)]),
     }
 
 

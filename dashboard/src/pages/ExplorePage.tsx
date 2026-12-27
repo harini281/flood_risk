@@ -42,7 +42,8 @@ export function ExplorePage({ route }: { route: ExploreRoute }) {
         <ShareLink route={route} />
       </header>
       <p className="official-banner">
-        <strong>{OFFICIAL_WARNINGS}.</strong> These are model estimates and forecasts, not measured river levels.
+        <strong>{OFFICIAL_WARNINGS}.</strong>
+        {state.status === "ready" && state.data.authority_line && <> {state.data.authority_line}</>} These are model estimates and forecasts, not measured river levels.
       </p>
 
       {state.status === "loading" && <Skeleton what="this point" blocks={["cards", "chart"]} />}

@@ -71,6 +71,8 @@ export interface PublicLocationDetail extends PublicLocation {
   days: ForecastDay[];
   series: Series | null;
   candidates: Cell[];
+  /** Names the official warning service for this place, where we know it. */
+  authority_line?: string | null;
 }
 
 export interface FloodLevels {
@@ -175,6 +177,8 @@ export interface ExploreResult {
   days: ForecastDay[];
   strip: { date: string; level: string }[];
   series: Series | null;
+  /** Names the official warning service for this place, where we know it. */
+  authority_line?: string | null;
 }
 
 export interface Place {

@@ -145,7 +145,7 @@ export interface PlanView {
   };
   checklist: { reviewed: boolean; label: string | null; level: string; sections: { title: string; items: string[] }[] };
   official_line: string;
-  dmc_line: string | null;
+  authority_line: string | null;
   generated_at: string;
   sources: string[];
   /** Owner only. */
@@ -196,7 +196,7 @@ export interface TripOutlook {
   };
   prepare: { level: string | null; items: string[]; reviewed_by: string | null; reviewed_on: string | null };
   official_line: string;
-  dmc_line: string | null;
+  authority_line: string | null;
   telegram_linked: boolean;
 }
 

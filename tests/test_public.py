@@ -24,7 +24,7 @@ SUMMARY_FIELDS = {
     "highest_level", "highest_level_date", "computed_at", "stale", "strip",
     "kind", "river_name", "continent", "timezone", "peak_pct_2y",
 }
-DETAIL_FIELDS = SUMMARY_FIELDS | {"flood_levels", "days", "series", "candidates"}
+DETAIL_FIELDS = SUMMARY_FIELDS | {"flood_levels", "days", "series", "candidates", "authority_line"}
 DAY_FIELDS = {"date", "p2", "p5", "p20", "level", "closest_approach_pct", "discharge"}
 
 
@@ -349,6 +349,7 @@ async def test_test_and_pilot_places_are_never_public(client, session_factory, w
     assert "Hanwella" not in names and "Cologne" not in names
 
 
+@pytest.mark.asyncio
 async def test_overview_gives_counts_and_check_status_only(client, session_factory):
     from datetime import timedelta
 
@@ -356,6 +357,7 @@ async def test_overview_gives_counts_and_check_status_only(client, session_facto
 
     async with session_factory() as session:
         loc = Location(name="Overview river", requested_lat=1.0, requested_lon=2.0, river_lat=1.0, river_lon=2.0,
+                       requested_point=geog_point(1.0, 2.0), river_point=geog_point(1.0, 2.0),
                        river_confirmed=True, kind="showcase")
         session.add(loc)
         await session.flush()

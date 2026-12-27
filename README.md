@@ -92,7 +92,9 @@ alert only when the level rises above the last one they were sent, and an all cl
 when it drops back to Low. Each check also saves a risk snapshot of every confirmed place
 (its 7 days and flood levels), which is all the public dashboard reads, so page views never
 call the forecast API. Every message tells people to follow official warnings,
-and names the DMC for places in Sri Lanka. Messages are in English for now; Tamil and
+and names the official service where we know it: the National Weather Service in the US,
+and the DMC in Sri Lanka. US messages also say they are not a National Weather Service
+watch or warning, because our level names Watch and Warning are also its official terms. Messages are in English for now; Tamil and
 Sinhala wait for a native speaker's check.
 
 ## Results
@@ -359,10 +361,11 @@ for 3 hours, so many visitors cause one set of Open-Meteo calls. Each visitor ma
 8 points and search 20 times a minute; if Open-Meteo itself is busy (429), the answer is
 a 503 asking to try again in a minute, which the page shows as a calm notice.
 
-**Rivers around the world.** The map also shows 22 well known rivers, at least one on
+**Rivers around the world.** The map also shows 30 well known rivers, at least one on
 every inhabited continent: the Mekong, Ganges, Brahmaputra, Indus, Yangtze, Kelani and
 Kalu in Asia; the Niger, Nile, Zambezi and Congo in Africa; the Amazon, Parana and
-Orinoco in South America; the Mississippi and Columbia in North America; the Danube,
+Orinoco in South America; the Mississippi, Columbia, Potomac, Delaware,
+Susquehanna, Merrimack, Pee Dee, Tombigbee, Salmon and Willamette in North America; the Danube,
 Rhine, Thames and Volga in Europe; and the Murray and Waikato in Oceania.
 `python -m app.showcase` places each one: it takes the 9 river cells around a point on
 the main channel, keeps the one carrying the most water, and saves it only if that flow

@@ -62,7 +62,7 @@ function LocationDetail({ loc }: { loc: PublicLocationDetail }) {
       </header>
 
       <p className="official-banner">
-        <strong>{OFFICIAL_WARNINGS}.</strong> These are model estimates and forecasts, not measured river levels.
+        <strong>{OFFICIAL_WARNINGS}.</strong>{loc.authority_line && <> {loc.authority_line}</>} These are model estimates and forecasts, not measured river levels.
       </p>
       <StaleNotice computedAt={loc.computed_at} />
       <p className="glossary">

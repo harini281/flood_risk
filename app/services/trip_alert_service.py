@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.rules import decide
 from app.alerts.telegram import TelegramError, alert_buttons, send_message
-from app.alerts.templates import SRI_LANKA, build_alert_message, build_all_clear_message, country_hint_for
+from app.alerts.templates import build_alert_message, build_all_clear_message, country_hint_for
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db_models import Trip, TripAlertSent, TripStop, User, utcnow
 from app.services import trip_data
@@ -45,9 +45,7 @@ async def _last_sent(session: AsyncSession, stop: TripStop) -> TripAlertSent | N
 
 
 def _hint(stop: TripStop) -> str | None:
-    if stop.country_code:
-        return SRI_LANKA if stop.country_code.upper() == SRI_LANKA else None
-    return country_hint_for(stop.lat, stop.lon)
+    return country_hint_for(stop.lat, stop.lon, stop.country_code)
 
 
 async def _check_stop(

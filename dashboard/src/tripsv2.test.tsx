@@ -74,7 +74,7 @@ function view(over: Partial<PlanView["plan"]> = {}): PlanView {
       sections: [{ title: "For everyone", items: ["Check official warnings before you leave."] }],
     },
     official_line: "Follow official warnings from your national disaster authority",
-    dmc_line: "In Sri Lanka, that is the Disaster Management Centre (DMC).",
+    authority_line: "In Sri Lanka, that is the Disaster Management Centre (DMC).",
     generated_at: "2026-12-24T06:00:00Z",
     sources: ["GloFAS river forecasts via the Open-Meteo Flood API"],
   };

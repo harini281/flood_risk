@@ -112,7 +112,7 @@ export function Report({
           )}
         </dl>
         <p className="report-warning">
-          <strong>{OFFICIAL_WARNINGS}.</strong> This report is from a research prototype; it gives model estimates and
+          <strong>{OFFICIAL_WARNINGS}.</strong>{place?.authority_line && <> {place.authority_line}</>} This report is from a research prototype; it gives model estimates and
           forecasts, not measured river levels, and does not replace official warnings.
         </p>
       </header>

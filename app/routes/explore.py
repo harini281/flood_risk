@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.alerts.authorities import authority_line, country_hint_for
 from app.data_sources.openmeteo import OpenMeteoBusyError, OpenMeteoError
 from app.db import get_session
 from app.db_models import utcnow
@@ -53,6 +54,7 @@ class Explore(BaseModel):
     days: list[ForecastDay]
     strip: list[StripDay]
     series: Series | None
+    authority_line: str | None  # names the official warning service, where we know it
 
 
 class Place(BaseModel):
@@ -134,4 +136,5 @@ async def explore(
         "days": risk["days"],
         "strip": [{"date": d["date"], "level": d["level"]} for d in risk["days"]],
         "series": series,
+        "authority_line": authority_line([country_hint_for(lat, lon)]),
     }

@@ -65,6 +65,17 @@ SHOWCASE_RIVERS: tuple[ShowcaseRiver, ...] = (
     ShowcaseRiver("Orinoco", "Ciudad Bolivar, Venezuela", "South America", 8.14, -63.55, 3000),
     ShowcaseRiver("Mississippi", "Memphis, USA", "North America", 35.15, -90.07, 5000),
     ShowcaseRiver("Columbia", "The Dalles, USA", "North America", 45.61, -121.18, 1000),
+    # US rivers with a USGS gauge whose GloFAS cell we checked in Layer 2 (docs/layer2_results.md):
+    # correlation 0.81 or more and a 2 year level within about 30% of the gauge's. The points are
+    # the gauges, and the minimum flow is about 2% of the GloFAS 2 year level.
+    ShowcaseRiver("Potomac", "Washington DC, USA", "North America", 38.950, -77.128, 45),
+    ShowcaseRiver("Delaware", "Trenton, USA", "North America", 40.222, -74.778, 45),
+    ShowcaseRiver("Susquehanna", "Wilkes-Barre, USA", "North America", 41.251, -75.881, 60),
+    ShowcaseRiver("Merrimack", "Lowell, USA", "North America", 42.646, -71.298, 20),
+    ShowcaseRiver("Pee Dee", "Peedee, USA", "North America", 34.204, -79.548, 15),
+    ShowcaseRiver("Tombigbee", "Demopolis, USA", "North America", 32.520, -87.878, 90),
+    ShowcaseRiver("Salmon", "White Bird, USA", "North America", 45.750, -116.324, 35),
+    ShowcaseRiver("Willamette", "Salem, USA", "North America", 44.944, -123.043, 55),
     ShowcaseRiver("Danube", "Budapest, Hungary", "Europe", 47.50, 19.05, 1000),
     ShowcaseRiver("Rhine", "Dusseldorf, Germany", "Europe", 51.23, 6.77, 1000),
     ShowcaseRiver("Thames", "Teddington, UK", "Europe", 51.43, -0.33, 20),

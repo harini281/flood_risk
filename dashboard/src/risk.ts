@@ -7,6 +7,10 @@ export const LEVELS: RiskLevel[] = ["Low", "Watch", "Warning", "Severe"];
 export const STALE_AFTER_HOURS = 12;
 
 export const OFFICIAL_WARNINGS = "Follow official warnings from your national disaster authority";
+// The same lines as app/alerts/authorities.py; tests/test_authorities.py checks they match.
+export const NWS_LINE =
+  "In the US, follow the National Weather Service (weather.gov) and your local emergency officials. The levels here are not National Weather Service watches or warnings.";
+export const DMC_LINE = "In Sri Lanka, follow the Disaster Management Centre (DMC).";
 
 /**
  * Fill colours, the same in light and dark mode: the familiar traffic-light order, Low green,

@@ -76,7 +76,7 @@ function Trip({ id }: { id: number }) {
       <h1>{data.trip.name}</h1>
       <div className="notice notice-important official">
         <strong>{data.official_line}</strong>
-        {data.dmc_line && <> {data.dmc_line}</>} This planner is a research prototype and does not replace official
+        {data.authority_line && <> {data.authority_line}</>} This planner is a research prototype and does not replace official
         warnings.
       </div>
       <Summary data={data} />
