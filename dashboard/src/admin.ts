@@ -21,7 +21,7 @@ export interface Overview {
 }
 export interface AlertDay { date: string; sent: number; failed: number }
 export interface Watched {
-  id: number; name: string; river_confirmed: boolean; lat: number; lon: number;
+  id: number; name: string; river_confirmed: boolean; on_map: boolean; lat: number; lon: number;
   level: string | null; risk_date: string | null; checked_at: string | null; subscribers: number;
 }
 export interface AlertRow {
@@ -43,7 +43,7 @@ export const runAlertCheck = () => call<Record<string, unknown>>("/admin/alerts/
 export const riverChoices = (lat: number, lon: number) =>
   call<{ candidates: RiverCandidate[]; warning: string | null }>(`/river-candidates?lat=${lat}&lon=${lon}`);
 export const addWatched = (place: { name: string; lat: number; lon: number; river_lat: number; river_lon: number }) =>
-  call<{ id: number }>("/locations", "POST", place);
+  call<{ id: number }>("/locations", "POST", { ...place, on_map: true });
 export const changeRiver = (id: number, river: { river_lat: number; river_lon: number }) =>
   call<{ id: number }>(`/locations/${id}/river`, "PATCH", river);
 export const removeWatched = (id: number) => call<void>(`/locations/${id}`, "DELETE");

@@ -391,7 +391,8 @@ never subscribers, contacts or tokens:
 
 Everything else needs a sign in, checked by the server on every request. `/me/*` and `/trips`
 return only the signed-in person's own data, and `/admin/*`, `/locations` and `/subscribers` are
-for administrators. `tests/test_access.py` tries every endpoint as a visitor and every admin
+for administrators. The endpoints that return contacts (`/subscribers`, `/admin/telegram/chats`)
+accept only the server's own key, so no admin account can read them. `tests/test_access.py` tries every endpoint as a visitor and every admin
 endpoint as a normal user, so a new endpoint that forgets to ask for a sign in fails the tests.
 
 **Running it.** `docker compose up -d --build` builds the dashboard and serves it at

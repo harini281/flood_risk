@@ -159,7 +159,7 @@ class TelegramChat(Base):
 
 
 class BotState(Base):
-    """Small values the bot worker keeps across restarts, such as the next update offset."""
+    """Small values kept across restarts: the bot's next update offset, and rivers an admin removed."""
 
     __tablename__ = "bot_state"
 

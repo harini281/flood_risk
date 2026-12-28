@@ -39,8 +39,8 @@ const base = (admin: boolean): Record<string, unknown> => ({
 const adminAnswers = {
   "GET /admin/overview": overview,
   "GET /admin/watchlist": [
-    { id: 1, name: "Mississippi at Memphis", river_confirmed: true, lat: 35, lon: -90, level: "High", risk_date: "2026-12-30", checked_at: NOW, subscribers: 2 },
-    { id: 2, name: "Small Town", river_confirmed: false, lat: 36, lon: -91, level: null, risk_date: null, checked_at: null, subscribers: 0 },
+    { id: 1, name: "Mississippi at Memphis", river_confirmed: true, on_map: true, lat: 35, lon: -90, level: "High", risk_date: "2026-12-30", checked_at: NOW, subscribers: 2 },
+    { id: 2, name: "Small Town", river_confirmed: false, on_map: false, lat: 36, lon: -91, level: null, risk_date: null, checked_at: null, subscribers: 0 },
   ],
   "GET /admin/alerts": [{ source: "Saved place", name: null, kind: "alert", level: "High", risk_date: "2026-12-30", status: "failed", sent_at: NOW }],
   "GET /admin/users": { total: 30, page: 1, page_size: 25, users: [{ id: 1, email: "a***@example.com", is_admin: true, verified: true, telegram_linked: false, properties: 1, places: 0, trips: 0, created_at: NOW, last_sign_in: NOW }] },
@@ -127,7 +127,7 @@ describe("admin dashboard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add this place" }));
     await screen.findByText(/Memphis was added/);
     const post = sent.find((s) => s.method === "POST" && s.path === "/locations");
-    expect(post).toMatchObject({ csrf: "csrf", body: { name: "Memphis", river_lat: 35.2, river_lon: -90 } });
+    expect(post).toMatchObject({ csrf: "csrf", body: { name: "Memphis", on_map: true, river_lat: 35.2, river_lon: -90 } });
   });
 
   it("removes a place", async () => {

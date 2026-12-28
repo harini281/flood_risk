@@ -32,3 +32,13 @@ async def require_admin(
     current = await require_user(request, db)
     if not current.user.is_admin or current.user.email_verified_at is None:
         raise HTTPException(status_code=403, detail="This page is for administrators only.")
+
+
+async def require_server_key(
+    request: Request, x_admin_token: str | None = Header(None), db: AsyncSession = Depends(get_session)
+) -> None:
+    """For the few endpoints that return people's contacts: only the server's ADMIN_TOKEN, so
+    no administrator account can read them."""
+    await require_admin(request, x_admin_token, db)
+    if x_admin_token is None:
+        raise HTTPException(status_code=403, detail="This needs the server's own key, not an account.")

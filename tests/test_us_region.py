@@ -69,6 +69,25 @@ async def test_missing_rivers_are_placed_once(session_factory, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_a_river_an_admin_removed_stays_off_the_map(client, session_factory, monkeypatch):
+    placed = []
+
+    async def place(session, river, dry_run):
+        placed.append(river.river)
+        return {"status": "placed"}
+
+    monkeypatch.setattr(showcase, "place_river", place)
+    monkeypatch.setattr(settings, "admin_token", ADMIN["X-Admin-Token"])
+    await _river(session_factory, "Mississippi", 35.15, -90.07)
+    async with session_factory() as s:
+        river_id = (await s.scalars(select(Location.id))).one()
+    assert (await client.delete(f"/locations/{river_id}", headers=ADMIN)).status_code == 204
+    async with session_factory() as s:
+        assert await showcase.place_missing(s, spacing=0) == 15
+    assert "Mississippi" not in placed
+
+
+@pytest.mark.asyncio
 async def test_forecasts_are_saved_without_a_telegram_token(client, session_factory, watched, monkeypatch):  # noqa: F811
     monkeypatch.setattr(settings, "telegram_bot_token", SecretStr(""))
     await _subscribe(session_factory, watched, "111")

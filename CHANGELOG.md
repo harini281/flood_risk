@@ -9,8 +9,8 @@ All notable changes to this project. The format follows
 ### Security
 - The admin dashboard needs a signed-in administrator account. The admin key is no longer typed
   into the page. Accounts become administrators only through a command on the server.
-- Adding a place to the shared map, and subscribing a contact, were open to anyone. Both are now for
-  administrators. People still subscribe through the Telegram bot or their own saved places.
+- Adding a place to the shared map, and subscribing a contact, were open to anyone. Both now
+  need an administrator or the server key. Contacts can be read only with the server key. People still subscribe through the Telegram bot or their own saved places.
 - The raw forecast endpoints have a limit per visitor.
 - A test tries every endpoint in the app without signing in.
 

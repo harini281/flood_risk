@@ -208,7 +208,7 @@ function PlacesTab({ onChange }: { onChange: () => void }) {
         head={["Place", "Highest level, 7 days", "Last checked", "Subscribers", "Actions"]}
         row={(w) => (
           <tr key={w.id}>
-            <th scope="row">{w.river_confirmed ? <a href={href.location(w.id)}>{w.name}</a> : <>{w.name} <span className="tag">River not chosen, hidden from the map</span></>}</th>
+            <th scope="row">{w.on_map ? <a href={href.location(w.id)}>{w.name}</a> : <>{w.name} <span className="tag">{w.river_confirmed ? "Not on the public map" : "River not chosen, hidden from the map"}</span></>}</th>
             <td>{isRiskLevel(w.level) ? <LevelBadge level={w.level} /> : <span className="muted">Not checked</span>}{w.level !== "Low" && w.risk_date && <span className="small"> {dayLabel(w.risk_date)}</span>}</td>
             <td>{w.checked_at ? localTime(w.checked_at) : "Never"}</td>
             <td>{w.subscribers}</td>
@@ -265,7 +265,7 @@ function AddPlace({ onAdded }: { onAdded: () => void }) {
         <RiverPicker name={chosen.name} lat={chosen.lat} lon={chosen.lon} action="Add this place" onCancel={() => setChosen(null)}
           onPick={async (r) => {
             await addWatched({ name: chosen.name, lat: chosen.lat, lon: chosen.lon, ...r });
-            setNote({ ok: true, text: `${chosen.name} was added. It shows on the map after the next alert check.` });
+            setNote({ ok: true, text: `${chosen.name} was added. It is on the map now, and gets its level at the next alert check.` });
             setFound(null);
             setChosen(null);
             setQuery("");

@@ -114,6 +114,13 @@ async def test_an_admin_account_opens_the_dashboard(client, admin):
 
 
 @async_test
+@pytest.mark.parametrize(("method", "path"), [
+    ("GET", "/subscribers"), ("POST", "/subscribers"), ("GET", "/admin/telegram/chats")])
+async def test_admin_accounts_cannot_read_contacts(client, admin, method, path):
+    assert (await client.request(method, path, headers=admin)).status_code == 403
+
+
+@async_test
 async def test_admin_access_ends_at_once_when_removed(client, admin, session_factory):
     async with session_factory() as db:
         assert await set_admin(db, EMAIL, False) is None

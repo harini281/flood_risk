@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.security import mask_email
 from app.alerts.telegram import TelegramNotConfiguredError, is_configured
-from app.auth import require_admin
+from app.auth import require_admin, require_server_key
 from app.config import settings
 from app.db import get_session
 from app.db_models import (
@@ -46,7 +46,7 @@ class TestAlertRequest(BaseModel):
     subscriber_id: int
 
 
-@router.get("/telegram/chats")
+@router.get("/telegram/chats", dependencies=[Depends(require_server_key)])
 async def telegram_chats(session: AsyncSession = Depends(get_session)) -> list[dict[str, Any]]:
     """Chats that have written to the bot, newest first, to find a chat id.
 
@@ -240,6 +240,7 @@ async def watchlist(session: AsyncSession = Depends(get_session)) -> list[dict[s
     return [
         {
             "id": loc.id, "name": " ".join(loc.name.split()), "river_confirmed": loc.river_confirmed,
+            "on_map": loc.river_confirmed and loc.kind == "showcase",
             "lat": loc.requested_lat, "lon": loc.requested_lon,
             "level": risk.level if risk else None, "risk_date": risk.risk_date.isoformat() if risk else None,
             "checked_at": risk.scored_at.isoformat() if risk else None, "subscribers": n or 0,

@@ -290,6 +290,19 @@ async def test_small_stream_hint_on_new_locations(client, main_river_mean, hint,
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("on_map", [True, False])
+async def test_an_added_place_is_public_only_when_asked(client, monkeypatch, on_map):
+    monkeypatch.setattr(settings, "map_region", "WORLD")
+    river = {"river_lat": MAIN_RIVER_CELL[0], "river_lon": MAIN_RIVER_CELL[1]}
+    with respx.mock as mock:
+        _mock_rivers(mock, 240.0)
+        body = {"name": "Town", "lat": 6.91, "lon": 80.08, "on_map": on_map, **river}
+        assert (await client.post("/locations", json=body, headers=ADMIN)).status_code == 201
+    shown = [loc["name"] for loc in (await client.get("/public/locations")).json()]
+    assert shown == (["Town"] if on_map else [])
+
+
+@pytest.mark.asyncio
 async def test_changing_river_confirms_it(client, monkeypatch):
     monkeypatch.setattr(settings, "admin_token", "test-admin-token")
     headers = {"X-Admin-Token": "test-admin-token"}

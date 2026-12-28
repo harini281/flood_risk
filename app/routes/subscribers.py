@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import require_admin
+from app.auth import require_server_key
 from app.db import get_session
 from app.db_models import Location, Subscriber, utcnow
 
@@ -56,11 +56,11 @@ def _subscriber_out(sub: Subscriber, include_token: bool = False) -> dict[str, A
     return out
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_server_key)])
 async def subscribe(
     body: SubscriberCreate, session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
-    """Subscribe a contact to a location (admins only). Returns the unsubscribe token.
+    """Subscribe a contact to a location (server key only). Returns the unsubscribe token.
 
     People subscribe themselves through the Telegram bot or their own saved places."""
     if await session.get(Location, body.location_id) is None:
@@ -124,8 +124,8 @@ async def unsubscribe(token: str, session: AsyncSession = Depends(get_session)) 
     return {"unsubscribed": True, "location_id": sub.location_id, "channel": sub.channel}
 
 
-@router.get("", dependencies=[Depends(require_admin)])
+@router.get("", dependencies=[Depends(require_server_key)])
 async def list_subscribers(session: AsyncSession = Depends(get_session)) -> list[dict[str, Any]]:
-    """All subscribers (admin only). Unsubscribe tokens are never listed."""
+    """All subscribers (server key only). Unsubscribe tokens are never listed."""
     rows = (await session.execute(select(Subscriber).order_by(Subscriber.id))).scalars().all()
     return [_subscriber_out(s) for s in rows]

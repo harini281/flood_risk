@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import showcase
 from app.auth import require_admin
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import get_session
@@ -26,6 +27,11 @@ class LocationCreate(BaseModel):
         if (self.river_lat is None) != (self.river_lon is None):
             raise ValueError("Give both river_lat and river_lon, or neither")
         return self
+
+
+class LocationAdd(LocationCreate):
+    # On the public map, as when an administrator adds it. Otherwise it is watched quietly.
+    on_map: bool = False
 
 
 class RiverUpdate(BaseModel):
@@ -81,7 +87,7 @@ async def _get_location(session: AsyncSession, location_id: int) -> Location:
 
 @router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 async def create_location(
-    body: LocationCreate, session: AsyncSession = Depends(get_session)
+    body: LocationAdd, session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
     """Add a place to the shared map (admins only). Without a river point, the nearest cell is used;
     the response lists the candidates so the user can choose another.
@@ -101,6 +107,7 @@ async def create_location(
         river_lon=chosen["river_lon"],
         river_point=geog_point(chosen["river_lat"], chosen["river_lon"]),
         river_confirmed=user_chose or result["warning"] is None,
+        kind="showcase" if body.on_map else "pilot",
     )
     session.add(loc)
     await session.commit()
@@ -154,5 +161,8 @@ async def change_river(
 )
 async def delete_location(location_id: int, session: AsyncSession = Depends(get_session)) -> None:
     """Delete a location and, through the foreign key, all its subscribers."""
-    await session.delete(await _get_location(session, location_id))
+    loc = await _get_location(session, location_id)
+    if loc.kind == "showcase" and loc.river_name:
+        await showcase.keep_off_map(session, loc.river_name)
+    await session.delete(loc)
     await session.commit()
