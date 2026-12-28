@@ -67,7 +67,7 @@ export function SignInPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (user) goTo(href.trips);
+    if (user) goTo(href.dashboard);
   }, [user]);
 
   async function submit(event: FormEvent) {
@@ -76,7 +76,7 @@ export function SignInPage() {
     setError(null);
     try {
       await signIn(email.trim(), password);
-      goTo(href.trips);
+      goTo(href.dashboard);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -102,7 +102,7 @@ export function SignInPage() {
         send={telegramLogin}
         onDone={(me) => {
           signedIn(me);
-          goTo(href.trips);
+          goTo(href.dashboard);
         }}
       />
     </AuthCard>

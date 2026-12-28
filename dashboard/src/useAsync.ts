@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type AsyncState<T> =
   | { status: "loading" }
@@ -26,4 +26,11 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]): [AsyncStat
   }, [...deps, attempt]);
 
   return [state, reload];
+}
+
+/** The same state, but a reload keeps showing the last data instead of going back to loading. */
+export function useKept<T>(state: AsyncState<T>): AsyncState<T> {
+  const last = useRef<AsyncState<T> | null>(null);
+  if (state.status === "ready") last.current = state;
+  return state.status === "loading" && last.current ? last.current : state;
 }

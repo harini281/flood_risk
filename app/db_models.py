@@ -159,7 +159,7 @@ class TelegramChat(Base):
 
 
 class BotState(Base):
-    """Small values the bot worker keeps across restarts, such as the next update offset."""
+    """Small values kept across restarts: the bot's next update offset, and rivers an admin removed."""
 
     __tablename__ = "bot_state"
 
@@ -208,6 +208,8 @@ class User(Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The Telegram chat linked through the bot, for trip alerts. One account per chat.
     telegram_chat_id: Mapped[str | None] = mapped_column(String(32), unique=True)
+    # May open the admin dashboard. Set only on the server, with app/accounts/make_admin.py.
+    is_admin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
@@ -343,6 +345,36 @@ class PlaceAlertSent(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
     error: Mapped[str | None] = mapped_column(String)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class SavedProperty(Base):
+    """A US property a signed-in user saved. Private to its owner, address included."""
+
+    __tablename__ = "saved_properties"
+    __table_args__ = (UniqueConstraint("user_id", "lat", "lon", name="uq_saved_properties_user_point"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    address: Mapped[str] = mapped_column(String(200), nullable=False)
+    lat: Mapped[float] = mapped_column(Float, nullable=False)
+    lon: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class PropertyReport(Base):
+    """One property check, kept as it was that day. `result` is what /public/property returned."""
+
+    __tablename__ = "property_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    property_id: Mapped[int] = mapped_column(
+        ForeignKey("saved_properties.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    score: Mapped[int | None] = mapped_column(Integer)
+    band: Mapped[str | None] = mapped_column(String(40))
+    zone: Mapped[str | None] = mapped_column(String(40))
+    result: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
 class ApiCache(Base):

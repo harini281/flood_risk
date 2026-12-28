@@ -10,7 +10,7 @@ import { OFFICIAL_WARNINGS } from "./risk";
 import { AuthProvider, useAuth } from "./auth";
 import { goTo, href, type Route, useRoute } from "./router";
 import { fetchOverview, type Overview } from "./api";
-import { getWarnings } from "./account";
+import { getWarnings, type Me } from "./account";
 import { freshness } from "./risk";
 
 // Each page loads on demand: the map never downloads the chart library, and the reverse.
@@ -39,6 +39,8 @@ const DemoWarningsPage = lazy(() => import("./pages/DemoWarningsPage").then((m) 
 const HomePage = lazy(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
 const PropertyPage = lazy(() => import("./pages/PropertyPage").then((m) => ({ default: m.PropertyPage })));
 const MonitorPage = lazy(() => import("./pages/MonitorPage").then((m) => ({ default: m.MonitorPage })));
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const SavedReportPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.SavedReportPage })));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
 
 export default function App() {
@@ -61,6 +63,15 @@ export const NAV: { label: Key; to: string; pages: Route["page"][] }[] = [
   { label: "nav.monitor", to: href.monitor, pages: ["monitor"] },
   { label: "nav.alerts", to: href.places, pages: ["places", "telegram", "demo-warnings", "trips", "trip", "trip-report", "shared-trip"] },
 ];
+
+/** Added to the menu only for people who can use them. The server checks again on every request. */
+export function navFor(user: Me | null | undefined): typeof NAV {
+  return [
+    ...NAV,
+    ...(user ? [{ label: "nav.dashboard" as Key, to: href.dashboard, pages: ["dashboard", "property-report"] as Route["page"][] }] : []),
+    ...(user?.is_admin ? [{ label: "nav.admin" as Key, to: href.admin, pages: ["admin"] as Route["page"][] }] : []),
+  ];
+}
 
 function Shell() {
   const route = useRoute();
@@ -93,7 +104,7 @@ function Shell() {
         >
           {t("header.menu")}
         </button>
-        <MainNav route={route} open={menuOpen} signedIn={!!user} />
+        <MainNav route={route} open={menuOpen} user={user} />
         <UserMenu route={route} />
         <StatusLine />
       </header>
@@ -117,13 +128,13 @@ function Shell() {
   );
 }
 
-function MainNav({ route, open, signedIn }: { route: Route; open: boolean; signedIn: boolean }) {
+function MainNav({ route, open, user }: { route: Route; open: boolean; user: Me | null | undefined }) {
   const { t } = useI18n();
-  const warnings = useWarningCount(signedIn);
+  const warnings = useWarningCount(!!user);
   return (
     <nav id="main-nav" aria-label={t("nav.main")} className={open ? "main-nav main-nav-open" : "main-nav"}>
       <ul>
-        {NAV.map((item) => {
+        {navFor(user).map((item) => {
           const active = item.pages.includes(route.page);
           return (
             <li key={item.label}>
@@ -227,6 +238,10 @@ function Page({ route }: { route: Route }) {
       return <AboutPage />;
     case "admin":
       return <AdminPage />;
+    case "dashboard":
+      return <DashboardPage />;
+    case "property-report":
+      return <SavedReportPage id={route.id} reportId={route.reportId} />;
     case "signin":
       return <SignInPage />;
     case "signup":

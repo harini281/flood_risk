@@ -12,6 +12,8 @@ export interface SignedOutIntro {
   text: string;
   /** An example of what you get, clearly labelled as an example. */
   example?: ReactNode;
+  /** For pages a new account would not open. */
+  noSignUp?: boolean;
 }
 
 const GENERIC: SignedOutIntro = {
@@ -30,10 +32,12 @@ export function RequireSignIn({ children, signedOut = GENERIC }: { children: (us
     return (
       <div className="page page-narrow signed-out">
         <SceneBand level="Elevated" title={signedOut.title} lead={signedOut.text}>
-          <a className="button" href={href.signup}>
-            Sign up free
-          </a>
-          <a className="button button-secondary" href={href.signin}>
+          {!signedOut.noSignUp && (
+            <a className="button" href={href.signup}>
+              Sign up free
+            </a>
+          )}
+          <a className={signedOut.noSignUp ? "button" : "button button-secondary"} href={href.signin}>
             Sign in
           </a>
         </SceneBand>

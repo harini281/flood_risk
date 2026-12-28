@@ -19,7 +19,7 @@ export function PrivacyPage() {
         </li>
         <li>
           If you check a property, the address goes to the US Census Bureau to find it on the map, and the point goes to the
-          public services named on that page. We do not save the address. Flood data for the point is kept to answer faster
+          public services named on that page. We do not save the address unless you sign in and choose to save the property. Flood data for the point is kept to answer faster
           next time, with nothing linking it to you.
         </li>
         <li>There are no adverts, tracking scripts or analytics.</li>
@@ -30,6 +30,13 @@ export function PrivacyPage() {
         <li>Your email address and a scrambled (hashed) form of your password. We never store the password itself.</li>
         <li>A sign-in cookie, so you stay signed in. It ends when you sign out or after a set number of days.</li>
         <li>The places you save, rounded to about 1 km, and the trips you plan: stop names, dates and their river point.</li>
+        <li>
+          The properties you save, with their full address, and up to 10 flood reports for each. Only you can open them.
+        </li>
+        <li>
+          Administrators see totals, and a list of accounts with the email address masked, such as a***@example.com. The admin
+          pages never show the places, addresses or trips you saved.
+        </li>
         <li>
           If you connect Telegram: your Telegram chat number, and a record of each alert we sent (place, level, date and
           whether it was delivered).
@@ -45,7 +52,7 @@ export function PrivacyPage() {
       <h2>Deleting your data</h2>
       <p>
         On your <a href={href.account}>Account</a> page, <strong>Delete my account and data</strong> removes your account, places,
-        trips and alerts straight away, and, if you connected Telegram, the bot's record of your chat.
+        properties, reports, trips and alerts straight away, and, if you connected Telegram, the bot's record of your chat.
       </p>
 
       <p className="notice" role="note">

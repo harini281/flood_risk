@@ -45,6 +45,8 @@
     "nav.how": "How it works",
     "nav.account": "Account",
     "header.account_menu": "Account menu",
-    "footer.privacy": "Privacy"
+    "footer.privacy": "Privacy",
+    "nav.dashboard": "My dashboard",
+    "nav.admin": "Admin"
   }
 }

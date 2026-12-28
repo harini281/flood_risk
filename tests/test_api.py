@@ -8,6 +8,14 @@ from sqlalchemy import select
 from app.config import settings
 from app.db_models import Location, Subscriber
 
+ADMIN = {"X-Admin-Token": "test-admin-token"}
+
+
+@pytest.fixture(autouse=True)
+def admin_token(monkeypatch):
+    monkeypatch.setattr(settings, "admin_token", "test-admin-token")
+
+
 # --- /risk river point mismatch ----------------------------------------------
 
 THRESHOLD_POINT = (6.975006, 80.07501)
@@ -74,7 +82,7 @@ def _email_sub(location_id: int, contact: str = "someone@example.com") -> dict:
 
 @pytest.mark.asyncio
 async def test_subscribe_returns_unsubscribe_token(client, location_id):
-    resp = await client.post("/subscribers", json=_email_sub(location_id))
+    resp = await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)
     assert resp.status_code == 201
     body = resp.json()
     assert body["active"] is True
@@ -83,33 +91,33 @@ async def test_subscribe_returns_unsubscribe_token(client, location_id):
 
 @pytest.mark.asyncio
 async def test_duplicate_subscription_returns_409(client, location_id):
-    assert (await client.post("/subscribers", json=_email_sub(location_id))).status_code == 201
+    assert (await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)).status_code == 201
     # Same address with different case (both parts) and whitespace is still a duplicate.
-    dup = await client.post("/subscribers", json=_email_sub(location_id, " SomeOne@EXAMPLE.com "))
+    dup = await client.post("/subscribers", json=_email_sub(location_id, " SomeOne@EXAMPLE.com "), headers=ADMIN)
     assert dup.status_code == 409
 
 
 @pytest.mark.asyncio
 async def test_invalid_email_returns_422(client, location_id):
-    resp = await client.post("/subscribers", json=_email_sub(location_id, "not-an-email"))
+    resp = await client.post("/subscribers", json=_email_sub(location_id, "not-an-email"), headers=ADMIN)
     assert resp.status_code == 422
 
 
 @pytest.mark.asyncio
 async def test_invalid_telegram_chat_id_returns_422(client, location_id):
     body = {"location_id": location_id, "channel": "telegram", "contact": "@someone", "language": "ta"}
-    assert (await client.post("/subscribers", json=body)).status_code == 422
+    assert (await client.post("/subscribers", json=body, headers=ADMIN)).status_code == 422
 
 
 @pytest.mark.asyncio
 async def test_unknown_location_returns_404(client, location_id):
-    resp = await client.post("/subscribers", json=_email_sub(location_id + 999))
+    resp = await client.post("/subscribers", json=_email_sub(location_id + 999), headers=ADMIN)
     assert resp.status_code == 404
 
 
 @pytest.mark.asyncio
 async def test_unsubscribe_sets_active_false(client, location_id, session_factory):
-    token = (await client.post("/subscribers", json=_email_sub(location_id))).json()["unsubscribe_token"]
+    token = (await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)).json()["unsubscribe_token"]
 
     resp = await client.delete(f"/subscribers/unsubscribe/{token}")
     assert resp.status_code == 200
@@ -128,10 +136,10 @@ async def test_unsubscribe_unknown_token_returns_404(client):
 
 @pytest.mark.asyncio
 async def test_resubscribe_after_unsubscribe_reactivates(client, location_id):
-    first = (await client.post("/subscribers", json=_email_sub(location_id))).json()
+    first = (await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)).json()
     await client.delete(f"/subscribers/unsubscribe/{first['unsubscribe_token']}")
 
-    again = await client.post("/subscribers", json=_email_sub(location_id))
+    again = await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)
     assert again.status_code == 201
     assert again.json()["active"] is True
     assert again.json()["unsubscribe_token"] != first["unsubscribe_token"]
@@ -143,7 +151,7 @@ async def test_resubscribe_after_unsubscribe_reactivates(client, location_id):
 @pytest.mark.asyncio
 async def test_list_subscribers_without_token_is_rejected(client, location_id, monkeypatch):
     monkeypatch.setattr(settings, "admin_token", "test-admin-token")
-    await client.post("/subscribers", json=_email_sub(location_id))
+    await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)
 
     resp = await client.get("/subscribers")
     assert resp.status_code in (401, 403)
@@ -167,7 +175,7 @@ async def test_list_subscribers_rejected_when_admin_token_not_configured(client,
 @pytest.mark.asyncio
 async def test_list_subscribers_with_token_hides_unsubscribe_tokens(client, location_id, monkeypatch):
     monkeypatch.setattr(settings, "admin_token", "test-admin-token")
-    await client.post("/subscribers", json=_email_sub(location_id))
+    await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)
 
     resp = await client.get("/subscribers", headers={"X-Admin-Token": "test-admin-token"})
     assert resp.status_code == 200
@@ -197,7 +205,7 @@ async def _add_old_subscriber(session_factory, location_id: int, contact: str, a
 @pytest.mark.asyncio
 async def test_duplicate_of_old_mixed_case_row_returns_409(client, location_id, session_factory):
     await _add_old_subscriber(session_factory, location_id, "SomeOne@example.com", active=True)
-    resp = await client.post("/subscribers", json=_email_sub(location_id, "someone@example.com"))
+    resp = await client.post("/subscribers", json=_email_sub(location_id, "someone@example.com"), headers=ADMIN)
     assert resp.status_code == 409
 
 
@@ -205,7 +213,7 @@ async def test_duplicate_of_old_mixed_case_row_returns_409(client, location_id, 
 async def test_active_row_wins_when_old_rows_duplicate_each_other(client, location_id, session_factory):
     await _add_old_subscriber(session_factory, location_id, "someone@example.com", active=False)
     await _add_old_subscriber(session_factory, location_id, "SomeOne@example.com", active=True)
-    resp = await client.post("/subscribers", json=_email_sub(location_id, "SOMEONE@example.com"))
+    resp = await client.post("/subscribers", json=_email_sub(location_id, "SOMEONE@example.com"), headers=ADMIN)
     assert resp.status_code == 409
 
 
@@ -252,7 +260,7 @@ async def test_river_confirmed_on_create(client, session_factory, main_river_mea
         body |= {"river_lat": chosen[0], "river_lon": chosen[1]}
     with respx.mock as mock:
         _mock_rivers(mock, main_river_mean)
-        resp = await client.post("/locations", json=body)  # public: no admin token
+        resp = await client.post("/locations", json=body, headers=ADMIN)
 
     assert resp.status_code == 201
     assert resp.json()["river_confirmed"] is confirmed
@@ -272,7 +280,7 @@ async def test_river_confirmed_on_create(client, session_factory, main_river_mea
 async def test_small_stream_hint_on_new_locations(client, main_river_mean, hint, confirmed):
     with respx.mock as mock:
         _mock_rivers(mock, main_river_mean)
-        body = (await client.post("/locations", json={"name": "Town", "lat": 6.91, "lon": 80.08})).json()
+        body = (await client.post("/locations", json={"name": "Town", "lat": 6.91, "lon": 80.08}, headers=ADMIN)).json()
     assert body["river_confirmed"] is confirmed
     assert (body["small_stream"] is not None) is hint
     if hint:
@@ -282,12 +290,25 @@ async def test_small_stream_hint_on_new_locations(client, main_river_mean, hint,
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("on_map", [True, False])
+async def test_an_added_place_is_public_only_when_asked(client, monkeypatch, on_map):
+    monkeypatch.setattr(settings, "map_region", "WORLD")
+    river = {"river_lat": MAIN_RIVER_CELL[0], "river_lon": MAIN_RIVER_CELL[1]}
+    with respx.mock as mock:
+        _mock_rivers(mock, 240.0)
+        body = {"name": "Town", "lat": 6.91, "lon": 80.08, "on_map": on_map, **river}
+        assert (await client.post("/locations", json=body, headers=ADMIN)).status_code == 201
+    shown = [loc["name"] for loc in (await client.get("/public/locations")).json()]
+    assert shown == (["Town"] if on_map else [])
+
+
+@pytest.mark.asyncio
 async def test_changing_river_confirms_it(client, monkeypatch):
     monkeypatch.setattr(settings, "admin_token", "test-admin-token")
     headers = {"X-Admin-Token": "test-admin-token"}
     with respx.mock as mock:
         _mock_rivers(mock, 240.0)
-        loc = (await client.post("/locations", json={"name": "Town", "lat": 6.91, "lon": 80.08})).json()
+        loc = (await client.post("/locations", json={"name": "Town", "lat": 6.91, "lon": 80.08}, headers=ADMIN)).json()
         assert loc["river_confirmed"] is False
         resp = await client.patch(
             f"/locations/{loc['id']}/river",
@@ -310,6 +331,7 @@ async def test_changing_river_confirms_it(client, monkeypatch):
     ("method", "path"),
     [
         ("GET", "/locations"),
+        ("POST", "/locations"),
         ("GET", "/locations/{id}"),
         ("PATCH", "/locations/{id}/river"),
         ("DELETE", "/locations/{id}"),
@@ -335,7 +357,7 @@ async def test_admin_can_list_and_delete_location_with_its_subscribers(
 ):
     monkeypatch.setattr(settings, "admin_token", "test-admin-token")
     headers = {"X-Admin-Token": "test-admin-token"}
-    await client.post("/subscribers", json=_email_sub(location_id))
+    await client.post("/subscribers", json=_email_sub(location_id), headers=ADMIN)
 
     listed = await client.get("/locations", headers=headers)
     assert [loc["id"] for loc in listed.json()] == [location_id]

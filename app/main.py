@@ -1,16 +1,17 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal, engine
 from app import production
+from app.ratelimit import RateLimit
 from app.schema import migrate
 from app.scheduler import create_scheduler, last_check_started_at, start_scheduler, stop_scheduler
 from app.services.job_service import mark_interrupted_runs
-from app.routes import accounts, admin, explore, forecast, locations, me, property, public, risk, rivers, subscribers, thresholds, trips
+from app.routes import accounts, admin, explore, forecast, locations, me, my_properties, property, public, risk, rivers, subscribers, thresholds, trips
 
 
 @asynccontextmanager
@@ -51,10 +52,13 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["X-Admin-Token", "Content-Type", "X-CSRF-Token"],
 )
-app.include_router(forecast.router)
-app.include_router(thresholds.router)
-app.include_router(risk.router)
-app.include_router(rivers.router)
+# Each of these calls the forecast provider, so one visitor may not use up everyone's share.
+raw_rate_limit = RateLimit(20, 60)
+raw_limit = [Depends(raw_rate_limit)]
+app.include_router(forecast.router, dependencies=raw_limit)
+app.include_router(thresholds.router, dependencies=raw_limit)
+app.include_router(risk.router, dependencies=raw_limit)
+app.include_router(rivers.router, dependencies=raw_limit)
 app.include_router(locations.router)
 app.include_router(subscribers.router)
 app.include_router(admin.router)
@@ -63,6 +67,7 @@ app.include_router(explore.router)
 app.include_router(property.router)
 app.include_router(accounts.router)
 app.include_router(me.router)
+app.include_router(my_properties.router)
 app.include_router(trips.router)
 
 

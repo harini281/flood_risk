@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.data_sources.openmeteo import OpenMeteoError
 from app.db import SessionLocal
-from app.db_models import Location, geog_point
+from app.db_models import BotState, Location, geog_point
 from app.services.river_candidates import find_river_candidates
 from app.services.thresholds_service import NoUsableHistoryError, get_or_compute_thresholds
 
@@ -176,12 +176,26 @@ async def place_all(
     return rows
 
 
+def _removed_key(river_name: str) -> str:
+    return f"removed:{river_name}"[:50]
+
+
+async def keep_off_map(session: AsyncSession, river_name: str) -> None:
+    """Remember that an administrator removed this river, so place_missing does not put it back."""
+    await session.merge(BotState(name=_removed_key(river_name), value=1))
+
+
 async def place_missing(session: AsyncSession, spacing: float = SPACING_SECONDS) -> int:
     """Place the region's rivers that are not on the map yet; returns how many were placed.
 
+    Rivers an administrator removed stay off.
+
     A river that fails its check is tried again before the next scheduled check.
     """
-    missing = [r for r in region_rivers() if await _existing(session, r) is None]
+    removed = set((await session.scalars(select(BotState.name).where(BotState.name.startswith("removed:")))).all())
+    missing = [
+        r for r in region_rivers() if _removed_key(r.river) not in removed and await _existing(session, r) is None
+    ]
     placed = 0
     for i, river in enumerate(missing):
         if i and spacing > 0:

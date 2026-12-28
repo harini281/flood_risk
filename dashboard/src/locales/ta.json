@@ -45,6 +45,8 @@
     "nav.how": "இது எவ்வாறு செயல்படுகிறது",
     "nav.account": "கணக்கு",
     "header.account_menu": "கணக்கு மெனு",
-    "footer.privacy": "தனியுரிமை"
+    "footer.privacy": "தனியுரிமை",
+    "nav.dashboard": "என் டாஷ்போர்டு",
+    "nav.admin": "நிர்வாகம்"
   }
 }

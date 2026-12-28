@@ -22,6 +22,7 @@ Service (weather.gov) and your local emergency officials.
 | **Home** (`#/`) | A 3D river that rises to the highest level forecast now, a US map and the rivers we watch |
 | **Property check** (`#/property`) | FEMA zone, exposure score out of 100 with its reasons, alerts, gauges, past floods and a 3D what-if |
 | **Live monitor** (`#/monitor`) | National Weather Service flood alerts, and rivers near or above flood stage |
+| **My dashboard** (`#/dashboard`) | Your saved properties, a flood report for each check, and your alerts. Needs an account |
 | **My alerts** (`#/places`) | Saved places and Telegram alerts. The trip planner opens from here |
 | **How it works** (`#/about`) | How the levels are made, in plain words. Opens from the footer |
 
@@ -50,8 +51,16 @@ Open http://localhost:5173. The 16 US rivers appear by themselves in about 10 mi
   Wilkes-Barre, both in 2011.
 - **Sign up, then plan a trip:** each stop shows the forecast or, further ahead, the river's
   flood history for that month. Confirmation links are written to `docker compose logs api`.
-- **Admin** (`#/admin`): enter `ADMIN_TOKEN` to see counts, recent checks and a "Run the alert
-  check now" button.
+- **Save a property:** sign in, check an address, and press "Save this property".
+- **Admin** (`#/admin`): sign up, confirm your email, then make that account an administrator on
+  the server and reload the page:
+
+  ```bash
+  docker compose exec api python -m app.accounts.make_admin you@example.com
+  ```
+
+  Add `--remove` to take admin access away. There is no web page for this, so nobody can make
+  themselves an admin.
 - **Telegram:** with your bot token set, press "Get Telegram alerts" on a place, or
   send `/start` to the bot.
 
@@ -271,7 +280,8 @@ and goes through the same lock.
 
 ## Job history: `GET /admin/jobs`
 
-Admin only: send the `X-Admin-Token` header.
+Admin only. The dashboard uses the signed-in admin account; scripts on the server can send the
+`X-Admin-Token` header instead.
 
 ```bash
 curl -H "X-Admin-Token: $ADMIN_TOKEN" http://localhost:8000/admin/jobs
@@ -311,9 +321,9 @@ Recharts, plus MapLibre GL and deck.gl for the 3D map. Its public pages:
   river, Open-Meteo's weather models for rain), never gauge readings.
 - **About:** what the system does, how the levels work, the backtest and Layer 2 results
   in plain words, the data sources, and that it does not replace official warnings.
-- **Admin:** asks for the admin token, then shows subscriber counts per place (never
-  contacts), the recent alert checks, and a button to run a check now. The token is kept
-  in the page's memory only, never in browser storage, and is forgotten on reload.
+- **Admin:** for signed-in administrators only. Totals, alerts per day, monitored places (add,
+  change the river, remove), recent alerts, users with masked emails, and system checks. It
+  never shows the places, addresses or trips people saved.
 
 Every level is shown as a word and a shape as well as a colour, so it reads without
 colour. The level colours are chosen for colour-blind readers: Low is blue, and Elevated,
@@ -379,8 +389,11 @@ never subscribers, contacts or tokens:
 | `GET /public/prepare` | The "what to prepare" checklist for each level |
 | `GET /public/explore`, `GET /public/places/search` | The explorer and place search (see "Explore any place"), with their own lower limits |
 
-The admin page also uses `GET /admin/subscriber-counts` (counts per place, admin token
-required).
+Everything else needs a sign in, checked by the server on every request. `/me/*` and `/trips`
+return only the signed-in person's own data, and `/admin/*`, `/locations` and `/subscribers` are
+for administrators. The endpoints that return contacts (`/subscribers`, `/admin/telegram/chats`)
+accept only the server's own key, so no admin account can read them. `tests/test_access.py` tries every endpoint as a visitor and every admin
+endpoint as a normal user, so a new endpoint that forgets to ask for a sign in fails the tests.
 
 **Running it.** `docker compose up -d --build` builds the dashboard and serves it at
 http://localhost:5173. `DASHBOARD_API_URL` in `.env` sets the API address the browser
@@ -550,5 +563,5 @@ also turns trip alerts off.
 
 **Privacy.** Trips are visible only to their owner: another user's trip answers 404. We
 store an email, a password hash, the optional Telegram chat id and the trips you add.
-`GET /admin/usage` (admin token) shows counts only: users, confirmed and linked
+`GET /admin/usage` (admin) shows counts only: users, confirmed and linked
 accounts, trips, trips with alerts, and stops. It never shows emails or trips.

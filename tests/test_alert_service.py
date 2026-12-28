@@ -175,12 +175,12 @@ async def test_unconfirmed_river_is_not_checked(client, session_factory, locatio
 @pytest.mark.asyncio
 async def test_alerts_from_before_resubscribing_do_not_count(client, watched):
     body = {"location_id": watched, "channel": "telegram", "contact": "111"}
-    sub = (await client.post("/subscribers", json=body)).json()
+    sub = (await client.post("/subscribers", json=body, headers=ADMIN)).json()
     assert "Level: Severe" in (await _run(client, 400.0))[1][0]["text"]
     assert (await _run(client, 150.0))[1] == []  # below the last level sent
 
     await client.delete(f"/subscribers/unsubscribe/{sub['unsubscribe_token']}")
-    assert (await client.post("/subscribers", json=body)).status_code == 201
+    assert (await client.post("/subscribers", json=body, headers=ADMIN)).status_code == 201
     assert "Level: High" in (await _run(client, 150.0))[1][0]["text"]
 
 

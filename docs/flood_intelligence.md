@@ -36,7 +36,8 @@ The brief lists Next.js, Tailwind, shadcn/ui, Celery, Redis, MLflow and AWS. It 
 existing working app. The app runs on React with Vite, plain CSS, FastAPI, PostGIS and an in-process
 scheduler, so those were kept. Moving to the listed tools is a rewrite and needs a decision first.
 
-Not yet built: staff roles beyond the admin token, and an audit trail of who changed what.
+Admins sign in with their own account, and each user sees only their own properties and reports.
+Not yet built: staff roles between user and admin, and an audit trail of who changed what.
 
 ## How the score works
 
