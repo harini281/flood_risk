@@ -23,7 +23,7 @@ const overview = {
   alerts: { days: Array.from({ length: 14 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, "0")}`, sent: i === 13 ? 3 : 0, failed: i === 13 ? 1 : 0 })) },
   system: { scheduler_enabled: true, next_check_at: NOW, last_check: run, checks_7d: 28, failed_checks_7d: 0, telegram_ready: true, email_ready: false },
 };
-const river = (lat: number, flow: number, near: boolean) => ({ river_lat: lat, river_lon: -90, mean_discharge_m3s: flow, distance_km: 2, is_nearest: near });
+const river = (lat: number, flow: number, near: boolean, km = 2) => ({ river_lat: lat, river_lon: -90, mean_discharge_m3s: flow, distance_km: km, is_nearest: near });
 
 let answers: Record<string, unknown>;
 let sent: { method: string; path: string; body: unknown; csrf: string | null }[];
@@ -46,7 +46,7 @@ const adminAnswers = {
   "GET /admin/users": { total: 30, page: 1, page_size: 25, users: [{ id: 1, email: "a***@example.com", is_admin: true, verified: true, telegram_linked: false, properties: 1, places: 0, trips: 0, created_at: NOW, last_sign_in: NOW }] },
   "GET /admin/jobs": { scheduler_enabled: true, next_run_at: NOW, runs: [run] },
   "GET /places/search": [{ name: "Memphis", region: "Tennessee", subregion: null, country: "United States", country_code: "US", lat: 35.1, lon: -90 }],
-  "GET /river-candidates": { candidates: [river(35.1, 20, true), river(35.2, 12000, false)], warning: null },
+  "GET /river-candidates": { candidates: [river(35.1, 20, true), river(35.2, 12000, false, 5)], warning: null },
   "POST /locations": { id: 3 },
 };
 
@@ -128,6 +128,21 @@ describe("admin dashboard", () => {
     await screen.findByText(/Memphis was added/);
     const post = sent.find((s) => s.method === "POST" && s.path === "/locations");
     expect(post).toMatchObject({ csrf: "csrf", body: { name: "Memphis", on_map: true, river_lat: 35.2, river_lon: -90 } });
+  });
+
+  it("shows how far each river is in miles, never km", async () => {
+    open("#/admin");
+    fireEvent.click(await screen.findByRole("tab", { name: "Monitored places" }, { timeout: 8000 }));
+    fireEvent.change(screen.getByLabelText("Town or city to monitor"), { target: { value: "Memphis" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Memphis, Tennessee, United States" }));
+    const picker = await screen.findByRole("group", { name: /Which river should Memphis follow/ });
+    // 5 km and 2 km from the API.
+    expect(within(picker).getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual([
+      expect.stringMatching(/^3\.1 mi away, average flow /),
+      expect.stringMatching(/^1\.2 mi away, average flow .*\(nearest\)$/),
+    ]);
+    expect(picker.textContent).not.toMatch(/\bkm\b/);
   });
 
   it("removes a place", async () => {

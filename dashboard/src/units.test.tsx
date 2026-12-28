@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStorage } from "./testStorage";
-import { CFS_PER_M3S, Flow, makeUnits, Rain, UnitsProvider, UnitToggle } from "./units";
+import { CFS_PER_M3S, Flow, makeUnits, milesFromKm, Rain, UnitsProvider, UnitToggle } from "./units";
 
 afterEach(() => {
   cleanup();
@@ -23,6 +23,16 @@ describe("unit conversion", () => {
     expect(u.toRain(25.4)).toBeCloseTo(1);
     expect(u.fmt.rain(25.4)).toBe("1.0 in");
     expect(u.fmt.rain(3.81)).toBe("0.15 in");
+  });
+});
+
+describe("milesFromKm", () => {
+  it("converts km from the API to miles, once, with one decimal", () => {
+    expect(milesFromKm(0)).toBe("0.0 mi");
+    expect(milesFromKm(1)).toBe("0.6 mi");
+    expect(milesFromKm(1.609344)).toBe("1.0 mi");
+    expect(milesFromKm(4.7)).toBe("2.9 mi");
+    expect(milesFromKm(100)).toBe("62.1 mi");
   });
 });
 

@@ -43,6 +43,8 @@ All notable changes to this project. The format follows
   Layer 2. Run `python -m app.showcase` to place them.
 
 ### Changed
+- The admin river picker shows distances in miles instead of kilometres.
+- `docs/demo_script.md` matches the merged app and its 2 minute 6 second demo video.
 - README and demo script rewritten for the US app, with new screenshots (sample data).
 - Calmer pages: Property check opens with one answer and three facts, with the reasons, sources and
   technical data one press away. Live monitor lists only rivers near or above flood stage. The menu

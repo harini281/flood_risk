@@ -11,6 +11,8 @@ export type RainUnit = "mm" | "in";
 /** Cubic feet per second in one cubic metre per second. */
 export const CFS_PER_M3S = 35.3147;
 export const MM_PER_INCH = 25.4;
+/** Miles in one kilometre: the same factor the API uses for river gauge distances. */
+export const MILES_PER_KM = 0.621371;
 
 const FLOW: Record<FlowUnit, { label: string; convert: (m3s: number) => number }> = {
   m3s: { label: "m³/s", convert: (v) => v },
@@ -52,6 +54,11 @@ export function makeUnits(flowUnit: FlowUnit, rainUnit: RainUnit): Units {
     showFlow,
     showRain,
   };
+}
+
+/** A distance the API sends in km, shown in miles: "1.9 mi". Never pass a value already in miles. */
+export function milesFromKm(km: number): string {
+  return `${(km * MILES_PER_KM).toFixed(1)} mi`;
 }
 
 const STORAGE_KEY = "flood-units";
