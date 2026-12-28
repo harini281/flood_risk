@@ -18,6 +18,8 @@ export type Route =
   | { page: "about" }
   | { page: "privacy" }
   | { page: "admin" }
+  | { page: "dashboard" }
+  | { page: "property-report"; id: number; reportId: number }
   | { page: "signin" }
   | { page: "signup" }
   | { page: "forgot" }
@@ -57,6 +59,7 @@ export function parseRoute(hash: string): Route {
     "/about": { page: "about" },
     "/privacy": { page: "privacy" },
     "/admin": { page: "admin" },
+    "/dashboard": { page: "dashboard" },
     "/signin": { page: "signin" },
     "/signup": { page: "signup" },
     "/forgot": { page: "forgot" },
@@ -96,6 +99,8 @@ export function parseRoute(hash: string): Route {
   if (trip) return { page: "trip", id: Number(trip[1]) };
   const tripReport = /^\/trips\/(\d{1,9})\/report$/.exec(path);
   if (tripReport) return { page: "trip-report", id: Number(tripReport[1]) };
+  const saved = /^\/dashboard\/properties\/(\d{1,9})\/reports\/(\d{1,9})$/.exec(path);
+  if (saved) return { page: "property-report", id: Number(saved[1]), reportId: Number(saved[2]) };
   const shared = /^\/shared\/([A-Za-z0-9_-]{10,100})(\/report)?$/.exec(path);
   if (shared) return { page: "shared-trip", token: shared[1], report: Boolean(shared[2]) };
   return { page: "not-found" };
@@ -122,6 +127,8 @@ export const href = {
   about: "#/about",
   privacy: "#/privacy",
   admin: "#/admin",
+  dashboard: "#/dashboard",
+  propertyReport: (id: number, reportId: number) => `#/dashboard/properties/${id}/reports/${reportId}`,
   signin: "#/signin",
   signup: "#/signup",
   forgot: "#/forgot",

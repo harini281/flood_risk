@@ -1,6 +1,8 @@
 // One US property's flood picture. The top answers four questions at a glance and keeps them
 // apart: long-term exposure, FEMA's zone, what is happening now, and the coming week.
 import { type FormEvent, type ReactNode, useState } from "react";
+import { saveProperty } from "../account";
+import { useAuth } from "../auth";
 import { exploreAt, type ExploreResult } from "../api";
 import { FloodSim } from "../components/FloodSim";
 import { KindTag } from "../components/KindTag";
@@ -78,6 +80,7 @@ function Profile({ lat, lon, name }: { lat: number; lon: number; name?: string }
     <div className="page property">
       <SceneBand level={level} title={name ?? `${lat.toFixed(4)}, ${lon.toFixed(4)}`} back={<a href={href.propertySearch}>← Check another address</a>}
         lead={county ? `${county.name}, ${county.state}` : undefined}>
+        <SaveProperty lat={lat} lon={lon} address={name ?? `${lat.toFixed(4)}, ${lon.toFixed(4)}`} />
         <button type="button" className="button button-secondary" onClick={() => window.print()}>Print or save as PDF</button>
       </SceneBand>
       {state.status === "loading" && (
@@ -92,15 +95,42 @@ function Profile({ lat, lon, name }: { lat: number; lon: number; name?: string }
   );
 }
 
-export function ProfileBody({ p, week }: { p: Property; week: AsyncState<ExploreResult> }) {
+/** Anyone can check a property. Keeping it, with its reports, needs an account. */
+export function SaveProperty({ lat, lon, address }: { lat: number; lon: number; address: string }) {
+  const { user } = useAuth();
+  const [state, setState] = useState<{ status: "idle" | "busy" | "saved" } | { status: "error"; text: string }>({ status: "idle" });
+  if (user === undefined) return null;
+  if (user === null) return <a className="button" href={href.signin}>Sign in to save this property</a>;
+  if (state.status === "saved") return <a className="button" href={href.dashboard}>Saved. Open my dashboard</a>;
+  const save = async () => {
+    setState({ status: "busy" });
+    try {
+      await saveProperty({ address, lat, lon });
+      setState({ status: "saved" });
+    } catch (err) {
+      setState({ status: "error", text: err instanceof Error ? err.message : "That did not work. Try again." });
+    }
+  };
+  return (
+    <>
+      <button type="button" className="button" onClick={() => void save()} disabled={state.status === "busy"}>
+        {state.status === "busy" ? "Saving…" : "Save this property"}
+      </button>
+      {state.status === "error" && <p role="alert" className="notice notice-error">{state.text}</p>}
+    </>
+  );
+}
+
+/** `week` is left out for a saved report: a forecast from that day would mislead now. */
+export function ProfileBody({ p, week }: { p: Property; week?: AsyncState<ExploreResult> }) {
   const bad = Object.values(p.layers).filter((l) => l.status === "unavailable");
   return (
     <>
       <Verdict p={p} />
       <div className="property-facts">
         <ZoneCard p={p} />
-        <NowCard p={p} />
-        <WeekCard p={p} week={week} />
+        <NowCard p={p} saved={!week} />
+        {week && <WeekCard p={p} week={week} />}
       </div>
       {bad.length > 0 && (
         <p className="notice notice-warning">
@@ -217,12 +247,12 @@ function ZoneCard({ p }: { p: Property }) {
   );
 }
 
-function NowCard({ p }: { p: Property }) {
+function NowCard({ p, saved }: { p: Property; saved: boolean }) {
   const { alerts, gauges } = p.layers;
   const active = alerts.data?.alerts;
   const g = gauges.data?.gauges[0];
   return (
-    <Fact title="Right now" tag={<KindTag kind="observed" />}>
+    <Fact title={saved ? "On that day" : "Right now"} tag={<KindTag kind="observed" />}>
       <p className="fact-big">{!active ? "Alerts not known" : active.length ? [...new Set(active.map((a) => a.event))].join(", ") : "No flood alerts"}</p>
       {!active && <p>Check <a href="https://www.weather.gov">weather.gov</a></p>}
       {g?.stage && <p>Nearest river gauge: {STAGE_WORDS[g.stage].toLowerCase()}</p>}

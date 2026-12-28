@@ -56,11 +56,13 @@ def _subscriber_out(sub: Subscriber, include_token: bool = False) -> dict[str, A
     return out
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 async def subscribe(
     body: SubscriberCreate, session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
-    """Subscribe to alerts for a location. Returns the unsubscribe token."""
+    """Subscribe a contact to a location (admins only). Returns the unsubscribe token.
+
+    People subscribe themselves through the Telegram bot or their own saved places."""
     if await session.get(Location, body.location_id) is None:
         raise HTTPException(status_code=404, detail=f"Location {body.location_id} not found")
 

@@ -1,5 +1,5 @@
-// Calls to the flood alert API. Public pages read only /public/*; the admin page sends the
-// admin token in a header, and the token is never stored by this module.
+// Calls to the public part of the flood alert API. Calls for signed-in people are in account.ts,
+// and for admins in admin.ts.
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -81,15 +81,6 @@ export interface FloodLevels {
   level_20y: number;
 }
 
-export interface SubscriberCount {
-  location_id: number;
-  name: string;
-  river_confirmed: boolean;
-  active_telegram: number;
-  active_email: number;
-  stopped: number;
-}
-
 export interface JobRun {
   id: number;
   job_name: string;
@@ -130,10 +121,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
       /* not JSON */
     }
     const messages: Record<number, string> = {
-      401: "The admin token is missing.",
-      403: "That admin token is not valid.",
       404: "That place was not found.",
-      409: "Another alert check is already running. Try again in a minute.",
       429: "Too many requests. Please wait a minute and try again.",
       503: "The forecast service is busy right now. Please try again in a minute.",
     };
@@ -150,16 +138,6 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 export const fetchLocations = () => request<PublicLocation[]>("/public/locations");
 
 export const fetchLocation = (id: number) => request<PublicLocationDetail>(`/public/locations/${id}`);
-
-const admin = (token: string) => ({ headers: { "X-Admin-Token": token } });
-
-export const fetchSubscriberCounts = (token: string) =>
-  request<SubscriberCount[]>("/admin/subscriber-counts", admin(token));
-
-export const fetchJobs = (token: string) => request<JobsResponse>("/admin/jobs", admin(token));
-
-export const runAlertCheck = (token: string) =>
-  request<Record<string, unknown>>("/admin/alerts/run", { method: "POST", ...admin(token) });
 
 /** A point explored on demand: never saved as a location. */
 export interface ExploreResult {

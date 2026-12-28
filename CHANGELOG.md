@@ -6,7 +6,17 @@ All notable changes to this project. The format follows
 
 ## [Unreleased]
 
+### Security
+- The admin dashboard needs a signed-in administrator account. The admin key is no longer typed
+  into the page. Accounts become administrators only through a command on the server.
+- Adding a place to the shared map, and subscribing a contact, were open to anyone. Both are now for
+  administrators. People still subscribe through the Telegram bot or their own saved places.
+- The raw forecast endpoints have a limit per visitor.
+- A test tries every endpoint in the app without signing in.
+
 ### Added
+- **My dashboard**: save up to 10 properties, each with its last 10 flood reports. Private to you.
+- **Admin dashboard**: monitored places, alerts per day, users and system activity, on phones too.
 - New **Property check**: any US address, with its FEMA zone, an explainable 0 to 100 exposure score,
   official alerts, river gauges, past floods, ground, soil and a 3D what-if on the real terrain.
 - New **Live monitor**: national flood alerts and measured river levels.

@@ -4395,3 +4395,336 @@ html {
     display: block;
   }
 }
+
+/* --- my dashboard and the admin dashboard ------------------------------------------- */
+.dashboard-grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.dashboard-grid h2 {
+  margin-top: 0;
+}
+
+.property-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.property-card {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 1.1rem 1.25rem;
+}
+
+.property-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.property-main h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.property-main p {
+  margin: 0.25rem 0;
+}
+
+.property-score {
+  flex: none;
+  width: 5.5rem;
+  text-align: center;
+}
+
+.property-score strong {
+  display: block;
+  font-size: 2.4rem;
+  line-height: 1.1;
+}
+
+.property-score span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.report-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.5rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.admin-kpis {
+  list-style: none;
+  padding: 0;
+}
+
+.admin-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.admin-panel {
+  margin: 0 0 1rem;
+  padding: 1.1rem 1.25rem;
+}
+
+.admin-grid .admin-panel {
+  margin: 0;
+}
+
+.admin-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.admin-lead {
+  margin: 0 0 0.5rem;
+}
+
+.admin-rows {
+  margin: 0;
+}
+
+.admin-rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-rows div:last-child {
+  border-bottom: 0;
+}
+
+.admin-rows dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.admin-table td,
+.admin-table th {
+  vertical-align: middle;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.row-actions .button + .button {
+  margin-left: 0.4rem;
+}
+
+.pick-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.river-picker fieldset {
+  border: 0;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.river-picker legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.pager {
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.chart-key {
+  list-style: none;
+  display: flex;
+  gap: 1rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.chart-key i {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+
+.key-sent {
+  background: var(--accent);
+}
+
+.key-failed {
+  background: var(--donut-failed);
+}
+
+.alert-days {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.alert-days-top {
+  position: absolute;
+  left: 0;
+  top: -0.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.alert-days-plot {
+  display: flex;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--muted);
+}
+
+.alert-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+}
+
+.alert-day i {
+  width: min(60%, 1.5rem);
+  min-height: 2px;
+}
+
+.alert-day i:first-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.alert-day:hover {
+  background: var(--subtle);
+}
+
+.alert-day-tip {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.alert-day:hover .alert-day-tip {
+  display: block;
+}
+
+.alert-days-axis {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.3rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 860px) {
+  .dashboard-grid,
+  .admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .property-card {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .property-score {
+    width: auto;
+    text-align: left;
+  }
+
+  .property-score strong {
+    display: inline;
+    margin-right: 0.4rem;
+  }
+}
+
+/* A saved report has two cards here instead of three. */
+@media (min-width: 801px) {
+  .property-facts:has(> .card:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .admin .table-scroll table {
+    min-width: 0;
+  }
+
+  .admin-table,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table td,
+  .admin-table tbody th {
+    display: block;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+  }
+
+  .admin-table td,
+  .admin-table tbody th {
+    padding: 0.25rem 0;
+    border: 0;
+  }
+
+  .admin-table td::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 8.5rem;
+    margin-right: 0.5rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .admin-table td:empty,
+  .admin-table .row-actions::before {
+    display: none;
+  }
+}

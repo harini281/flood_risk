@@ -84,6 +84,7 @@ def me_out(current: Current) -> dict[str, Any]:
         "email_verified": user.email_verified_at is not None,
         "telegram_linked": user.telegram_chat_id is not None,
         "created_at": user.created_at.isoformat(),
+        "is_admin": user.is_admin and user.email_verified_at is not None,
         "csrf_token": current.session.csrf_token,
     }
 

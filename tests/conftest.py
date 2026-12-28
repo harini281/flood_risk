@@ -28,7 +28,7 @@ from sqlalchemy.pool import NullPool
 from app.config import settings
 from app.db import get_session
 from app.db_models import Base, Location, geog_point
-from app.main import app
+from app.main import app, raw_rate_limit
 
 # Set TEST_DB_NAME to run database test files in parallel, one database each.
 TEST_DB_NAME = os.environ.get("TEST_DB_NAME", "flood_test")
@@ -75,6 +75,7 @@ async def client(session_factory) -> AsyncIterator[httpx.AsyncClient]:
             yield session
 
     app.dependency_overrides[get_session] = override_get_session
+    raw_rate_limit.reset()
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as c:
         yield c

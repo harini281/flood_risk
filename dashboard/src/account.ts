@@ -2,6 +2,7 @@
 // The session lives in an httpOnly cookie the page cannot read. The CSRF token comes back
 // from sign-in and /auth/me and is kept in this module's memory only, never in storage.
 import { API_URL, ApiError } from "./api";
+import type { Property } from "./property";
 
 let csrfToken: string | null = null;
 
@@ -14,6 +15,8 @@ export interface Me {
   email_verified: boolean;
   telegram_linked: boolean;
   created_at: string;
+  /** May open the admin dashboard. The server checks this again on every admin request. */
+  is_admin?: boolean;
   csrf_token: string;
 }
 
@@ -211,7 +214,7 @@ export interface NewStop {
   leave: string;
 }
 
-async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+export async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
@@ -368,3 +371,31 @@ export const deleteSavedPlace = (id: number) => call<void>(`/me/places/${id}`, "
 export const getWarnings = () => call<Warnings>("/me/warnings");
 export const getTelegramStatus = () => call<TelegramStatus>("/me/telegram");
 export const sendTelegramTest = () => call<{ message: string }>("/me/telegram/test", "POST");
+
+// --- saved properties and their reports ---------------------------------------------------
+
+export interface ReportSummary {
+  id: number;
+  score: number | null;
+  band: string | null;
+  zone: string | null;
+  created_at: string;
+}
+
+export interface SavedProperty {
+  id: number;
+  address: string;
+  lat: number;
+  lon: number;
+  created_at: string;
+  /** Newest first. */
+  reports: ReportSummary[];
+}
+
+export const listProperties = () => call<SavedProperty[]>("/me/properties");
+export const saveProperty = (property: { address: string; lat: number; lon: number }) =>
+  call<SavedProperty>("/me/properties", "POST", property);
+export const removeProperty = (id: number) => call<void>(`/me/properties/${id}`, "DELETE");
+export const checkPropertyAgain = (id: number) => call<ReportSummary>(`/me/properties/${id}/reports`, "POST");
+export const getPropertyReport = (id: number, reportId: number) =>
+  call<ReportSummary & { address: string; result: Property }>(`/me/properties/${id}/reports/${reportId}`);

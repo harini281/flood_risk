@@ -45,6 +45,8 @@
     "nav.how": "මෙය ක්‍රියා කරන ආකාරය",
     "nav.account": "ගිණුම",
     "header.account_menu": "ගිණුම් මෙනුව",
-    "footer.privacy": "පෞද්ගලිකත්වය"
+    "footer.privacy": "පෞද්ගලිකත්වය",
+    "nav.dashboard": "මගේ පුවරුව",
+    "nav.admin": "පරිපාලනය"
   }
 }

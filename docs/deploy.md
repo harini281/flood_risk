@@ -144,25 +144,17 @@ All five services should say `healthy`. Then check:
 - `https://flood.yourdomain.org/api/docs` returns 404, because docs are off in
   production.
 
-### 10. Add the pilot locations
+### 10. Make yourself an administrator
 
-The production database starts empty. Add the pilot places with their chosen river cells;
-choosing the river marks it confirmed:
-
-```bash
-D=https://flood.yourdomain.org/api
-curl -s -X POST $D/locations -H "Content-Type: application/json" \
-  -d '{"name":"Hanwella","lat":6.91,"lon":80.08,"river_lat":6.925,"river_lon":80.025}'
-curl -s -X POST $D/locations -H "Content-Type: application/json" \
-  -d '{"name":"Cologne","lat":50.94,"lon":6.96,"river_lat":50.925,"river_lon":6.925}'
-```
-
-Hanwella's cell is provisional until the gauge comparison. Then run a check so the map
-fills in, with the admin token from `.env.prod` in place of `$ADMIN_TOKEN`:
+The US rivers place themselves within about 10 minutes. To open the admin dashboard, sign up on
+the site, confirm your email address, then run this on the server with that address:
 
 ```bash
-curl -s -X POST $D/admin/alerts/run -H "X-Admin-Token: $ADMIN_TOKEN"
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec api python -m app.accounts.make_admin you@yourdomain.org
 ```
+
+Reload the site. **Admin** is now in the menu, where you can add places and run a check. Add
+`--remove` to the command to take admin access away.
 
 ### 11. Turn on "Log in with Telegram" (YOU, optional)
 

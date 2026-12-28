@@ -105,7 +105,7 @@ async def test_a_database_from_before_migrations_keeps_its_data(engine):
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
         await conn.run_sync(Base.metadata.create_all)
         for table in (
-            "place_alerts_sent", "user_places", "trip_alerts_sent", "trip_stops", "trips",
+            "property_reports", "saved_properties", "place_alerts_sent", "user_places", "trip_alerts_sent", "trip_stops", "trips",
             "user_tokens", "user_sessions", "users",
         ):
             await conn.execute(text(f"DROP TABLE {table}"))

@@ -79,11 +79,11 @@ async def _get_location(session: AsyncSession, location_id: int) -> Location:
     return loc
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin)])
 async def create_location(
     body: LocationCreate, session: AsyncSession = Depends(get_session)
 ) -> dict[str, Any]:
-    """Register a place to watch. Without a river point, the nearest cell is used;
+    """Add a place to the shared map (admins only). Without a river point, the nearest cell is used;
     the response lists the candidates so the user can choose another.
 
     river_confirmed is true if the user chose the river, or if the nearest cell was
