@@ -68,7 +68,8 @@ Create the account (the app then says to check your email) and sign in. Check th
 
 ### 1:08 Live monitor (`#/monitor`)
 
-Point at a flood alert, then at a measured river level.
+A six second scene. Point at a flood alert, then at a measured river level. It lists the 16 built-in
+rivers, before the admin adds a town in a later scene.
 
 > "The live monitor brings together National Weather Service flood alerts and measured river levels."
 
@@ -87,8 +88,9 @@ places", search for a town, choose its river and press "Add this place". Then op
 > glance. They manage the shared map too. Search for a town, choose the river it should follow, and
 > add it. Email addresses are hidden, and what people save stays private."
 
-The river list shows distances in miles. The first cut of the video was filmed before this change and
-shows kilometres here for about two seconds.
+The river picker shows distances in miles, for example "2.9 mi away". The towns and rivers in this
+scene are sample data: the town search and the nearby river list still need a check with live answers
+from Open-Meteo.
 
 ### 1:39 Test results (`#/transparency`, "US results" tab)
 
@@ -97,7 +99,9 @@ shows kilometres here for about two seconds.
 
 ### 1:51 Where the product stands (title card)
 
-Show two lists, "Tested" and "Awaiting live verification", from the table above.
+Show two short lists based on the table above. "Awaiting live verification" names FEMA flood zones,
+USDA soil data, NOAA gauges and weather alerts, river forecasts, admin town search and nearby rivers,
+and Telegram messages to real phones.
 
 > "More than nine hundred automated tests pass. The next step is a final check with the live flood
 > services."
