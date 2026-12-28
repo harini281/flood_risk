@@ -26,7 +26,7 @@ import { ErrorMessage } from "../components/States";
 import { Tabs } from "../components/Tabs";
 import { dayLabel, isRiskLevel, localTime, worstLevel } from "../risk";
 import { href } from "../router";
-import { useUnits } from "../units";
+import { milesFromKm, useUnits } from "../units";
 import { type AsyncState, useAsync, useKept } from "../useAsync";
 
 const words = (err: unknown) => (err instanceof Error ? err.message : "That did not work. Try again.");
@@ -307,7 +307,7 @@ function RiverPicker({ name, lat, lon, action, onPick, onCancel }: {
         {list.map((c, i) => (
           <label key={`${c.river_lat},${c.river_lon}`} className="toggle">
             <input type="radio" name="river" checked={i === picked} onChange={() => setPicked(i)} />
-            <span>{c.distance_km.toFixed(1)} km away, average flow {fmt.flow(c.mean_discharge_m3s)}{c.is_nearest && " (nearest)"}</span>
+            <span>{milesFromKm(c.distance_km)} away, average flow {fmt.flow(c.mean_discharge_m3s)}{c.is_nearest && " (nearest)"}</span>
           </label>
         ))}
       </fieldset>
