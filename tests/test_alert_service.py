@@ -194,10 +194,13 @@ async def test_only_active_telegram_subscribers_are_messaged(client, session_fac
 
 
 @pytest.mark.asyncio
-async def test_unconfirmed_river_is_not_checked(client, session_factory, location_id):
-    await _subscribe(session_factory, location_id, "111")
+async def test_unconfirmed_river_is_not_checked(client, session_factory, watched):
+    async with session_factory() as session:
+        (await session.get(Location, watched)).river_confirmed = False
+        await session.commit()
+    await _subscribe(session_factory, watched, "111")
     summary, sent = await _run(client, 400.0)
-    assert (summary["locations_checked"], sent) == (0, [])
+    assert (summary["locations_scored"], summary["locations_checked"], sent) == (1, 0, [])
 
 
 @pytest.mark.asyncio
