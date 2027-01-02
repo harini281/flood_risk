@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.alerts.rules import decide
+from app.alerts.rules import decide, note_level
 from app.alerts.telegram import TelegramError, alert_buttons, send_message
 from app.alerts.templates import build_alert_message, build_all_clear_message, country_hint_for
 from app.data_sources.openmeteo import OpenMeteoError
@@ -127,7 +127,9 @@ async def _check_place(db: AsyncSession, place: UserPlace, chat_id: str) -> dict
     if best is None:
         return None
     last = await _last_sent(db, place)
-    decision = decide(last.level if last else None, best["level"], last.sent_at if last else None, utcnow())
+    decision = decide(last.level if last else None, best["level"], last.sent_at if last else None, utcnow(), last.lowest_since if last else None)
+    if note_level(last, best["level"]):
+        await db.commit()
     out |= {"level": best["level"], "date": best["date"], "decision": decision}
     if decision == "skip":
         return out

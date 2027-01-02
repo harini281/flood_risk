@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
@@ -72,12 +73,11 @@ app.include_router(trips.router)
 
 
 @app.get("/health", tags=["health"])
-async def health() -> dict[str, str]:
-    """Liveness check that also reports whether the database is reachable."""
+async def health() -> JSONResponse:
+    """503 when the database cannot be reached, because no page or alert works without it."""
     try:
         async with SessionLocal() as session:
             await session.execute(text("SELECT 1"))
-        db_status = "ok"
     except Exception:
-        db_status = "unavailable"
-    return {"status": "ok", "database": db_status}
+        return JSONResponse({"status": "unavailable", "database": "unavailable"}, status_code=503)
+    return JSONResponse({"status": "ok", "database": "ok"})

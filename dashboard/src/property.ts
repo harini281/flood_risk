@@ -47,7 +47,7 @@ export interface Property {
   };
   exposure: {
     value: number | null; band: string | null; coverage: number; confidence: "High" | "Medium" | "Low" | null;
-    why_not: string | null; factors: Factor[]; weights_version: string; weights_status: string;
+    why_not: string | null; adjusted?: string | null; factors: Factor[]; weights_version: string; weights_status: string;
   };
   zone_meaning: string | null;
   flood_depth: { feet: number; how: string } | null;

@@ -99,7 +99,8 @@ Open http://localhost:5173. The 16 US rivers appear by themselves in about 10 mi
 **Property score.** The exposure score, 0 to 100, adds five factors: the FEMA flood zone (45 points),
 height next to the surrounding ground (20), soil drainage (15), past federal flood disasters in
 the county (10) and paved ground (10). Unknown factors are left out and lower the confidence, and
-without a known FEMA zone there is no score. The weights are expert judgement and have not been
+without a known FEMA zone there is no score. A high risk FEMA zone never scores below 50 (Large),
+and a minimal risk zone never above 49. The page says when this changed the score. The weights are expert judgement and have not been
 tested against real flood losses, so the score is a ranking, never a chance of flooding. Every
 number is marked Official, Observed, Estimated, Forecast or Simulated, with its source.
 
@@ -128,8 +129,9 @@ The place's risk is the highest level in the next 7 days, and the first day it o
 
 **Alerts.** Every few hours the API scores every place for the map and checks places
 whose river is confirmed and that have Telegram subscribers. A subscriber gets an
-alert only when the level rises above the last one they were sent, and an all clear
-when it drops back to Low. Each check also saves a risk snapshot of every confirmed place
+alert when the level rises above the last one they were sent, or when it falls and then rises
+again (at most once every 12 hours), and an all clear when it drops back to Low. A check where no
+forecast could be read is recorded as failed, and one where some parts failed as partial. Each check also saves a risk snapshot of every confirmed place
 (its 7 days and flood levels), which is all the public dashboard reads, so page views never
 call the forecast API. Every message tells people to follow official warnings,
 and names the National Weather Service. Messages also say they are not a National Weather

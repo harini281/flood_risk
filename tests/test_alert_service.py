@@ -1,5 +1,6 @@
 import json
 import logging
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -10,7 +11,7 @@ from sqlalchemy import select
 
 from app.alerts.telegram import TelegramError, TelegramNotConfiguredError, send_message
 from app.config import settings
-from app.db_models import AlertSent, FloodThreshold, Location, Subscriber, utcnow
+from app.db_models import AlertSent, FloodThreshold, JobRun, Location, Subscriber, utcnow
 
 TOKEN = "12345:FAKE-test-token"
 TELEGRAM = f"https://api.telegram.org/bot{TOKEN}"
@@ -140,6 +141,33 @@ async def test_alert_rise_repeat_and_all_clear(client, session_factory, watched)
 
 
 @pytest.mark.asyncio
+async def test_a_second_severe_after_a_drop_sends_a_second_alert(client, session_factory, watched):
+    await _subscribe(session_factory, watched, "111")
+
+    async def half_a_day_passes():
+        async with session_factory() as session:
+            for row in (await session.execute(select(AlertSent))).scalars():
+                row.sent_at -= timedelta(hours=13)
+            await session.commit()
+
+    _, sent = await _run(client, 400.0)
+    assert "Level: Severe" in sent[0]["text"]
+    _, sent = await _run(client, 150.0)  # down to High: no message, but it is remembered
+    assert sent == []
+    _, sent = await _run(client, 400.0)  # back within 12 hours: wait
+    assert sent == []
+    async with session_factory() as session:  # resubscribing ignores older messages; keep them in range
+        (await session.execute(select(Subscriber))).scalar_one().created_at -= timedelta(days=5)
+        await session.commit()
+    await half_a_day_passes()
+    _, sent = await _run(client, 400.0)
+    assert len(sent) == 1 and "Level: Severe" in sent[0]["text"]
+    await half_a_day_passes()
+    _, sent = await _run(client, 400.0)  # unchanged since: no reminder
+    assert sent == []
+
+
+@pytest.mark.asyncio
 async def test_failed_send_is_recorded_and_others_continue(client, session_factory, watched):
     bad = await _subscribe(session_factory, watched, "111")
     good = await _subscribe(session_factory, watched, "222")
@@ -192,9 +220,13 @@ async def test_forecast_failure_is_reported_and_sends_nothing(client, session_fa
         send = _mock_send(mock)
         resp = await client.post("/admin/alerts/run", headers=ADMIN)
         assert not send.called
-    assert resp.status_code == 200
-    assert resp.json()["location_errors"] == 1
-    assert "down" in resp.json()["locations"][0]["error"]
+    # Not one forecast could be read, so the check failed and says so.
+    assert resp.status_code == 500 and "No forecast could be read" in resp.json()["detail"]
+    async with session_factory() as session:
+        run = (await session.execute(select(JobRun))).scalar_one()
+    assert run.status == "failed" and "down" in run.error
+    assert run.summary["location_errors"] == 1
+    assert "down" in run.summary["locations"][0]["error"]
 
 
 # --- test message and chat list -------------------------------------------------

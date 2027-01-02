@@ -39,6 +39,24 @@ def redact(message: str) -> str:
     return URL_CREDENTIALS_PATTERN.sub("://***@", message)
 
 
+# Counts in the summary that mean something in the check did not work.
+PROBLEM_COUNTS = ("score_errors", "failed", "trip_errors", "trip_alerts_failed", "place_errors", "place_alerts_failed")
+
+
+def outcome_of(summary: dict[str, Any]) -> tuple[str, str | None]:
+    """(status, error) for a check that ran to its end.
+
+    "failed" when not one forecast could be read: nobody was being watched. "partial" when
+    some forecasts or messages failed. Having no places to check is a success.
+    """
+    missed, scored = summary.get("score_errors", 0), summary.get("locations_scored", 0)
+    if missed and not scored:
+        return "failed", f"No forecast could be read for any of the {missed} places. First error: {summary.get('first_score_error')}"
+    if any(summary.get(key) for key in PROBLEM_COUNTS):
+        return "partial", None
+    return "success", None
+
+
 @asynccontextmanager
 async def _alert_check_lock(session: AsyncSession) -> AsyncIterator[bool]:
     """Try to take the alert check lock; yields whether we got it.
@@ -81,7 +99,7 @@ async def run_recorded_alert_check(
 ) -> tuple[JobRun, Exception | None]:
     """Run the alert check under a PostgreSQL advisory lock and record it in job_runs.
 
-    Returns the job_runs row and, if the run failed, the exception. When another run
+    Returns the job_runs row and, if the run crashed, the exception. When another run
     holds the lock, in this container or another, nothing is sent and the run is
     recorded as skipped_locked.
     """
@@ -100,7 +118,8 @@ async def run_recorded_alert_check(
                 await session.rollback()
                 await _finish(session, run, "failed", error=f"{type(exc).__name__}: {exc}")
                 return run, exc
-        await _finish(session, run, "success", summary=summary)
+        status, error = outcome_of(summary)
+        await _finish(session, run, status, summary=summary, error=error)
         return run, None
     except asyncio.CancelledError:
         await _record_cancelled(session, run)

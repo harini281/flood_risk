@@ -292,6 +292,10 @@ input[type="password"] {
   color: var(--error-line);
 }
 
+.status-partial {
+  color: var(--error-line);
+}
+
 .status-success {
   color: var(--ok-line);
 }

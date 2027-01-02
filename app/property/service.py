@@ -98,6 +98,8 @@ def summary(layers: dict[str, Any], scored: dict[str, Any], depth: dict[str, Any
             f"{scored['band']} long-term exposure: {scored['value']} out of 100. "
             f"The biggest reasons: {'; '.join(f['because'][0].lower() + f['because'][1:] if not f['because'].startswith('Zone') else f['because'] for f in top)}."
         )
+        if scored["adjusted"]:
+            lines.append(scored["adjusted"])
     else:
         lines.append(scored["why_not"])
     zone = layers.get("fema_zone")

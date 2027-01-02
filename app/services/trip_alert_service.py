@@ -13,7 +13,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.alerts.rules import decide
+from app.alerts.rules import decide, note_level
 from app.alerts.telegram import TelegramError, alert_buttons, send_message
 from app.alerts.templates import build_alert_message, build_all_clear_message, country_hint_for
 from app.data_sources.openmeteo import OpenMeteoError
@@ -63,7 +63,9 @@ async def _check_stop(
     if highest is None:
         return None
     last = await _last_sent(session, stop)
-    decision = decide(last.level if last else None, highest["level"], last.sent_at if last else None, utcnow())
+    decision = decide(last.level if last else None, highest["level"], last.sent_at if last else None, utcnow(), last.lowest_since if last else None)
+    if note_level(last, highest["level"]):
+        await session.commit()
     out |= {"level": highest["level"], "date": highest["date"], "decision": decision}
     if decision == "skip":
         return out
@@ -143,7 +145,10 @@ async def _check_plan(session: AsyncSession, trip: Trip, stops: list[TripStop], 
     if highest is None:
         return None
     last = await _last_trip_sent(session, trip)
-    decision = decide(last.level if last else None, highest["level"], last.sent_at if last else None, utcnow())
+    decision = decide(last.level if last else None, highest["level"], last.sent_at if last else None, utcnow(), last.lowest_since if last else None)
+    # With rivers left unchecked, a lower level may only mean the worst one is missing.
+    if not route.get("unchecked", 0) and note_level(last, highest["level"]):
+        await session.commit()
     if decision == "all_clear" and route.get("unchecked", 0):
         # An all clear says the route is back to normal. With rivers left unchecked we
         # cannot say that, so it waits until the whole route can be checked.

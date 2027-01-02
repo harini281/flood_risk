@@ -65,6 +65,20 @@ def recent_events(events: list[dict[str, Any]], today: date) -> int:
     return sum(e["date"] >= f"{today.year - HISTORY_YEARS}{today.isoformat()[4:]}" for e in events)
 
 
+def zone_limit(value: int, hazard: float, c: dict[str, Any]) -> tuple[int, str | None]:
+    """Keep the score in line with FEMA's zone; returns (value, why it was changed).
+
+    Good soil or high ground cannot talk a high risk zone down, and bad ones cannot lift a
+    minimal risk zone into the bands that high risk zones use.
+    """
+    floor, ceiling = c["high_risk_zone_floor"], c["minimal_risk_zone_ceiling"]
+    if hazard >= 0.6 and value < floor:
+        return floor, f"The factors add up to {value}. It is raised to {floor}, because FEMA maps this as a high risk flood zone."
+    if hazard <= 0.1 and value > ceiling:
+        return ceiling, f"The factors add up to {value}. It is held at {ceiling}, because FEMA maps this as a minimal risk flood zone. Heavy rain can still flood it."
+    return value, None
+
+
 def factors(layers: dict[str, Any], today: date) -> dict[str, dict[str, Any]]:
     """Each factor's hazard (0 to 1, or None when unknown) and what it rests on."""
     zone, ground, soil = layers.get("fema_zone"), layers.get("elevation"), layers.get("soil")
@@ -112,7 +126,7 @@ def score(layers: dict[str, Any], today: date) -> dict[str, Any]:
         for k, f in found.items()
     ]
     out: dict[str, Any] = {
-        "value": None, "band": None, "coverage": round(coverage, 2), "confidence": None, "why_not": None,
+        "value": None, "band": None, "coverage": round(coverage, 2), "confidence": None, "why_not": None, "adjusted": None,
         "factors": rows, "weights_version": c["version"], "weights_status": c["status"],
     }
     if any(k not in known for k in c["required"]):
@@ -122,6 +136,7 @@ def score(layers: dict[str, Any], today: date) -> dict[str, Any]:
         out["why_not"] = "No score: too few of the data sources answered. Try again later."
         return out
     value = round(sum(100 * f["hazard"] * c["weights"][k] / used for k, f in known.items()))
+    value, out["adjusted"] = zone_limit(value, found["fema_zone"]["hazard"], c)
     official = (layers.get("fema_zone") or {}).get("official")
     out["value"] = value
     out["band"] = [name for start, name in c["bands"] if value >= start][-1]

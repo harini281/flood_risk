@@ -336,6 +336,20 @@ async def test_trip_alerts_follow_the_send_rules(session_factory, monkeypatch, a
 
 
 @pytest.mark.asyncio
+async def test_trip_alert_for_a_new_rise_after_a_drop(session_factory, monkeypatch, alert_trip):
+    for level, messages in (("Severe", 1), ("Elevated", 0)):
+        _, texts = await _trip_check(session_factory, monkeypatch, [level] * 7, TODAY)
+        assert len(texts) == messages
+    async with session_factory() as s:
+        row = (await s.execute(select(TripAlertSent))).scalar_one()
+        assert row.lowest_since == "Elevated"
+        row.sent_at -= timedelta(hours=13)
+        await s.commit()
+    _, texts = await _trip_check(session_factory, monkeypatch, ["Severe"] * 7, TODAY)
+    assert len(texts) == 1 and "Level: Severe" in texts[0]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("today", [TODAY - timedelta(days=2), TODAY + timedelta(days=2)])
 async def test_trip_alerts_only_during_the_trip(session_factory, monkeypatch, alert_trip, today):
     summary, texts = await _trip_check(session_factory, monkeypatch, ["Severe"] * 7, today)

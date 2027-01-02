@@ -42,7 +42,8 @@ Not yet built: staff roles between user and admin, and an audit trail of who cha
 ## How the score works
 
 `app/property/weights.json` holds the version and weights. Each factor is 0 to 1, and unknown factors
-drop out and lower the confidence. Without a known FEMA zone there is no score at all. The weights are
+drop out and lower the confidence. Without a known FEMA zone there is no score at all. A high risk zone never scores
+below 50 and a minimal risk zone never above 49, and the page says when that applied. The weights are
 expert judgement and have **not** been tested against real flood losses, so the score is never shown as
 a probability. Live alerts and forecasts are shown next to it and never change it.
 

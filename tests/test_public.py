@@ -195,8 +195,7 @@ async def test_failed_scoring_keeps_the_previous_snapshot(client, session_factor
     with respx.mock(assert_all_called=False) as mock:
         mock.get(url__startswith=settings.flood_api_url).respond(500, json={})
         _mock_send(mock)
-        summary = (await client.post("/admin/alerts/run", headers=ADMIN)).json()
-    assert summary["score_errors"] == 1
+        assert (await client.post("/admin/alerts/run", headers=ADMIN)).status_code == 500
     assert len(await _snapshots(session_factory)) == 1
     assert (await client.get(f"/public/locations/{showcase}")).json() == first
 

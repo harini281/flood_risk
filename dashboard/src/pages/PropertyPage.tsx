@@ -190,6 +190,7 @@ function Verdict({ p }: { p: Property }) {
         <div>
           <h2 id="verdict-h">{e.band} flood exposure</h2>
           <p className="verdict-why">{mainReasons(e.factors)}</p>
+          {e.adjusted && <p className="verdict-why">{e.adjusted}</p>}
           <p className="muted small"><KindTag kind="estimated" /> A ranking, not a chance of flooding. Confidence: {e.confidence?.toLowerCase()}.</p>
         </div>
       </div>

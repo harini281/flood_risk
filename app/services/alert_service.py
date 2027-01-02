@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.alerts.rules import decide
+from app.alerts.rules import decide, note_level
 from app.alerts.telegram import TelegramError, is_configured, require_token, send_message, alert_buttons
 from app.alerts.templates import (
     build_alert_message,
@@ -184,8 +184,11 @@ async def _check_location(
     for sub in subscribers:
         last = await _last_sent(session, sub)
         decision = decide(
-            last.level if last else None, level, last.sent_at if last else None, utcnow()
+            last.level if last else None, level, last.sent_at if last else None, utcnow(),
+            last.lowest_since if last else None,
         )
+        if note_level(last, level):
+            await session.commit()
         outcome: dict[str, Any] = {"subscriber_id": sub.id, "decision": decision}
         if decision != "skip":
             if decision == "send":
@@ -243,7 +246,7 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         subscribers.setdefault(loc.id, []).append(sub)
 
     all_locations = (await session.execute(select(Location).order_by(Location.id))).scalars().all()
-    locations, scored, score_errors = [], 0, 0
+    locations, scored, score_errors, first_error = [], 0, 0, None
     for i, loc in enumerate(all_locations):
         if i and settings.score_spacing_seconds > 0:
             # Spread the calls out, so a check with many places stays inside the free limits.
@@ -251,6 +254,7 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         risk, error = await _score_location(session, loc)
         scored += risk is not None
         score_errors += error is not None
+        first_error = first_error or error
         if ready and loc.id in subscribers:
             locations.append(
                 await _check_location(session, loc, subscribers[loc.id], risk, error)
@@ -268,6 +272,7 @@ async def run_alert_check(session: AsyncSession) -> dict[str, Any]:
         "telegram_ready": ready,
         "locations_scored": scored,
         "score_errors": score_errors,
+        "first_score_error": first_error,
         "locations_checked": len(locations),
         "location_errors": sum("error" in loc for loc in locations),
         "alerts_sent": sent("send"),

@@ -202,6 +202,31 @@ def test_score_rises_with_each_hazard_and_stays_in_range():
     assert sum(score.config()["weights"].values()) == 100
 
 
+def _home(zone, above, group, paved, n, subtype=None):
+    return {
+        "fema_zone": {"zone": zone, "subtype": subtype, "official": True}, "elevation": {"ground_ft": 10, "above_surroundings_ft": above},
+        "soil": {"group": group, "water_table_ft": 1}, "paved": {"percent": paved}, "disasters": {"events": [{"date": "2020-01-01"}] * n},
+    }
+
+
+@pytest.mark.parametrize("zone", ["A", "AE", "AO", "AH", "A99", "VE"])
+def test_a_high_risk_zone_is_never_medium_or_lower(zone):
+    best = score.score(_home(zone, 12, "A", 0, 0), TODAY)  # everything else in its favor
+    assert best["value"] == 50 and best["band"] == "Large"
+    assert "high risk flood zone" in best["adjusted"]
+
+
+def test_a_minimal_risk_zone_never_outranks_a_high_risk_zone():
+    worst = score.score(_home("X", -12, "D", 100, 20, "AREA OF MINIMAL FLOOD HAZARD"), TODAY)
+    assert worst["value"] == 49 and worst["band"] == "Medium" and "minimal risk" in worst["adjusted"]
+
+
+def test_a_score_in_line_with_its_zone_is_left_alone():
+    home = score.score(_home("AE", 0, "C", 50, 4), TODAY)
+    assert home["adjusted"] is None
+    assert home["value"] == round(sum(f["points"] for f in home["factors"]))
+
+
 def test_no_depth_when_the_height_systems_differ():
     layers = {"fema_zone": {"special_flood_hazard_area": True, "base_flood_elevation_ft": 20, "datum": "NGVD29"}, "elevation": {"ground_ft": 10}}
     assert score.depth_estimate(layers) is None

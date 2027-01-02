@@ -335,6 +335,27 @@ async def test_place_alerts_send_on_a_rise_and_record_failures(client, ana, fore
 
 
 @pytest.mark.asyncio
+async def test_place_alert_for_a_new_rise_after_a_drop(client, ana, forecast, session_factory):
+    await client.post("/me/places", json={"label": "Home", "lat": 6.9, "lon": 80.0}, headers=ana)
+    await _link_telegram(session_factory, "ana@example.com", "4242")
+
+    async def check(level: str) -> int:
+        forecast.levels[(6.925, 79.825)] = ["Low", level, "Low", "Low", "Low", "Low", "Low"]
+        with respx.mock(assert_all_called=False) as mock:
+            mock.post(f"{TELEGRAM}/sendMessage").mock(return_value=httpx.Response(200, json={"ok": True, "result": {}}))
+            async with session_factory() as s:
+                return (await place_service.run_place_alerts(s))["place_alerts_sent"]
+
+    assert [await check("Severe"), await check("Elevated")] == [1, 0]
+    async with session_factory() as s:
+        row = (await s.execute(select(PlaceAlertSent))).scalar_one()
+        assert row.lowest_since == "Elevated"
+        row.sent_at -= timedelta(hours=13)
+        await s.commit()
+    assert await check("Severe") == 1
+
+
+@pytest.mark.asyncio
 async def test_place_alerts_need_telegram_and_the_toggle(client, ana, forecast, session_factory):
     place = (await client.post("/me/places", json={"label": "Home", "lat": 6.9, "lon": 80.0}, headers=ana)).json()
     forecast.levels[(6.925, 79.825)] = ["Severe"] * 7

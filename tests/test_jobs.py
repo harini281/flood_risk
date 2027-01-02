@@ -74,6 +74,22 @@ async def test_failing_run_is_recorded_as_failed_with_error(client, session_fact
     assert run.finished_at is not None
 
 
+@pytest.mark.parametrize(
+    ("summary", "status"),
+    [
+        ({"locations_scored": 16, "score_errors": 0}, "success"),
+        ({"locations_scored": 0, "score_errors": 0}, "success"),  # nothing to check yet
+        ({"locations_scored": 15, "score_errors": 1}, "partial"),
+        ({"locations_scored": 0, "score_errors": 16, "first_score_error": "timeout"}, "failed"),
+        ({"locations_scored": 16, "failed": 1}, "partial"),  # a message could not be sent
+        ({"locations_scored": 16, "place_errors": 2}, "partial"),
+    ],
+)
+def test_a_check_is_a_success_only_if_everything_worked(summary, status):
+    got, error = job_service.outcome_of(summary)
+    assert got == status and (error is not None) == (status == "failed")
+
+
 @pytest.mark.asyncio
 async def test_run_without_telegram_token_still_scores_and_is_recorded(
     client, session_factory, monkeypatch

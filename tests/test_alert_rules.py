@@ -1,8 +1,9 @@
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from app.alerts.rules import decide
+from app.alerts.rules import decide, note_level
 from app.alerts.templates import (
     OFFICIAL_WARNINGS,
     TEST_PREFIX,
@@ -49,6 +50,31 @@ def test_decide_every_level_change(previous, new, expected, hours):
 )
 def test_decide_first_message(new, expected):
     assert decide(None, new, None, NOW) == expected
+
+
+@pytest.mark.parametrize(
+    ("told", "lowest", "new", "hours", "expected"),
+    [
+        (SEVERE, ELEVATED, SEVERE, 13, "send"),  # Severe, a drop, Severe again
+        (SEVERE, HIGH, SEVERE, 13, "send"),
+        (SEVERE, ELEVATED, HIGH, 13, "send"),  # rising again, not yet back to Severe
+        (SEVERE, ELEVATED, SEVERE, 12, "send"),
+        (SEVERE, ELEVATED, SEVERE, 11, "skip"),  # hovering: wait, then the next check sends
+        (SEVERE, ELEVATED, ELEVATED, 13, "skip"),  # still down
+        (HIGH, ELEVATED, SEVERE, 1, "send"),  # worse than they were told: never waits
+        (SEVERE, ELEVATED, LOW, 1, "all_clear"),
+        (SEVERE, LOW, SEVERE, 13, "send"),  # the all clear could not be delivered
+    ],
+)
+def test_decide_a_new_rise_after_a_fall(told, lowest, new, hours, expected):
+    assert decide(told, new, NOW - timedelta(hours=hours), NOW, lowest) == expected
+
+
+def test_note_level_keeps_the_lowest_level_since_the_message():
+    last = SimpleNamespace(level=SEVERE, lowest_since=None)
+    assert not note_level(None, LOW) and not note_level(last, SEVERE)
+    assert note_level(last, ELEVATED) and last.lowest_since == ELEVATED
+    assert not note_level(last, HIGH) and last.lowest_since == ELEVATED
 
 
 def test_decide_unknown_level_raises():

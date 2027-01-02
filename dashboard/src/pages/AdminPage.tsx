@@ -89,7 +89,7 @@ function RunCheck({ onDone }: { onDone: () => void }) {
     try {
       const s = await runAlertCheck();
       const n = (key: string) => Number(s[key] ?? 0);
-      setState({ busy: false, note: { ok: true, text: `Done: ${n("locations_scored")} places checked, ${n("alerts_sent")} alerts sent, ${n("failed")} failed.` } });
+      setState({ busy: false, note: { ok: !n("score_errors"), text: `Done: ${n("locations_scored")} places checked, ${n("score_errors") ? `${n("score_errors")} could not be checked, ` : ""}${n("alerts_sent")} alerts sent, ${n("failed")} failed.` } });
       onDone();
     } catch (err) {
       setState({ busy: false, note: { ok: false, text: words(err) } });
@@ -377,7 +377,8 @@ function runWords(summary: Record<string, unknown> | null): string {
   const n = (key: string) => Number(summary[key] ?? 0);
   // Runs from before every place was scored only report locations_checked.
   const checked = "locations_scored" in summary ? n("locations_scored") : n("locations_checked");
-  return `${checked} checked, ${n("alerts_sent")} alerts, ${n("failed")} failed`;
+  const missed = n("score_errors") ? `${n("score_errors")} could not be checked, ` : "";
+  return `${checked} checked, ${missed}${n("alerts_sent")} alerts, ${n("failed")} failed`;
 }
 
 function SystemTab({ o }: { o: Overview }) {
@@ -402,7 +403,7 @@ function SystemTab({ o }: { o: Overview }) {
           <tr key={r.id}>
             <th scope="row">{localTime(r.started_at)}</th>
             <td>{r.job_name.startsWith("manual") ? "Started by an admin" : "Automatic"}</td>
-            <td><span className={`status status-${r.status}`}>{r.status === "success" ? "Done" : r.status.replace(/_/g, " ")}</span></td>
+            <td><span className={`status status-${r.status}`}>{r.status === "success" ? "Done" : r.status === "partial" ? "Partly failed" : r.status.replace(/_/g, " ")}</span></td>
             <td>{r.error ?? runWords(r.summary)}</td>
           </tr>
         )} />

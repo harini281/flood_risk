@@ -6,6 +6,16 @@ All notable changes to this project. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- A river that went to Severe, fell and rose to Severe again without reaching Low sent no second
+  alert. A new rise now sends one, at most every 12 hours. Also for trips and saved places.
+- A check where every forecast failed was recorded as a success. It is now failed, or partial when
+  only some parts failed.
+- `/health` answered 200 with the database down. It now answers 503.
+- A property in a high risk FEMA zone could show as Medium exposure, below one in a minimal risk
+  zone. High risk zones now start at 50 (Large) and minimal risk zones stop at 49. Reports saved
+  earlier keep their old score until the property is checked again.
+
 ### Security
 - The admin dashboard needs a signed-in administrator account. The admin key is no longer typed
   into the page. Accounts become administrators only through a command on the server.

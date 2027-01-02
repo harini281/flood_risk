@@ -113,6 +113,8 @@ class AlertSent(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
     error: Mapped[str | None] = mapped_column(String)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    # Lowest level seen after this message, so a new rise is noticed. Empty while it has not fallen.
+    lowest_since: Mapped[str | None] = mapped_column(String(20))
 
 
 class JobRun(Base):
@@ -124,7 +126,7 @@ class JobRun(Base):
     job_name: Mapped[str] = mapped_column(String(50), nullable=False)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # "running", "success", "failed" or "skipped_locked"
+    # "running", "success", "partial" (some parts failed), "failed" or "skipped_locked"
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     summary: Mapped[dict | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(String)
@@ -308,6 +310,8 @@ class TripAlertSent(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
     error: Mapped[str | None] = mapped_column(String)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    # Lowest level seen after this message, so a new rise is noticed. Empty while it has not fallen.
+    lowest_since: Mapped[str | None] = mapped_column(String(20))
 
 
 class UserPlace(Base):
@@ -345,6 +349,8 @@ class PlaceAlertSent(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)  # "sent" or "failed"
     error: Mapped[str | None] = mapped_column(String)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    # Lowest level seen after this message, so a new rise is noticed. Empty while it has not fallen.
+    lowest_since: Mapped[str | None] = mapped_column(String(20))
 
 
 class SavedProperty(Base):

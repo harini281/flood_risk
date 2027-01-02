@@ -140,7 +140,8 @@ All five services should say `healthy`. Then check:
 
 - `https://flood.yourdomain.org` shows the map. The padlock means Caddy got a Let's
   Encrypt certificate.
-- `https://flood.yourdomain.org/api/health` returns `{"status":"ok","database":"ok"}`.
+- `https://flood.yourdomain.org/api/health` returns `{"status":"ok","database":"ok"}`. It answers 503 when the
+  database cannot be reached, so an uptime monitor notices.
 - `https://flood.yourdomain.org/api/docs` returns 404, because docs are off in
   production.
 
